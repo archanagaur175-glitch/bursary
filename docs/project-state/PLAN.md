@@ -30,7 +30,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [ ] P0-T05 Postgres paths: optional `docker-compose.yml` (pgvector/pgvector:pg16) + `db:ping`; `.env` is user-owned.
       *(Implemented; `db:ping` BLOCKED until the human creates `.env`.)*
 - [x] P0-T06 CI workflow (Postgres service, gitleaks) + YAML-parse test + pre-push safety check.
-- [ ] P0-T07 README, setup guide, verification sweep, tag `v0.0.0`.
+- [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0`.
 
 ## Phase 1 — Core schema, seed and sourcing pipeline
 

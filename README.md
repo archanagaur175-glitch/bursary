@@ -1,23 +1,46 @@
 # Bursary
 
+[![CI](https://github.com/archanagaur175-glitch/bursary/actions/workflows/ci.yml/badge.svg)](https://github.com/archanagaur175-glitch/bursary/actions/workflows/ci.yml)
+
 Hyper-tailored scholarship discovery and application tracking.
 
-> Status: Phase 0 (repository setup). The product UI and data pipeline arrive in later phases.
+> Status: Phase 0 complete — repository, tooling, CI and database checks are in place. The Discover
+> surface and the sourcing pipeline follow in Phases 1–2.
+
+## What this will be
+
+Bursary is a scholarship discovery and application tracker built around three ideas:
+
+- **Honest data.** Unknown is not failure. Every amount, deadline and eligibility claim is tied to a
+  source that was actually checked.
+- **Effort-aware discovery.** Awards are shown next to the work they require, so a full-ride with a
+  portfolio is not ranked like a short form.
+- **Applications that finish.** Saving a scholarship is the start; the tracker carries it through to
+  submission and a decision.
 
 ## Requirements
 
 - Node.js >= 22
 - pnpm 11.9.0 (pinned through `packageManager`)
-- A PostgreSQL database with the `pg_trgm` and `vector` extensions.
-  The development default is a free-tier Neon database. Docker users can run the optional
-  `docker-compose.yml` instead.
+- PostgreSQL with the `pg_trgm` and `vector` extensions. The development default is a free-tier Neon
+  database; Docker users can run the optional compose stack instead.
 
 ## Setup
 
 ```bash
 pnpm install
-cp .env.example .env        # then fill in DATABASE_URL (never commit .env)
-pnpm db:ping                # checks connectivity and required extensions
+```
+
+Create `.env` from `.env.example` and set `DATABASE_URL`. Never commit `.env`.
+
+- **Neon:** create a project, enable the `pg_trgm` and `vector` extensions in the SQL editor, then
+  copy the pooled connection string (it includes `sslmode=require`).
+- **Docker:** run `docker compose up -d db` and use the credentials defined in `docker-compose.yml`.
+
+Verify the connection and extensions:
+
+```bash
+pnpm db:ping
 ```
 
 On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
@@ -28,7 +51,7 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 |---|---|
 | `pnpm dev` | Run the web app |
 | `pnpm build` | Build the web app |
-| `pnpm typecheck` | Type-check every workspace package |
+| `pnpm typecheck` | Type-check configs, tests and every workspace package |
 | `pnpm lint` | ESLint |
 | `pnpm test` | Vitest unit tests |
 | `pnpm e2e` | Playwright end-to-end tests |
@@ -45,10 +68,16 @@ packages/pipeline     Sourcing pipeline CLI
 docs/project-state    Rules, plan, status and decisions
 ```
 
+## Quality gates
+
+`pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` must pass before every commit. CI runs the
+same gate against a `pgvector/pgvector:pg16` service and scans for secrets with gitleaks.
+
 ## Data and privacy
 
 This repository is public. Tracked files must never contain local absolute paths, personal email
-addresses, API keys or database connection strings. `pnpm prepush:check` enforces this.
+addresses, API keys or database connection strings. `pnpm prepush:check` enforces this, and commits
+use the GitHub noreply identity.
 
 ## License
 

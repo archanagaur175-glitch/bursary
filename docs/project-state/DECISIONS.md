@@ -1,0 +1,71 @@
+# DECISIONS (ADR-lite)
+
+Newest first. Each decision records what, why, and any consequence.
+
+## D010 — Pin Next 16.5.0 / React 19.3.1 and TypeScript 5.9.3
+
+- Why: these are the current registry versions compatible with each other. TypeScript 7.0.2 is current but
+  outside the peer range (`<6.1.0`) of `typescript-eslint` 8.74 and `eslint-config-next` 16.5.
+- Consequence: no TypeScript 7 until the lint toolchain supports it. Versions are pinned exactly and recorded in
+  the lockfile; re-check with `pnpm view` at each phase start.
+
+## D009 — GitHub account is `archanagaur175-glitch`
+
+- Why: `archanagaur175` returns 404; the authenticated gh account is `archanagaur175-glitch` (id 227294265).
+  The human approved using it.
+- Consequence: repository owner and noreply commit address use this login. No global git config changes.
+
+## D008 — Neon is the dev database; Docker is optional
+
+- Why: Docker is not installed on the development machine and the human approved a Neon free-tier database.
+- Consequence: `DATABASE_URL` lives in a user-owned `.env`. `docker-compose.yml` remains for contributors with
+  Docker and for CI-style local checks. `pnpm db:ping` reads only the environment and never prints the URL.
+
+## D007 — Public-repository safety checklist before every push
+
+- Why: the repo is public; state files and commits could leak paths, emails or credentials.
+- Consequence: `pnpm prepush:check` scans tracked files, checks for `.env*`, and verifies commit emails are the
+  GitHub noreply identity. Its result is recorded in `STATUS.md`.
+
+## D006 — TypeScript 5.9.3
+
+- See D010.
+
+## D005 — Fonts self-hosted via `next/font/local`
+
+- Why: deterministic, offline-safe builds and no third-party font requests; approved amendment.
+- Consequence: OFL font files are committed in Phase 2. `next/font/google` is not used.
+
+## D004 — Seed dataset policy
+
+- Why: trust is the product. Fabricated scholarship data is worse than missing data.
+- Consequence: only scholarships whose official page was fetched in-session are seeded, with `source_url` and
+  `last_verified_at`. Unreachable sources are stored as `unverified` with null fields. If fewer than 60 can be
+  verified, a Change Request reports the real count instead of padding.
+
+## D003 — Pipeline runs compiled output, scripts run as `.mjs`
+
+- Why: avoid adding a TypeScript runner dependency. Node 22 executes `.mjs` tooling directly; the pipeline is
+  compiled with `tsc` and run with `node dist/cli.js`.
+- Consequence: no `tsx`/`ts-node`. Build step required before running the pipeline CLI.
+
+## D002 — pnpm workspaces without Turborepo
+
+- Why: Turborepo is not in the approved stack. Plain `pnpm --filter` scripts are enough at this size.
+- Consequence: root scripts orchestrate workspace packages; caching is left to CI.
+
+## D001 — Better Auth (decided)
+
+- Why: sessions live in our own Postgres through Drizzle, no vendor lock-in, identical locally and in production.
+- Consequence: implementation lands in Phase 3 (P3-T01). Supabase Auth is not used.
+
+## Approved change requests (CR-1 … CR-8, 2026-12-05)
+
+- CR-1: create a public GitHub repo `bursary` under the approved account; MIT license.
+- CR-2: repo-local noreply commit identity, never global config; verify before first push.
+- CR-3: Better Auth.
+- CR-4: Phase 1 sources = Erasmus Mundus, DAAD, one Tier B sitemap page (Edinburgh), after robots/ToS sign-off.
+- CR-5: `MockExtractor` only in Phase 1.
+- CR-6: `packageManager` pnpm 11.9.0, `engines.node >=22`, Neon dev database, compose kept optional.
+- CR-7: public-repo safety rule and pre-push checklist.
+- CR-8: CI uses the pgvector Postgres service, `db:ping`, gitleaks, and the YAML-parse test.

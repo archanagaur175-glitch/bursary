@@ -1,0 +1,100 @@
+# Bursary — Approved Plan
+
+Approved: 2026-12-05 (`APPROVED: PLAN`) with amendments CR-1 … CR-8 (see `DECISIONS.md`).
+
+## Product scope (MVP)
+
+1. Faceted filter engine with live facet counts, URL-synced state.
+2. `Cmd/Ctrl+K` command palette with token grammar.
+3. Effort-to-Reward badges: effort enum, effort pips, log-scale award meter.
+4. Verified-status badges and deadline urgency.
+5. 60-second reverse-matching onboarding with transparent "why".
+6. Detail drawer via intercepting route `/s/[slug]`, tri-state eligibility with evidence.
+7. Kanban tracker with checklist, notes, reminders.
+8. Deadline reminders (email + in-app, 7/3/1 day) and ICS export.
+9. Saved filters and email alert digests.
+10. Automated sourcing pipeline with liveness, rollover and admin review queue.
+11. Dark/light with no FOUC, responsive, WCAG 2.2 AA.
+
+## Out of scope (V2 — do not build)
+
+Provider claim portal · semantic/NL search · compare mode · essay vault · stackability planner ·
+community stats · i18n · PWA/push · counselor views · public API · predatory-scholarship flagging.
+
+## Phase 0 — Local state and repo setup
+
+- [ ] P0-T01 Create `AGENTS.md`, the four `docs/project-state/*` files and `opencode.json` instructions.
+- [ ] P0-T02 `git init`, MIT license, `.gitignore`, `.gitattributes`, `.env.example`, remote + repo-local identity.
+- [ ] P0-T03 pnpm workspace scaffold: root config, strict TS base, `apps/web` Next app, package stubs.
+- [ ] P0-T04 ESLint flat config, Prettier, Vitest smoke tests, Playwright config.
+- [ ] P0-T05 Postgres paths: optional `docker-compose.yml` (pgvector/pgvector:pg16) + `db:ping`; `.env` is user-owned.
+- [ ] P0-T06 CI workflow (Postgres service, gitleaks) + YAML-parse test + pre-push safety check.
+- [ ] P0-T07 README, setup guide, verification sweep, tag `v0.0.0`.
+
+## Phase 1 — Core schema, seed and sourcing pipeline
+
+- P1-T01 Zod contracts: enums, `ScholarshipFilter`, `ScholarshipExtraction`, eligibility.
+- P1-T02 Drizzle schema: all tables and indexes from the constitution.
+- P1-T03 Migrations with up/down reset.
+- P1-T04 Taxonomy seeds: ISO 3166, ISCED-F subset, ROR institution subset.
+- P1-T05 Hand-verified scholarship seed dataset (60 target; only in-session fetched sources).
+- P1-T06 Pipeline CLI skeleton and `report`.
+- P1-T07 Source registry and `sources.seed.yaml`.
+- P1-T08 Fetcher: robots, rate limits, conditional GET, content hashing.
+- P1-T09 Deterministic JSON-LD and RSS parsers.
+- P1-T10 Extractor interface, `MockExtractor`, evidence verifier.
+- P1-T11 Normalizers: currency, country, institution, discipline, dates, effort.
+- P1-T12 Dedupe: canonical URL, fingerprint, trigram, review queue.
+- P1-T13 Verification, confidence scoring, `verification_events`.
+- P1-T14 Rollover job and status machine with projected cycles.
+- P1-T15 Offline fixture end-to-end test; enable approved real sources only.
+- P1-T16 Merge and tag `v0.1.0`.
+
+## Phase 2 — Design system, filter engine, drawer
+
+- P2-T01 Tokens, Tailwind mapping, contrast CI script.
+- P2-T02 No-FOUC theme script, cookie mirror, flash test.
+- P2-T03 Self-hosted fonts (`next/font/local`), type scale, paper grain.
+- P2-T04 UI primitives, focus ring, reduced-motion hook.
+- P2-T05 TopBar and theme toggle.
+- P2-T06 Server query builder with self-excluded facet counts + benchmark.
+- P2-T07 FilterRail, URL state, active filter bar, save-filter dialog.
+- P2-T08 Command palette and token parser.
+- P2-T09 Scholarship card, award meter, effort meter, badges, count ticker.
+- P2-T10 Virtualized results, header, empty states.
+- P2-T11 Detail drawer (intercepting route), eligibility checklist, source trust.
+- P2-T12 Responsive sheets and reduced-motion audit.
+- P2-T13 SSR scholarship pages, JSON-LD, OG.
+- P2-T14 Playwright e2e, axe, Lighthouse CI.
+- P2-T15 Merge and tag `v0.2.0`.
+
+## Phase 3 — Matching, tracker, alerts
+
+- P3-T01 Better Auth wiring and profile model.
+- P3-T02 60-second onboarding.
+- P3-T03 Tri-state evaluator, ranker, weights, "why matched".
+- P3-T04 Save/apply flows and applications API.
+- P3-T05 Kanban tracker with keyboard DnD, checklist, notes, reminders, views.
+- P3-T06 Saved filters, alert digests, Resend interface, console transport.
+- P3-T07 Reminder job and ICS export.
+- P3-T08 Admin review queue.
+- P3-T09 Authorization and ownership tests.
+- P3-T10 Merge and tag `v0.3.0`.
+
+## Phase 4 — Polish, testing, deployment
+
+- P4-T01 Motion polish and reduced-motion audit.
+- P4-T02 Performance to budgets.
+- P4-T03 SEO: sitemap, robots, canonicals, OG.
+- P4-T04 Error, empty and loading states everywhere.
+- P4-T05 Security: headers, CSP, rate limits, input validation, dependency audit.
+- P4-T06 GitHub Actions cron for crawl, verify, rollover, alerts.
+- P4-T07 Production dataset via the pipeline (sources pre-approved).
+- P4-T08 Deployment config and docs.
+- P4-T09 Full e2e on Chromium + WebKit and fresh-clone test.
+- P4-T10 Final status and tag `v1.0.0`.
+
+## Definition of done (every phase)
+
+`pnpm typecheck` · `pnpm lint` · `pnpm test` · `pnpm build` · phase-specific e2e / axe / budget checks ·
+`STATUS.md` and `PLAN.md` updated · merged to `main` · tagged · pushed · STOP.

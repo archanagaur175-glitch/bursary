@@ -28,6 +28,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P0-T03 pnpm workspace scaffold: root config, strict TS base, `apps/web` Next app, package stubs.
 - [x] P0-T04 ESLint flat config, Prettier, Vitest smoke tests, Playwright config.
 - [ ] P0-T05 Postgres paths: optional `docker-compose.yml` (pgvector/pgvector:pg16) + `db:ping`; `.env` is user-owned.
+      *(Implemented; `db:ping` BLOCKED until the human creates `.env`.)*
 - [ ] P0-T06 CI workflow (Postgres service, gitleaks) + YAML-parse test + pre-push safety check.
 - [ ] P0-T07 README, setup guide, verification sweep, tag `v0.0.0`.
 

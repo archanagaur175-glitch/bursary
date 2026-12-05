@@ -1,0 +1,21 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: bursary-db
+    environment:
+      POSTGRES_USER: bursary
+      POSTGRES_PASSWORD: bursary
+      POSTGRES_DB: bursary
+    ports:
+      - "5432:5432"
+    volumes:
+      - bursary_pgdata:/var/lib/postgresql/data
+      - ./packages/db/docker/init.sql:/docker-entrypoint-initdb.d/10-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bursary -d bursary"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  bursary_pgdata:

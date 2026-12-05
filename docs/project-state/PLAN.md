@@ -25,7 +25,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 
 - [x] P0-T01 Create `AGENTS.md`, the four `docs/project-state/*` files and `opencode.json` instructions.
 - [x] P0-T02 `git init`, MIT license, `.gitignore`, `.gitattributes`, `.env.example`, remote + repo-local identity.
-- [ ] P0-T03 pnpm workspace scaffold: root config, strict TS base, `apps/web` Next app, package stubs.
+- [x] P0-T03 pnpm workspace scaffold: root config, strict TS base, `apps/web` Next app, package stubs.
 - [ ] P0-T04 ESLint flat config, Prettier, Vitest smoke tests, Playwright config.
 - [ ] P0-T05 Postgres paths: optional `docker-compose.yml` (pgvector/pgvector:pg16) + `db:ping`; `.env` is user-owned.
 - [ ] P0-T06 CI workflow (Postgres service, gitleaks) + YAML-parse test + pre-push safety check.

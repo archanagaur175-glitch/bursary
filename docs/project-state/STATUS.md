@@ -3,13 +3,14 @@
 ## Active
 
 - Phase: 0 — Local state & repo setup | Gate state: Phase 0 in progress
-- Current task: P0-T03 — workspace scaffold
-- Next Action (single concrete step): write root workspace config, strict TS base and the four workspace packages, then `pnpm install`.
+- Current task: P0-T04 — tooling
+- Next Action (single concrete step): add ESLint/Prettier configs, Vitest tests and Playwright config, then run the full gate.
 
 ## Completed (newest first)
 
-- [x] P0-T02 repository init and public-repo safety scaffolding — verified by `git check-ignore`/`git check-attr` — commit pending
-- [x] P0-T01 state files and boot protocol — verified by commit `d45e132`
+- [x] P0-T03 pnpm workspace scaffold — verified by `pnpm install`, `pnpm typecheck`, `pnpm build` — commit pending
+- [x] P0-T02 repository init and public-repo safety scaffolding — commit `3cdd974`
+- [x] P0-T01 state files and boot protocol — commit `d45e132`
 
 ## Verification Log
 
@@ -21,6 +22,10 @@
 - 2026-12-05 `git check-ignore -v .env.example` → PASS — negation `.gitignore:22:!.env.example`; file trackable.
 - 2026-12-05 `git check-attr text eol -- README.md` → PASS — `text: auto`, `eol: lf`.
 - 2026-12-05 repo-local identity → PASS — noreply address only; global config untouched.
+- 2026-12-05 `pnpm install` → PASS — 159 packages, lockfile created, pnpm 11.9.0.
+- 2026-12-05 `pnpm typecheck` → PASS — 4 workspace projects type-check clean.
+- 2026-12-05 `pnpm build` → PASS — Next.js 16.5.0 (Turbopack) compiled, `/` statically rendered.
+- 2026-12-05 Next 16 typegen requirement → NOTE — `next-env.d.ts` imports generated route types, so web typecheck runs `next typegen` first.
 
 ## Decisions
 

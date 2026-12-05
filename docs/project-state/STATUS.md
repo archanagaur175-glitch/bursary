@@ -1,14 +1,15 @@
-# STATUS (last updated: 2026-12-05T04:33:27Z)
+# STATUS (last updated: 2026-12-05T04:35:17Z)
 
 ## Active
 
 - Phase: 0 — Local state & repo setup | Gate state: Phase 0 in progress
-- Current task: P0-T01 — state files and boot protocol
-- Next Action (single concrete step): write `AGENTS.md`, `docs/project-state/*`, `opencode.json`, then commit.
+- Current task: P0-T03 — workspace scaffold
+- Next Action (single concrete step): write root workspace config, strict TS base and the four workspace packages, then `pnpm install`.
 
 ## Completed (newest first)
 
-- (none)
+- [x] P0-T02 repository init and public-repo safety scaffolding — verified by `git check-ignore`/`git check-attr` — commit pending
+- [x] P0-T01 state files and boot protocol — verified by commit `d45e132`
 
 ## Verification Log
 
@@ -16,6 +17,10 @@
 - 2026-12-05 toolchain → PASS — node v22.22.3, pnpm 11.9.0, git 2.54.0, gh 2.94.0.
 - 2026-12-05 `docker -v` → BLOCKED — Docker is not installed; local Postgres uses Neon free tier instead.
 - 2026-12-05 `gh api user --jq .id` → PASS — id 227294265, login `archanagaur175-glitch`.
+- 2026-12-05 `git check-ignore -v .env` → PASS — `.gitignore:20:.env`.
+- 2026-12-05 `git check-ignore -v .env.example` → PASS — negation `.gitignore:22:!.env.example`; file trackable.
+- 2026-12-05 `git check-attr text eol -- README.md` → PASS — `text: auto`, `eol: lf`.
+- 2026-12-05 repo-local identity → PASS — noreply address only; global config untouched.
 
 ## Decisions
 

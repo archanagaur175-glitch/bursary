@@ -1,0 +1,33 @@
+# Dependencies and package manager
+node_modules/
+.pnpm-store/
+
+# Build output
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Tests and coverage
+coverage/
+.vitest/
+playwright-report/
+test-results/
+blob-report/
+
+# Environment files — .env.example is the only one committed
+.env
+.env.*
+!.env.example
+
+# Local data and crawl artifacts
+data/snapshots/
+packages/pipeline/var/
+*.log
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

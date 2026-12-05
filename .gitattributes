@@ -1,0 +1,17 @@
+# Normalise all text to LF so Windows checkouts do not pollute staleness checks,
+# SQL migrations, fixtures or crawl snapshots.
+* text=auto eol=lf
+
+# Binary assets must never be converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pdf binary
+*.zip binary

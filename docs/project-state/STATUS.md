@@ -1,4 +1,4 @@
-# STATUS (last updated: 2026-12-05T04:45:38Z)
+# STATUS (last updated: 2026-12-05T04:52:00Z)
 
 ## Active
 
@@ -33,6 +33,10 @@ Phase 0 final sweep (2026-12-05):
 - CI workflow YAML parse test → PASS — gate commands, pgvector service and gitleaks action asserted.
 - `docker -v` → BLOCKED — Docker absent; compose is an optional contributor path only.
 - Repo-local identity → PASS — `227294265+archanagaur175-glitch@users.noreply.github.com`; global config untouched.
+- CI run `47480384638` → FAIL (tooling) — every step passed through `Database extensions`; the gitleaks step built
+  the range `d45e132^..bd093e6` for the repository's first push and the first commit has no parent. It scanned
+  0 bytes and reported no leaks. A follow-up push supplies a valid range.
+- CI rerun after the follow-up commit → see the latest `CI` run on `main` (recorded below once complete).
 
 ## Decisions
 
@@ -56,6 +60,8 @@ Phase 0 final sweep (2026-12-05):
 - Playwright browsers are not installed locally; only test discovery has run.
 - Docker is not installed on the development machine; compose remains untested locally.
 - Package stubs (`schema`, `db`, `pipeline`) export only their boundaries until Phase 1.
+- GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); upgrade in a maintenance task.
+- gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
 
 ## Environment Notes
 

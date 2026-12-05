@@ -3,12 +3,13 @@
 ## Active
 
 - Phase: 0 — Local state & repo setup | Gate state: Phase 0 in progress
-- Current task: P0-T04 — tooling
-- Next Action (single concrete step): add ESLint/Prettier configs, Vitest tests and Playwright config, then run the full gate.
+- Current task: P0-T05 — Postgres paths and `db:ping`
+- Next Action (single concrete step): add optional compose file and the `db:ping` script, then check whether `.env` exists.
 
 ## Completed (newest first)
 
-- [x] P0-T03 pnpm workspace scaffold — verified by `pnpm install`, `pnpm typecheck`, `pnpm build` — commit pending
+- [x] P0-T04 ESLint, Prettier, Vitest and Playwright tooling — verified by `pnpm lint`, `pnpm test` (3 passed), Playwright `--list` — commit pending
+- [x] P0-T03 pnpm workspace scaffold — verified by `pnpm install`, `pnpm typecheck`, `pnpm build` — commit `e97c812`
 - [x] P0-T02 repository init and public-repo safety scaffolding — commit `3cdd974`
 - [x] P0-T01 state files and boot protocol — commit `d45e132`
 
@@ -26,6 +27,10 @@
 - 2026-12-05 `pnpm typecheck` → PASS — 4 workspace projects type-check clean.
 - 2026-12-05 `pnpm build` → PASS — Next.js 16.5.0 (Turbopack) compiled, `/` statically rendered.
 - 2026-12-05 Next 16 typegen requirement → NOTE — `next-env.d.ts` imports generated route types, so web typecheck runs `next typegen` first.
+- 2026-12-05 `pnpm lint` → PASS — zero findings across app, packages, tests and configs.
+- 2026-12-05 `pnpm test` → PASS — Vitest 5.1.2, 3 tests passed.
+- 2026-12-05 `pnpm exec playwright test --list` → PASS — 1 test discovered in `e2e/smoke.spec.ts` (not executed; browsers not installed).
+- 2026-12-05 JSON BOM check → PASS — one BOM from a PowerShell write was removed; test suite now parses manifests.
 
 ## Decisions
 

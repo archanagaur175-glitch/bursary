@@ -1,4 +1,4 @@
-# STATUS (last updated: 2026-12-05T04:52:00Z)
+# STATUS (last updated: 2026-12-05T04:49:18Z)
 
 ## Active
 
@@ -36,7 +36,8 @@ Phase 0 final sweep (2026-12-05):
 - CI run `47480384638` → FAIL (tooling) — every step passed through `Database extensions`; the gitleaks step built
   the range `d45e132^..bd093e6` for the repository's first push and the first commit has no parent. It scanned
   0 bytes and reported no leaks. A follow-up push supplies a valid range.
-- CI rerun after the follow-up commit → see the latest `CI` run on `main` (recorded below once complete).
+- CI rerun `47480555088` → PASS — install, typecheck, lint, 5 tests, build, live `db:ping` against
+  `pgvector/pgvector:pg16`, and the gitleaks secret scan. This is the authoritative Phase 0 CI result.
 
 ## Decisions
 

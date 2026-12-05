@@ -3,12 +3,13 @@
 ## Active
 
 - Phase: 0 — Local state & repo setup | Gate state: Phase 0 in progress
-- Current task: P0-T06 — CI, gitleaks and pre-push check
-- Next Action (single concrete step): add the CI workflow, YAML-parse test and `prepush:check` script.
+- Current task: P0-T07 — README, verification sweep and tag
+- Next Action (single concrete step): finalize the README, run the full gate, merge to main, tag `v0.0.0` and push.
 
 ## Completed (newest first)
 
-- [x] P0-T05 Postgres paths and `db:ping` — compose/init/script verified; `db:ping` → BLOCKED (no `.env`) — commit pending
+- [x] P0-T06 CI, gitleaks and pre-push safety check — verified by `pnpm test` (5 passed), `pnpm prepush:check`
+- [x] P0-T05 Postgres paths and `db:ping` — compose/init/script verified; `db:ping` → BLOCKED (no `.env`) — commit `c573166`
 - [x] P0-T04 ESLint, Prettier, Vitest and Playwright tooling — commit `0bfe777`
 - [x] P0-T03 pnpm workspace scaffold — verified by `pnpm install`, `pnpm typecheck`, `pnpm build` — commit `e97c812`
 - [x] P0-T02 repository init and public-repo safety scaffolding — commit `3cdd974`
@@ -35,6 +36,10 @@
 - 2026-12-05 compose parse (`yaml` package) → PASS — image `pgvector/pgvector:pg16`, init SQL mounted read-only.
 - 2026-12-05 `.env` existence → BLOCKED — no `.env`; the human owns this file.
 - 2026-12-05 `pnpm db:ping` → BLOCKED — exits cleanly with "DATABASE_URL is not set"; no value printed.
+- 2026-12-05 `pnpm test` → PASS — 2 files, 5 tests (scaffold + CI workflow YAML parse).
+- 2026-12-05 `pnpm lint` → PASS — zero findings including the new scripts.
+- 2026-12-05 `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 39 text files scanned.
+- 2026-12-05 pre-push scanner exception → NOTE — only the fixed localhost CI credential is redacted; any other connection string fails.
 
 ## Decisions
 

@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "db:ping": "node packages/db/scripts/ping.mjs"
+    "db:ping": "node packages/db/scripts/ping.mjs",
+    "prepush:check": "node scripts/prepush-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

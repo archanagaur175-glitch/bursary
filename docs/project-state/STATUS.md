@@ -1,15 +1,17 @@
-# STATUS (last updated: 2026-12-05T04:49:18Z)
+# STATUS (last updated: 2026-12-06T11:32:07Z)
 
 ## Active
 
-- Phase: 0 — Local state & repo setup | Gate state: **awaiting `CONTINUE: PHASE 1`**
-- Current task: none — Phase 0 complete and tagged.
-- Next Action (single concrete step): on `CONTINUE: PHASE 1`, start P1-T01 (Zod contracts in `packages/schema`).
-- Resume Snapshot: repo is public at `archanagaur175-glitch/bursary`; `main` holds Phase 0 at tag `v0.0.0`.
-  The only BLOCKED item is `pnpm db:ping`, which needs the user-owned `.env` with `DATABASE_URL`.
+- Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
+- Current task: P1-T02 — Drizzle schema and indexes.
+- Next Action (single concrete step): write `packages/db/src/schema/*` and generate the first migration.
+- Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
+  `pnpm db:ping` PASSES against Neon (PostgreSQL 18.7, `pg_trgm` + `vector`).
+  Seed research subagents failed with a free-usage limit; only `pg.json` (13 records) exists and is unvalidated.
 
 ## Completed (newest first)
 
+- [x] P1-T01 Zod contracts in `packages/schema` — 20 tests pass, build + typecheck clean — commit pending
 - [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0` — see tag
 - [x] P0-T06 CI, gitleaks and pre-push safety check — commit `ec8d70a`
 - [x] P0-T05 Postgres paths and `db:ping` — commit `c573166`; `db:ping` BLOCKED (no `.env`)
@@ -19,6 +21,18 @@
 - [x] P0-T01 state files and boot protocol — commit `d45e132`
 
 ## Verification Log
+
+Phase 1 (2026-12-06):
+
+- `pnpm db:ping` → PASS — PostgreSQL 18.7, `pg_trgm` and `vector` available (after the DNS fix).
+- `pnpm install` → PASS — added `zod@4.6.7`, `drizzle-orm@0.45.4`, `drizzle-kit@0.31.11`, `postgres@4.2.0`.
+- pnpm 11 build scripts → NOTE — approvals moved to `pnpm-workspace.yaml`; `esbuild` allowed there.
+- `pnpm --filter @bursary/schema build` → PASS — `dist` with declarations.
+- `pnpm --filter @bursary/schema typecheck` → PASS — strict, zero errors.
+- `pnpm exec vitest run packages/schema` → PASS — 2 files, 20 tests.
+- `pnpm exec eslint packages/schema` → PASS — zero findings.
+- Installed API check → NOTE — Zod 4 needs `z.partialRecord` for enum-keyed evidence; Drizzle 0.45
+  exposes `vector()` under `vector_extension` and index `.op()` for opclasses.
 
 Phase 0 final sweep (2026-12-05):
 
@@ -46,8 +60,10 @@ Phase 0 final sweep (2026-12-05):
 
 ## Open Questions
 
-- `DATABASE_URL` — create `.env` from `.env.example` and run `pnpm db:ping`. This is the only blocked
-  Phase 0 check; per the approved answer it does not block tagging.
+- None blocking. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
+- Seed dataset: the four research subagents hit a free-usage limit. Only the postgraduate fragment
+  (`packages/db/seeds/research/pg.json`, 13 records) exists. It is unvalidated and its evidence has not
+  been re-checked against live pages in this session. The remaining levels will be researched in-session.
 
 ## Change Requests (pending / approved / rejected)
 
@@ -57,12 +73,12 @@ Phase 0 final sweep (2026-12-05):
 
 ## Known Issues / Tech Debt
 
-- `pnpm db:ping` is BLOCKED until the user-owned `.env` exists.
 - Playwright browsers are not installed locally; only test discovery has run.
 - Docker is not installed on the development machine; compose remains untested locally.
-- Package stubs (`schema`, `db`, `pipeline`) export only their boundaries until Phase 1.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); upgrade in a maintenance task.
 - gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
+- Subagent research output is untrusted input: every seed record must pass schema, evidence and URL
+  liveness validation before it can be loaded.
 
 ## Environment Notes
 

@@ -34,7 +34,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 
 ## Phase 1 — Core schema, seed and sourcing pipeline
 
-- P1-T01 Zod contracts: enums, `ScholarshipFilter`, `ScholarshipExtraction`, eligibility.
+- [x] P1-T01 Zod contracts: enums, `ScholarshipFilter`, `ScholarshipExtraction`, eligibility.
 - P1-T02 Drizzle schema: all tables and indexes from the constitution.
 - P1-T03 Migrations with up/down reset.
 - P1-T04 Taxonomy seeds: ISO 3166, ISCED-F subset, ROR institution subset.

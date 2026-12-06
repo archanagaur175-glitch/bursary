@@ -1,8 +1,13 @@
 /**
- * Shared contracts for Bursary.
+ * `@bursary/schema` — the only place shared contracts live.
  *
- * Phase 1 (P1-T01) adds the Zod enums, `ScholarshipFilter`, `ScholarshipExtraction`
- * and eligibility contracts. Until then this module only marks the package boundary
- * so the workspace, type checker and imports are exercised.
+ * Every consumer (database, pipeline, web app) imports enums, Zod schemas and
+ * inferred types from here so a field can never drift between layers.
  */
-export const SCHEMA_PACKAGE = "@bursary/schema";
+export * from "./enums.js";
+export * from "./common.js";
+export * from "./evidence.js";
+export * from "./eligibility.js";
+export * from "./scholarship.js";
+export * from "./filter.js";
+export * from "./pipeline.js";

@@ -1,0 +1,68 @@
+[
+  {
+    "code": "00",
+    "name": "Generic programmes and qualifications",
+    "broad_code": "00",
+    "broad_name": "Generic programmes and qualifications"
+  },
+  {
+    "code": "01",
+    "name": "Education",
+    "broad_code": "01",
+    "broad_name": "Education"
+  },
+  {
+    "code": "02",
+    "name": "Arts and humanities",
+    "broad_code": "02",
+    "broad_name": "Arts and humanities"
+  },
+  {
+    "code": "03",
+    "name": "Social sciences, journalism and information",
+    "broad_code": "03",
+    "broad_name": "Social sciences, journalism and information"
+  },
+  {
+    "code": "04",
+    "name": "Business, administration and law",
+    "broad_code": "04",
+    "broad_name": "Business, administration and law"
+  },
+  {
+    "code": "05",
+    "name": "Natural sciences, mathematics and statistics",
+    "broad_code": "05",
+    "broad_name": "Natural sciences, mathematics and statistics"
+  },
+  {
+    "code": "06",
+    "name": "Information and communication technologies",
+    "broad_code": "06",
+    "broad_name": "Information and communication technologies"
+  },
+  {
+    "code": "07",
+    "name": "Engineering, manufacturing and construction",
+    "broad_code": "07",
+    "broad_name": "Engineering, manufacturing and construction"
+  },
+  {
+    "code": "08",
+    "name": "Agriculture, forestry, fisheries and veterinary",
+    "broad_code": "08",
+    "broad_name": "Agriculture, forestry, fisheries and veterinary"
+  },
+  {
+    "code": "09",
+    "name": "Health and welfare",
+    "broad_code": "09",
+    "broad_name": "Health and welfare"
+  },
+  {
+    "code": "10",
+    "name": "Services",
+    "broad_code": "10",
+    "broad_name": "Services"
+  }
+]

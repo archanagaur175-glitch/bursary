@@ -1,17 +1,19 @@
-# STATUS (last updated: 2026-12-06T11:32:07Z)
+# STATUS (last updated: 2026-12-06T11:48:41Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T04 — taxonomy seeds (ISO 3166, ISCED-F, ROR subset).
-- Next Action (single concrete step): fetch a real ISO 3166 dataset and write the country seed loader.
+- Current task: P1-T05 — hand-verified scholarship seed dataset.
+- Next Action (single concrete step): validate the four research drafts against `seedScholarshipSchema`, audit evidence and check URL liveness; keep only records whose page was fetched in-session.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
-  `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes.
-  Seed research subagents failed with a free-usage limit; only `pg.json` (13 records) exists and is unvalidated.
+  `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
+  `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions.
+  Research drafts in `packages/db/seeds/research/` (28 records) are untracked and unvalidated.
 
 ## Completed (newest first)
 
-- [x] P1-T02/T03 Drizzle schema and migrations — 20 tables, 64 indexes, reset verified on Neon — commit pending
+- [x] P1-T04 Taxonomy seeds — ISO 3166 (249), ISCED-F broad fields (11), ROR subset (8) with Zod-validated idempotent loader — commit pending
+- [x] P1-T02/T03 Drizzle schema and migrations — 20 tables, 64 indexes, reset verified on Neon — commit `4a94196`
 - [x] P1-T01 Zod contracts in `packages/schema` — 20 tests pass, build + typecheck clean — commit `4bbf518`
 - [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0` — see tag
 - [x] P0-T06 CI, gitleaks and pre-push safety check — commit `ec8d70a`
@@ -40,6 +42,15 @@ Phase 1 (2026-12-06):
 - Schema probe → PASS — 20 tables, 64 indexes, `pg_trgm` + `vector` installed, insert/delete round-trip.
 - `pnpm exec vitest run packages/db` → PASS — 3 tests (table names, amount types, auth id type).
 - `pnpm exec eslint packages/db` → PASS — zero findings.
+- ROR v2 API → NOTE — `items[].name` is gone; display name is `names[]` with `types: ["ror_display"]`,
+  country is `locations[0].geonames_details.country_code`, website is `links[]` type `website`. The query
+  parameter does not reduce `number_of_results`, but relevance ordering puts the intended organisation first.
+- Country seed → PASS — 249 rows from the lukes/ISO-3166 dataset; IN/GB/DE checked by hand.
+- `pnpm db:seed:taxonomy` → PASS — validated 249 countries, 11 disciplines, 8 institutions; database rows match.
+- `pnpm db:seed:taxonomy` (second run) → PASS — same counts, so the loader is idempotent.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 6 files, 32 tests.
+- `pnpm lint` → PASS — zero findings.
 
 Phase 0 final sweep (2026-12-05):
 
@@ -68,13 +79,20 @@ Phase 0 final sweep (2026-12-05):
 ## Open Questions
 
 - None blocking. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
-- Seed dataset: the four research subagents hit a free-usage limit. Only the postgraduate fragment
-  (`packages/db/seeds/research/pg.json`, 13 records) exists. It is unvalidated and its evidence has not
-  been re-checked against live pages in this session. The remaining levels will be researched in-session.
+- Seed dataset: 28 research draft records exist across four levels (`hs` 3, `ug` 6, `pg` 13, `phd` 6).
+  They were produced by subagents before a free-usage limit stopped further research, so none is validated
+  yet. Every record needs a schema check, an evidence audit and a live URL fetch in-session before it can
+  be promoted; failing records are discarded and the real count is reported.
+- `yaml` parser for `sources.seed.yaml` — see CR-9.
 
 ## Change Requests (pending / approved / rejected)
 
 - CR-1 … CR-8 — approved 2026-12-05; summaries in `DECISIONS.md`.
+- CR-9 (pending) — add `yaml@2.9.1` as a direct dependency of `@bursary/pipeline`.
+  Why: P1-T07 requires `sources.seed.yaml`; a hand-written parser would be fragile and untested.
+  Impact: one runtime dependency, already present transitively through the toolchain.
+  Alternatives: store the registry as JSON (deviates from the approved plan wording), or vendor a
+  minimal YAML subset parser (more code, more risk).
 - Process note: the bootstrap commits were made on `main` before `phase/0-setup` existed. No history
   was rewritten. Phase 1 onward follows `phase/<n>-<slug>` → merge → tag → push.
 
@@ -85,7 +103,9 @@ Phase 0 final sweep (2026-12-05):
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); upgrade in a maintenance task.
 - gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
 - Subagent research output is untrusted input: every seed record must pass schema, evidence and URL
-  liveness validation before it can be loaded.
+  liveness validation before it can be loaded. `packages/db/seeds/research/` stays untracked until then.
+- `@bursary/pipeline` builds an empty `dist` until P1-T06 adds the CLI; it has no `start` script or `bin`
+  entry yet, so nothing pretends to run.
 
 ## Environment Notes
 

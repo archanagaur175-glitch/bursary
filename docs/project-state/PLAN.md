@@ -27,8 +27,8 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P0-T02 `git init`, MIT license, `.gitignore`, `.gitattributes`, `.env.example`, remote + repo-local identity.
 - [x] P0-T03 pnpm workspace scaffold: root config, strict TS base, `apps/web` Next app, package stubs.
 - [x] P0-T04 ESLint flat config, Prettier, Vitest smoke tests, Playwright config.
-- [ ] P0-T05 Postgres paths: optional `docker-compose.yml` (pgvector/pgvector:pg16) + `db:ping`; `.env` is user-owned.
-      *(Implemented; `db:ping` BLOCKED until the human creates `.env`.)*
+- [x] P0-T05 Postgres paths: optional `docker-compose.yml` (pgvector/pgvector:pg16) + `db:ping`; `.env` is user-owned.
+      *(Implemented; `db:ping` now passes against Neon.)*
 - [x] P0-T06 CI workflow (Postgres service, gitleaks) + YAML-parse test + pre-push safety check.
 - [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0`.
 
@@ -37,7 +37,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P1-T01 Zod contracts: enums, `ScholarshipFilter`, `ScholarshipExtraction`, eligibility.
 - [x] P1-T02 Drizzle schema: all tables and indexes from the constitution.
 - [x] P1-T03 Migrations with up/down reset.
-- P1-T04 Taxonomy seeds: ISO 3166, ISCED-F subset, ROR institution subset.
+- [x] P1-T04 Taxonomy seeds: ISO 3166, ISCED-F subset, ROR institution subset.
 - P1-T05 Hand-verified scholarship seed dataset (60 target; only in-session fetched sources).
 - P1-T06 Pipeline CLI skeleton and `report`.
 - P1-T07 Source registry and `sources.seed.yaml`.

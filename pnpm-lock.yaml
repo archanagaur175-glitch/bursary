@@ -87,6 +87,9 @@ importers:
       postgres:
         specifier: 4.2.0
         version: 4.2.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 22.20.7
@@ -99,16 +102,6 @@ importers:
         version: 5.9.3
 
   packages/pipeline:
-    dependencies:
-      '@bursary/db':
-        specifier: workspace:*
-        version: link:../db
-      '@bursary/schema':
-        specifier: workspace:*
-        version: link:../schema
-      yaml:
-        specifier: 2.9.1
-        version: 2.9.1
     devDependencies:
       '@types/node':
         specifier: 22.20.7

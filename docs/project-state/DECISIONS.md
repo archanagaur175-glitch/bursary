@@ -2,6 +2,14 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D011 — Taxonomy seeds are fetched, broad-only, and idempotently loaded
+
+- Why: filters must key on stable identifiers, and seed rows must be reproducible rather than typed by hand.
+- Consequence: countries come from the lukes/ISO-3166 dataset (249 rows), disciplines are the 11 ISCED-F
+  2013 broad fields (`00`–`10`, so `code = broad_code` until narrow fields are mapped), and institutions are
+  an 8-row ROR v2 subset recorded with full `https://ror.org/…` IDs. `pnpm db:seed:taxonomy` validates every
+  file with Zod, upserts, and deactivates countries missing from the file instead of deleting them.
+
 ## D010 — Pin Next 16.5.0 / React 19.3.1 and TypeScript 5.9.3
 
 - Why: these are the current registry versions compatible with each other. TypeScript 7.0.2 is current but

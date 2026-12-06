@@ -1,7 +1,5 @@
 /**
- * Database package boundary.
- *
- * Phase 1 adds the Drizzle schema, migrations and seed loaders. The only runtime
- * code in Phase 0 is `scripts/ping.mjs`.
+ * `@bursary/db` — Drizzle schema, client factory, migrations and seed loaders.
  */
-export const DB_PACKAGE = "@bursary/db";
+export * from "./schema/index.js";
+export * from "./client.js";

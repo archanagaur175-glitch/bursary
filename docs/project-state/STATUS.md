@@ -3,15 +3,16 @@
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T02 — Drizzle schema and indexes.
-- Next Action (single concrete step): write `packages/db/src/schema/*` and generate the first migration.
+- Current task: P1-T04 — taxonomy seeds (ISO 3166, ISCED-F, ROR subset).
+- Next Action (single concrete step): fetch a real ISO 3166 dataset and write the country seed loader.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
-  `pnpm db:ping` PASSES against Neon (PostgreSQL 18.7, `pg_trgm` + `vector`).
+  `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes.
   Seed research subagents failed with a free-usage limit; only `pg.json` (13 records) exists and is unvalidated.
 
 ## Completed (newest first)
 
-- [x] P1-T01 Zod contracts in `packages/schema` — 20 tests pass, build + typecheck clean — commit pending
+- [x] P1-T02/T03 Drizzle schema and migrations — 20 tables, 64 indexes, reset verified on Neon — commit pending
+- [x] P1-T01 Zod contracts in `packages/schema` — 20 tests pass, build + typecheck clean — commit `4bbf518`
 - [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0` — see tag
 - [x] P0-T06 CI, gitleaks and pre-push safety check — commit `ec8d70a`
 - [x] P0-T05 Postgres paths and `db:ping` — commit `c573166`; `db:ping` BLOCKED (no `.env`)
@@ -33,6 +34,12 @@ Phase 1 (2026-12-06):
 - `pnpm exec eslint packages/schema` → PASS — zero findings.
 - Installed API check → NOTE — Zod 4 needs `z.partialRecord` for enum-keyed evidence; Drizzle 0.45
   exposes `vector()` under `vector_extension` and index `.op()` for opclasses.
+- `pnpm --filter @bursary/db typecheck` → PASS — 20-table schema, strict, zero errors.
+- `pnpm --filter @bursary/db db:generate` → PASS — `migrations/0000_chemical_shiver_man.sql`.
+- `pnpm db:reset` → PASS — public + drizzle schemas dropped and replayed on Neon.
+- Schema probe → PASS — 20 tables, 64 indexes, `pg_trgm` + `vector` installed, insert/delete round-trip.
+- `pnpm exec vitest run packages/db` → PASS — 3 tests (table names, amount types, auth id type).
+- `pnpm exec eslint packages/db` → PASS — zero findings.
 
 Phase 0 final sweep (2026-12-05):
 

@@ -11,14 +11,19 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "migrations"],
+  "files": [
+    "dist",
+    "migrations"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "seed:taxonomy": "node dist/cli/seed-taxonomy.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:reset": "node scripts/reset.mjs"
+    "db:reset": "node scripts/reset.mjs",
+    "seed:validate": "node dist/cli/validate-seeds.js",
+    "seed:scholarships": "node dist/cli/seed-scholarships.js"
   },
   "dependencies": {
     "@bursary/schema": "workspace:*",

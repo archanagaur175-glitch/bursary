@@ -8,6 +8,7 @@ import {
   isVerbatim,
   normalizeWhitespace,
   requiredEvidenceKeys,
+  requiredSeedEvidenceKeys,
 } from "./evidence.js";
 
 describe("evidence helpers", () => {
@@ -80,5 +81,34 @@ describe("evidence helpers", () => {
   it("rejects evidence keys that are not known field paths", () => {
     expect(evidenceMapSchema.safeParse({ amount_max: "up to EUR 25,000" }).success).toBe(true);
     expect(evidenceMapSchema.safeParse({ amountMax: "up to EUR 25,000" }).success).toBe(false);
+  });
+
+  it("requires seed evidence only for amount, deadline and eligibility claims", () => {
+    const value = {
+      title: "Example Scholarship",
+      source_url: "https://example.edu/award",
+      status: "active",
+      amount_max: 25000,
+      currency: "EUR",
+      eligibility: { levels: ["pg"], citizenship_in: ["IN"] },
+    };
+
+    expect(requiredSeedEvidenceKeys(value)).toEqual([
+      "amount_max",
+      "currency",
+      "eligibility.levels",
+      "eligibility.citizenship_in",
+    ]);
+  });
+
+  it("audits against an explicit key list without skipping missing ones", () => {
+    const value = { title: "Example", amount_max: 25000 };
+    const audit = auditEvidence(value, { title: "Example" }, "Example award of 25000", [
+      "title",
+      "amount_max",
+    ]);
+
+    expect(audit.missing).toEqual(["amount_max"]);
+    expect(audit.unverified).toEqual([]);
   });
 });

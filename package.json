@@ -25,7 +25,9 @@
     "db:reset": "pnpm --filter @bursary/db db:reset",
     "db:seed:taxonomy": "pnpm --filter @bursary/db seed:taxonomy",
     "pipeline": "pnpm --filter @bursary/pipeline start",
-    "prepush:check": "node scripts/prepush-check.mjs"
+    "prepush:check": "node scripts/prepush-check.mjs",
+    "db:seed:validate": "pnpm --filter @bursary/db seed:validate",
+    "db:seed:scholarships": "pnpm --filter @bursary/db seed:scholarships"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

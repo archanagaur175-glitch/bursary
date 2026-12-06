@@ -2,6 +2,16 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D012 — Unproven claims are nulled, never estimated
+
+- Why: a seed record that keeps an unbacked amount or eligibility flag is worse than one that admits the
+  gap, and the drafts routinely carried values without evidence.
+- Consequence: `sanitizeSeedRecord` deletes any amount, deadline or eligibility claim whose snippet is
+  absent, is not verbatim on the fetched page, does not state the number, or lacks a currency token.
+  `eligibility.levels` cannot be null, so a record whose level is not on the page is dropped instead of
+  guessed. Evidence snippets may be reused across fields only when they genuinely state both values
+  (`£1,712 per month` proves the amount and the currency). `last_verified_at` is stamped with the fetch date.
+
 ## D011 — Taxonomy seeds are fetched, broad-only, and idempotently loaded
 
 - Why: filters must key on stable identifiers, and seed rows must be reproducible rather than typed by hand.

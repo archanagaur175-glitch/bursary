@@ -41,12 +41,38 @@ row either comes from a machine-readable dataset or is left out.
 ## `research/*.json`
 
 Unvalidated research drafts grouped by education level (`hs`, `ug`, `pg`,
-`phd`). They are **not** loaded by any script. Each record must pass the
-`seedScholarshipSchema` contract, the evidence audit and a URL liveness check
-before it may be promoted into a seed set. Records that fail are discarded, and
-the real verified count is reported instead of padding the dataset.
+`phd`). They are **not** tracked by git and are **not** loaded by any script.
+Each record must pass the `seedScholarshipSchema` contract, the evidence audit
+and a URL liveness check before it may be promoted. Records that fail are
+discarded, and the real verified count is reported instead of padding the
+dataset.
+
+## `scholarships.json`
+
+The promoted, verified dataset. It is written only by `pnpm db:seed:validate`,
+which:
+
+1. reads the draft, parses it with `seedScholarshipSchema` (strict);
+2. fetches `source_url` after checking `robots.txt` for the host, with at least
+   one second between requests;
+3. converts the page to text and requires every amount, deadline and
+   eligibility claim to appear verbatim in it;
+4. nulls any claim it cannot prove, and blocks the record when
+   `eligibility.levels` — the one field that may not be null — is unproven;
+5. stamps `last_verified_at` with the fetch date.
+
+Current state: 13 of 28 drafts survive (see `reports/seed-validation.json`).
+The Phase 1 target was 60. Reaching it needs more official pages fetched and
+recorded in a later session; the count is reported honestly rather than padded.
+
+## `reports/seed-validation.json`
+
+The per-record verdict of the last validation run: fetch status, robots
+decision, which fields were nulled and why a record was dropped. It is a
+snapshot for review, not an input to any loader.
 
 ## Loading
 
 `pnpm db:seed:taxonomy` validates every taxonomy file with Zod and upserts the
-rows. It is idempotent, so it can run after every migration.
+rows. `pnpm db:seed:scholarships` loads the promoted dataset with its evidence
+rows. Both are idempotent, so they can run after every migration.

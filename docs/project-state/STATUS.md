@@ -1,18 +1,22 @@
-# STATUS (last updated: 2026-12-06T11:48:41Z)
+# STATUS (last updated: 2026-12-06T12:05:20Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T05 — hand-verified scholarship seed dataset.
-- Next Action (single concrete step): validate the four research drafts against `seedScholarshipSchema`, audit evidence and check URL liveness; keep only records whose page was fetched in-session.
+- Current task: P1-T05 — hand-verified scholarship seed dataset. Validated and loaded 13 records; the 60
+  target is not reachable with the drafts on hand, so CR-10 asks for a decision.
+- Next Action (single concrete step): wait for `APPROVED: CR-10`; then continue P1-T06 (pipeline CLI skeleton).
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
-  `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions.
-  Research drafts in `packages/db/seeds/research/` (28 records) are untracked and unvalidated.
+  `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
+  `pnpm db:seed:validate` promotes 13 of 28 drafts and `pnpm db:seed:scholarships` loads them
+  (13 scholarships, 95 evidence rows). Research drafts stay local (git-ignored) and are never loaded raw.
 
 ## Completed (newest first)
 
-- [x] P1-T04 Taxonomy seeds — ISO 3166 (249), ISCED-F broad fields (11), ROR subset (8) with Zod-validated idempotent loader — commit pending
+- [x] P1-T05a Seed validation pipeline — robots-aware fetch, HTML text, evidence audit with numeric check,
+  unproven fields nulled, 13 of 28 drafts promoted and loaded — commit pending *(count shortfall: CR-10)*
+- [x] P1-T04 Taxonomy seeds — ISO 3166 (249), ISCED-F broad fields (11), ROR subset (8) with Zod-validated idempotent loader — commit `d5d18dc`
 - [x] P1-T02/T03 Drizzle schema and migrations — 20 tables, 64 indexes, reset verified on Neon — commit `4a94196`
 - [x] P1-T01 Zod contracts in `packages/schema` — 20 tests pass, build + typecheck clean — commit `4bbf518`
 - [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0` — see tag
@@ -51,6 +55,16 @@ Phase 1 (2026-12-06):
 - `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
 - `pnpm test` → PASS — 6 files, 32 tests.
 - `pnpm lint` → PASS — zero findings.
+- `pnpm db:seed:validate` → PASS (honest partial) — 28 drafts fetched (robots checked, ≥1s per host),
+  13 promoted, 15 dropped: 9 have no `effort`, 3 returned HTTP 403 (Oxford, Melbourne, Monash),
+  3 had a 200 page that never states the study level.
+- Evidence work → NOTE — 93 unproven fields were nulled across the 13 promoted records; a declared amount
+  is kept only when its snippet also states the currency, and a numeric claim must appear in its snippet
+  (a mismatch nulls the value).
+- `pnpm db:seed:scholarships` → PASS — 13 scholarships, 13 eligibility rows, 95 evidence rows,
+  4 linked institutions, 0 orphan evidence.
+- `pnpm db:seed:scholarships` (second run) → PASS — identical counts, so the loader is idempotent.
+- `pnpm exec vitest run packages/db` → PASS — 23 tests (taxonomy, schema, sanitisation, robots, identity).
 
 Phase 0 final sweep (2026-12-05):
 
@@ -87,6 +101,18 @@ Phase 0 final sweep (2026-12-05):
 
 ## Change Requests (pending / approved / rejected)
 
+- CR-10 (pending) — Phase 1 seed dataset count.
+  What: the approved plan targets 60 verified scholarships. In-session validation of the 28 drafts on hand
+  yields **13** records whose amounts, deadlines and levels are all evidenced on a page fetched today.
+  Why the gap: 9 drafts have no `effort` value, 3 provider sites block automated fetches (HTTP 403), and
+  3 fetched pages never state the study level. More records would need new official pages fetched and
+  written up, not padding.
+  Options: (A, recommended) accept 13 for the Phase 1 dataset, tag `v0.1.0` when the pipeline is done, and
+  grow the dataset through the Phase 1 pipeline plus a follow-up research task; (B) stop pipeline work and
+  run an additional in-session research pass now to reach 60, which delays the tag and adds roughly
+  47 more page fetches; (C) accept 13 now and add a dedicated "dataset growth" task to Phase 1 before the
+  tag, keeping the pipeline work moving meanwhile.
+  Impact of A or C: the app still launches with real data, and the pipeline is the mechanism that grows it.
 - CR-1 … CR-8 — approved 2026-12-05; summaries in `DECISIONS.md`.
 - CR-9 (pending) — add `yaml@2.9.1` as a direct dependency of `@bursary/pipeline`.
   Why: P1-T07 requires `sources.seed.yaml`; a hand-written parser would be fragile and untested.

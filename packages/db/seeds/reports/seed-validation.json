@@ -1,0 +1,1651 @@
+{
+  "checked_at": "2026-12-06T12:03:35.103Z",
+  "reports": [
+    {
+      "level": "hs",
+      "slug": "nsouli-scholars-programme",
+      "source_url": "https://www.inspirededu.com/nsouli-scholars-2026",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 12344,
+        "error": null
+      },
+      "validation": {
+        "slug": "nsouli-scholars-programme",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "awards_count",
+            "state": "ok"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.age_max",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.age_min",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.need_based",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "next_deadline",
+            "state": "unverified"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.age_max",
+        "eligibility.merit_based",
+        "eligibility.notes",
+        "next_deadline"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "hs",
+      "slug": "aisl-harrow-scholarships",
+      "source_url": "https://www.aislfoundation.org/scholarships/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 3669,
+        "error": null
+      },
+      "validation": {
+        "slug": "aisl-harrow-scholarships",
+        "schemaOk": false,
+        "schemaErrors": [
+          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        ],
+        "evidence": [],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [],
+      "discarded_for": [
+        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+      ]
+    },
+    {
+      "level": "hs",
+      "slug": "assist-scholars-scholarship",
+      "source_url": "https://www.assistscholars.org/en/scholarship/",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 13684,
+        "error": null
+      },
+      "validation": {
+        "slug": "assist-scholars-scholarship",
+        "schemaOk": false,
+        "schemaErrors": [
+          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        ],
+        "evidence": [],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [],
+      "discarded_for": [
+        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+      ]
+    },
+    {
+      "level": "ug",
+      "slug": "lester-b-pearson-international-scholarship",
+      "source_url": "https://future.utoronto.ca/pearson-scholarships",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "text_chars": 12173,
+        "error": null
+      },
+      "validation": {
+        "slug": "lester-b-pearson-international-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "awards_count",
+            "state": "ok"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_not_in",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.need_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.institutions",
+        "eligibility.need_based",
+        "eligibility.merit_based",
+        "eligibility.notes"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "ug",
+      "slug": "ubc-international-major-entrance-scholarship",
+      "source_url": "https://you.ubc.ca/financial-planning/scholarships-awards-international-students/international-entrance-scholarships/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 13481,
+        "error": null
+      },
+      "validation": {
+        "slug": "ubc-international-major-entrance-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_not_in",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.need_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "currency",
+        "eligibility.institutions",
+        "eligibility.need_based",
+        "eligibility.merit_based",
+        "eligibility.notes",
+        "amount_min",
+        "amount_max"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "ug",
+      "slug": "reach-oxford-scholarship",
+      "source_url": "https://www.ox.ac.uk/admissions/undergraduate/fees-and-funding/oxford-bursaries-and-scholarships/reach-oxford",
+      "page": {
+        "robots": "unavailable (robots.txt returned 403)",
+        "status": 403,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 16,
+        "error": null
+      },
+      "validation": {
+        "slug": "reach-oxford-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "awards_count",
+            "state": "unverified"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.need_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "missing"
+          },
+          {
+            "field": "next_deadline",
+            "state": "unverified"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.study_countries",
+        "eligibility.institutions",
+        "eligibility.need_based",
+        "eligibility.merit_based",
+        "awards_count",
+        "next_deadline",
+        "eligibility.notes"
+      ],
+      "discarded_for": [
+        "http 403",
+        "eligibility.levels is not evidenced on the page"
+      ]
+    },
+    {
+      "level": "ug",
+      "slug": "nanyang-global-scholarship",
+      "source_url": "https://www.ntu.edu.sg/admissions/undergraduate/scholarships-and-awards/scholarship-opportunities/detail/nanyang-scholarship",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "text_chars": 10088,
+        "error": null
+      },
+      "validation": {
+        "slug": "nanyang-global-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.need_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "missing"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.study_countries",
+        "eligibility.institutions",
+        "eligibility.need_based",
+        "eligibility.merit_based",
+        "currency"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "ug",
+      "slug": "melbourne-international-undergraduate-scholarship",
+      "source_url": "https://scholarships.unimelb.edu.au/awards/melbourne-international-undergraduate-scholarship",
+      "page": {
+        "robots": "unavailable (robots.txt returned 403)",
+        "status": 403,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 16,
+        "error": null
+      },
+      "validation": {
+        "slug": "melbourne-international-undergraduate-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "awards_count",
+            "state": "unverified"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.need_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "unverified"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.institutions",
+        "eligibility.need_based",
+        "eligibility.merit_based",
+        "awards_count",
+        "eligibility.study_countries",
+        "eligibility.notes"
+      ],
+      "discarded_for": [
+        "http 403",
+        "eligibility.levels is not evidenced on the page"
+      ]
+    },
+    {
+      "level": "ug",
+      "slug": "monash-international-merit-scholarship",
+      "source_url": "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/international-merit-5770",
+      "page": {
+        "robots": "unavailable (robots.txt returned 403)",
+        "status": 403,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 16,
+        "error": null
+      },
+      "validation": {
+        "slug": "monash-international-merit-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "unverified"
+          },
+          {
+            "field": "amount_min",
+            "state": "unverified"
+          },
+          {
+            "field": "awards_count",
+            "state": "unverified"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_not_in",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.need_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "unverified"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "currency",
+        "eligibility.institutions",
+        "eligibility.need_based",
+        "eligibility.merit_based",
+        "eligibility.notes",
+        "amount_min",
+        "amount_max",
+        "awards_count",
+        "eligibility.citizenship_not_in",
+        "eligibility.study_countries"
+      ],
+      "discarded_for": [
+        "http 403",
+        "eligibility.levels is not evidenced on the page"
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "intermaths-erasmus-mundus-joint-master",
+      "source_url": "https://www.intermaths.eu/apply",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "text_chars": 37299,
+        "error": null
+      },
+      "validation": {
+        "slug": "intermaths-erasmus-mundus-joint-master",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "unverified"
+          },
+          {
+            "field": "amount_min",
+            "state": "missing"
+          },
+          {
+            "field": "awards_count",
+            "state": "missing"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.disciplines",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.language",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "next_deadline",
+            "state": "unverified"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          },
+          {
+            "field": "summary",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "amount_min",
+        "awards_count",
+        "eligibility.disciplines",
+        "eligibility.merit_based",
+        "eligibility.language",
+        "eligibility.notes",
+        "amount_max",
+        "currency",
+        "next_deadline"
+      ],
+      "discarded_for": [
+        "eligibility.levels is not evidenced on the page"
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "i-mesc-erasmus-mundus-joint-master",
+      "source_url": "https://i-mesc.eu/for-students",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "text_chars": 3900,
+        "error": null
+      },
+      "validation": {
+        "slug": "i-mesc-erasmus-mundus-joint-master",
+        "schemaOk": false,
+        "schemaErrors": [
+          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        ],
+        "evidence": [],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [],
+      "discarded_for": [
+        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "chevening-scholarships-india",
+      "source_url": "https://www.chevening.org/apply/india/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 5657,
+        "error": null
+      },
+      "validation": {
+        "slug": "chevening-scholarships-india",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_in",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.language",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "unverified"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          },
+          {
+            "field": "summary",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.language",
+        "eligibility.notes",
+        "eligibility.study_countries"
+      ],
+      "discarded_for": [
+        "eligibility.levels is not evidenced on the page"
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "daad-epos-development-related-postgraduate-courses",
+      "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?daad=&detail=50076777&intention=&origin=&page=1&q=epos&status=&subjectGrps=",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 11680,
+        "error": null
+      },
+      "validation": {
+        "slug": "daad-epos-development-related-postgraduate-courses",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "missing"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          },
+          {
+            "field": "summary",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "amount_min",
+        "eligibility.merit_based",
+        "eligibility.notes"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "pg",
+      "slug": "turkiye-burslari-graduate-scholarship",
+      "source_url": "https://turkiyeburslari.gov.tr/fulltimeprograms",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "text_chars": 7361,
+        "error": null
+      },
+      "validation": {
+        "slug": "turkiye-burslari-graduate-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "missing"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.age_max",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.citizenship_not_in",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.gpa_scale",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.min_gpa",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "next_deadline",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          },
+          {
+            "field": "summary",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "amount_min",
+        "eligibility.min_gpa",
+        "eligibility.gpa_scale",
+        "eligibility.age_max",
+        "eligibility.merit_based",
+        "eligibility.notes",
+        "eligibility.citizenship_not_in"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "pg",
+      "slug": "france-excellence-eiffel-scholarship",
+      "source_url": "https://www.campusfrance.org/en/france-excellence-eiffel-scholarship-program",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "text_chars": 8981,
+        "error": null
+      },
+      "validation": {
+        "slug": "france-excellence-eiffel-scholarship",
+        "schemaOk": false,
+        "schemaErrors": [
+          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        ],
+        "evidence": [],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [],
+      "discarded_for": [
+        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "commonwealth-masters-scholarships",
+      "source_url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-masters-scholarships/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 29318,
+        "error": null
+      },
+      "validation": {
+        "slug": "commonwealth-masters-scholarships",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "missing"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.language",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.need_based",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          },
+          {
+            "field": "summary",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "amount_min",
+        "eligibility.merit_based",
+        "eligibility.language",
+        "eligibility.notes"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "pg",
+      "slug": "nl-scholarship",
+      "source_url": "https://www.studyinnl.org/finances/holland-scholarship",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 5079,
+        "error": null
+      },
+      "validation": {
+        "slug": "nl-scholarship",
+        "schemaOk": false,
+        "schemaErrors": [
+          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        ],
+        "evidence": [],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [],
+      "discarded_for": [
+        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "gates-cambridge-scholarship",
+      "source_url": "https://www.gatescambridge.org/programme/the-scholarship/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 5136,
+        "error": null
+      },
+      "validation": {
+        "slug": "gates-cambridge-scholarship",
+        "schemaOk": false,
+        "schemaErrors": [
+          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        ],
+        "evidence": [],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [],
+      "discarded_for": [
+        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "inlaks-shivdasani-scholarship",
+      "source_url": "https://www.inlaksfoundation.org/scholarships/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "text_chars": 7915,
+        "error": null
+      },
+      "validation": {
+        "slug": "inlaks-shivdasani-scholarship",
+        "schemaOk": false,
+        "schemaErrors": [
+          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        ],
+        "evidence": [],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [],
+      "discarded_for": [
+        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "fulbright-nehru-masters-fellowships",
+      "source_url": "https://usief.org.in/fulbright-nehru-masters-fellowships/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 10751,
+        "error": null
+      },
+      "validation": {
+        "slug": "fulbright-nehru-masters-fellowships",
+        "schemaOk": false,
+        "schemaErrors": [
+          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        ],
+        "evidence": [],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [],
+      "discarded_for": [
+        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "mext-japanese-government-scholarship-research-students",
+      "source_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html",
+        "text_chars": 10546,
+        "error": null
+      },
+      "validation": {
+        "slug": "mext-japanese-government-scholarship-research-students",
+        "schemaOk": false,
+        "schemaErrors": [
+          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        ],
+        "evidence": [],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [],
+      "discarded_for": [
+        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+      ]
+    },
+    {
+      "level": "pg",
+      "slug": "eth-zurich-excellence-scholarship-esop",
+      "source_url": "https://ethz.ch/students/en/studies/financial/scholarships/excellencescholarship.html",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html;charset=utf-8",
+        "text_chars": 4430,
+        "error": null
+      },
+      "validation": {
+        "slug": "eth-zurich-excellence-scholarship-esop",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "missing"
+          },
+          {
+            "field": "awards_count",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.language",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          },
+          {
+            "field": "summary",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "amount_min",
+        "eligibility.institutions",
+        "eligibility.merit_based",
+        "eligibility.language",
+        "eligibility.notes"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "phd",
+      "slug": "commonwealth-phd-scholarships",
+      "source_url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-phd-scholarships/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 32606,
+        "error": null
+      },
+      "validation": {
+        "slug": "commonwealth-phd-scholarships",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_in",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.need_based",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.merit_based"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "phd",
+      "slug": "gates-cambridge-scholarship",
+      "source_url": "https://www.gatescambridge.org/programme/the-scholarship/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 5136,
+        "error": null
+      },
+      "validation": {
+        "slug": "gates-cambridge-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "unverified"
+          },
+          {
+            "field": "awards_count",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_not_in",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "next_deadline",
+            "state": "unverified"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.institutions",
+        "eligibility.merit_based",
+        "amount_max",
+        "currency",
+        "next_deadline",
+        "eligibility.citizenship_not_in",
+        "eligibility.notes"
+      ],
+      "discarded_for": [
+        "eligibility.levels is not evidenced on the page"
+      ]
+    },
+    {
+      "level": "phd",
+      "slug": "rhodes-scholarship",
+      "source_url": "https://www.rhodeshouse.ox.ac.uk/scholarships/the-rhodes-scholarship/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "text_chars": 8711,
+        "error": null
+      },
+      "validation": {
+        "slug": "rhodes-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.institutions",
+        "eligibility.merit_based"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "phd",
+      "slug": "hong-kong-phd-fellowship-scheme",
+      "source_url": "https://cerg1.ugc.edu.hk/hkpfs/index.html",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 2348,
+        "error": null
+      },
+      "validation": {
+        "slug": "hong-kong-phd-fellowship-scheme",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "awards_count",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.institutions",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "next_deadline",
+            "state": "unverified"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.institutions",
+        "next_deadline",
+        "eligibility.notes"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "phd",
+      "slug": "mext-research-student-scholarship",
+      "source_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html",
+        "text_chars": 10546,
+        "error": null
+      },
+      "validation": {
+        "slug": "mext-research-student-scholarship",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.age_max",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_not_in",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.language",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.citizenship_not_in",
+        "eligibility.merit_based"
+      ],
+      "discarded_for": []
+    },
+    {
+      "level": "phd",
+      "slug": "stipendium-hungaricum-doctoral",
+      "source_url": "https://stipendiumhungaricum.hu/about",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 8444,
+        "error": null
+      },
+      "validation": {
+        "slug": "stipendium-hungaricum-doctoral",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_not_in",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.language",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "unverified"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "unverified"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": false,
+        "record": null
+      },
+      "nulled": [
+        "eligibility.merit_based",
+        "eligibility.study_countries",
+        "eligibility.language",
+        "eligibility.notes"
+      ],
+      "discarded_for": []
+    }
+  ]
+}

@@ -110,16 +110,40 @@ export interface EvidenceAudit {
   malformed: string[];
 }
 
+/**
+ * Fields that must carry evidence in the seed dataset.
+ *
+ * The constitution requires proof for eligibility, amount and deadline claims.
+ * Titles, summaries and provider URLs are not claims about the award's terms,
+ * so a seed record may omit them; extraction records may still provide them.
+ */
+export const SEED_EVIDENCE_FIELDS = [
+  "amount_min",
+  "amount_max",
+  "currency",
+  "awards_count",
+  "next_deadline",
+] as const;
+
+export function requiredSeedEvidenceKeys(value: Record<string, unknown>): string[] {
+  return requiredEvidenceKeys(value).filter(
+    (key) =>
+      key.startsWith("eligibility.") ||
+      (SEED_EVIDENCE_FIELDS as readonly string[]).includes(key),
+  );
+}
+
 export function auditEvidence(
   value: Record<string, unknown>,
   evidence: Record<string, string>,
   pageText: string,
+  keys: readonly string[] = requiredEvidenceKeys(value),
 ): EvidenceAudit {
   const missing: string[] = [];
   const unverified: string[] = [];
   const malformed: string[] = [];
 
-  for (const key of requiredEvidenceKeys(value)) {
+  for (const key of keys) {
     const snippet = evidence[key];
     if (!snippet) {
       missing.push(key);

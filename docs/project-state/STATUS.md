@@ -1,23 +1,27 @@
-# STATUS (last updated: 2026-12-07T15:55:00Z)
+# STATUS (last updated: 2026-12-07T16:06:43Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T07 — source registry and `sources.seed.yaml`.
-- Next Action (single concrete step): add the registry schema and loader with `enabled: false`, populate the three
-  approved Phase 1 sources (Erasmus Mundus, DAAD, one Edinburgh page), then report their robots/ToS findings and
-  wait for sign-off before enabling any crawl.
+- Current task: P1-T07 — source registry built; **awaiting robots.txt / ToS sign-off** before any source is enabled.
+- Next Action (single concrete step): the human reviews the three findings below and answers whether each source may
+  be enabled; on `APPROVED: SOURCES`, set `enabled: true`, `approval_status: approved`, `approved_by` and
+  `approved_at` for the approved entries, then start P1-T08 (fetcher).
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
   `pnpm db:seed:validate` promotes 22 of 33 drafts and `pnpm db:seed:scholarships` loads them
   (22 scholarships, 159 evidence rows). `pnpm pipeline report --dataset packages/db/seeds/scholarships.json`
-  summarises the dataset. Research drafts and cached page text stay local (git-ignored) and are never loaded raw.
+  summarises the dataset and `pnpm pipeline sources` lists the three disabled sources. Research drafts and cached
+  page text stay local (git-ignored) and are never loaded raw.
 
 ## Completed (newest first)
 
+- [x] P1-T07 Source registry — `sources.seed.yaml` (Erasmus Mundus, DAAD, Edinburgh), YAML loader validating with the
+  shared schema (an enabled source must be approved) and a `sources` CLI command — committed with this state update;
+  **all three sources disabled pending sign-off**
 - [x] P1-T06 Pipeline CLI skeleton and `report` — `crawl|extract|verify|rollover` refuse to run until their tasks,
-  `report` validates a seed dataset and prints facet counts and completeness — committed with this state update
+  `report` validates a seed dataset and prints facet counts and completeness — commit `3e43917`
 - [x] P1-T05b Dataset growth (CR-10 "do it now") — recovered InterMaths, Chevening, France Excellence Eiffel and
   Gates Cambridge (PhD); added Commonwealth Shared, ADB-Japan, DAAD Master Studies, DAAD STEM and DAAD Doctoral
   records from pages fetched in this session; 22 of 33 drafts promoted and loaded — commit `3b52758`
@@ -104,6 +108,24 @@ Phase 1 pipeline CLI (2026-12-07):
 - `pnpm test` → PASS — 8 files, 55 tests.
 - `pnpm lint` → PASS — zero findings.
 
+Phase 1 source registry (2026-12-07):
+
+- `robots.txt` fetches → PASS — EACEA and Edinburgh serve the Drupal default file (core, profiles, admin, search
+  and user paths disallowed; scholarship pages allowed, no Crawl-delay). `www2.daad.de/robots.txt` returns HTTP 404;
+  the main `www.daad.de` file sets `Crawl-delay: 2` and `Disallow: /*?*`, so the database is registered on
+  `www2.daad.de` only and still uses a 2 s delay.
+- ToS reads → NOTE — EU legal notice licenses EU-owned content under CC BY 4.0 with credit. DAAD imprint asserts
+  copyright over all texts and has no automated-access clause. Edinburgh terms allow private viewing but require
+  permission to store or reproduce content.
+- `pnpm --filter @bursary/pipeline build` → PASS — `sources.seed.yaml` is read from the package root.
+- `pnpm pipeline sources` → PASS — 3 sources, 0 enabled, 3 pending sign-off; YAML loader validated the file.
+- `pnpm pipeline sources --json` → PASS — machine-readable registry plus summary.
+- `pnpm exec vitest run packages/pipeline` → PASS — 10 tests (loader, enable-without-approval, duplicate slugs,
+  rate limit, summary, formatting).
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 9 files, 62 tests.
+- `pnpm lint` → PASS — zero findings.
+
 Phase 0 final sweep (2026-12-05):
 
 - `pnpm install --frozen-lockfile` → PASS — all 5 workspace projects, up to date.
@@ -130,13 +152,24 @@ Phase 0 final sweep (2026-12-05):
 
 ## Open Questions
 
-- None blocking. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
+- None blocking the registry work. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
+- **Source sign-off needed (P1-T07).** All three sources are disabled and `pending` in `sources.seed.yaml`; nothing
+  will be fetched until the human approves. Findings:
+  1. **Erasmus Mundus Catalogue (EACEA, Tier A)** — robots.txt allows the catalogue and project pages; the EU legal
+     notice licenses EU-owned content under CC BY 4.0 (credit required, changes indicated). Recommended: enable.
+  2. **DAAD Scholarship Database (Tier A)** — `www2.daad.de` has no robots.txt (HTTP 404); the main host sets
+     `Crawl-delay: 2` and `Disallow: /*?*`, so only `www2.daad.de` is registered, with a 2 s delay. The imprint
+     asserts copyright over all texts with no automated-access clause. Recommended: enable for factual fields only.
+  3. **Edinburgh student funding (Tier B)** — robots.txt allows the pages, but the website terms permit private
+     viewing only and require permission to store or reproduce content. Recommended: factual fields with
+     attribution and a link, or leave disabled if that risk is not acceptable.
+  Reply `APPROVED: SOURCES` (naming any source to leave disabled) to unblock P1-T08.
 - Seed dataset: 22 verified records are loaded against a plan target of 60. The remaining gaps are sources that
   block automated fetches (Oxford, Melbourne, Monash return HTTP 403), pages that never state an application
   `effort` (AISL, ASSIST, i-MESC, NL Scholarship, Inlaks, Fulbright-Nehru, MEXT research students), and pages
   without a stated level. These stay dropped rather than guessed; the pipeline and later research passes are the
   growth path (CR-10 option A).
-- `yaml` parser for `sources.seed.yaml` — CR-9 approved and implemented; the dependency is in this commit.
+- `yaml` parser for `sources.seed.yaml` — CR-9 approved and implemented.
 
 ## Change Requests (pending / approved / rejected)
 

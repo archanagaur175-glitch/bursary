@@ -9,14 +9,22 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { seedDatasetSchema } from "@bursary/schema";
+import { seedDatasetSchema, type SourceRegistry } from "@bursary/schema";
 
 import { formatSummary, summarizeDataset } from "./report.js";
+import {
+  DEFAULT_REGISTRY_PATH,
+  formatRegistry,
+  loadSourceRegistry,
+  SourceRegistryError,
+  summarizeRegistry,
+} from "./sources.js";
 
 const USAGE = `Usage: bursary-pipeline <command> [options]
 
 Commands:
   report --dataset <file> [--json]   Summarise a validated seed dataset
+  sources [--file <path>] [--json]   Validate and list the source registry
   crawl                              Not implemented until P1-T08
   extract                            Not implemented until P1-T09/T10
   verify                             Not implemented until P1-T13
@@ -88,6 +96,56 @@ async function report(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
+interface SourcesArgs {
+  file: string | null;
+  json: boolean;
+}
+
+function parseSourcesArgs(argv: readonly string[]): SourcesArgs {
+  const args: SourcesArgs = { file: null, json: false };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === undefined) continue;
+    if (arg === "--json") {
+      args.json = true;
+    } else if (arg === "--file") {
+      args.file = argv[index + 1] ?? null;
+      index += 1;
+    } else if (arg.startsWith("--file=")) {
+      args.file = arg.slice("--file=".length);
+    } else {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+  }
+  return args;
+}
+
+async function sources(argv: readonly string[]): Promise<number> {
+  const args = parseSourcesArgs(argv);
+  const baseDir = process.env.INIT_CWD ?? process.cwd();
+  const path = args.file ? resolve(baseDir, args.file) : DEFAULT_REGISTRY_PATH;
+
+  let registry: SourceRegistry;
+  try {
+    registry = await loadSourceRegistry(path);
+  } catch (error) {
+    if (error instanceof SourceRegistryError) {
+      console.error(`${error.message}\n  file: ${path}`);
+      return 1;
+    }
+    throw error;
+  }
+
+  if (args.json) {
+    console.log(
+      JSON.stringify({ path, summary: summarizeRegistry(registry), sources: registry }, null, 2),
+    );
+  } else {
+    console.log(formatRegistry(registry));
+  }
+  return 0;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const [command, ...rest] = argv;
 
@@ -97,6 +155,7 @@ async function main(argv: readonly string[]): Promise<number> {
   }
 
   if (command === "report") return report(rest);
+  if (command === "sources") return sources(rest);
 
   const pending = PENDING[command];
   if (pending) {

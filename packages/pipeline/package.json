@@ -16,7 +16,8 @@
   },
   "files": [
     "dist",
-    "fixtures"
+    "fixtures",
+    "sources.seed.yaml"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

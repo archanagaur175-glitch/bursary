@@ -1,25 +1,28 @@
-# STATUS (last updated: 2026-12-07T16:06:43Z)
+# STATUS (last updated: 2026-12-07T16:18:53Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T07 — source registry built; **awaiting robots.txt / ToS sign-off** before any source is enabled.
-- Next Action (single concrete step): the human reviews the three findings below and answers whether each source may
-  be enabled; on `APPROVED: SOURCES`, set `enabled: true`, `approval_status: approved`, `approved_by` and
-  `approved_at` for the approved entries, then start P1-T08 (fetcher).
+- Current task: P1-T08 complete — fetcher with robots, rate limits, conditional GET and content hashing.
+- Next Action (single concrete step): start P1-T09 — add deterministic JSON-LD and RSS parsers over the fetched
+  documents, with fixtures and unit tests.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
   `pnpm db:seed:validate` promotes 22 of 33 drafts and `pnpm db:seed:scholarships` loads them
-  (22 scholarships, 159 evidence rows). `pnpm pipeline report --dataset packages/db/seeds/scholarships.json`
-  summarises the dataset and `pnpm pipeline sources` lists the three disabled sources. Research drafts and cached
-  page text stay local (git-ignored) and are never loaded raw.
+  (22 scholarships, 159 evidence rows). `pnpm pipeline report` summarises the dataset, `pnpm pipeline sources`
+  lists the three approved sources and `pnpm pipeline crawl --source <slug>` fetches the entry page with robots
+  checks, a 1–2 s per-host delay, `If-None-Match`/`If-Modified-Since` and a SHA-256 content hash. Crawl state
+  lives in the git-ignored `packages/pipeline/var/`. Research drafts and cached page text stay local too.
 
 ## Completed (newest first)
 
+- [x] P1-T08 Fetcher — `fetch/robots.ts`, `fetch/document.ts`, `fetch/state.ts` and a `crawl` CLI command; tests
+  cover wildcard robots rules, crawl delay, 304 revalidation, binary bodies and a blocked path — committed with
+  this state update
 - [x] P1-T07 Source registry — `sources.seed.yaml` (Erasmus Mundus, DAAD, Edinburgh), YAML loader validating with the
-  shared schema (an enabled source must be approved) and a `sources` CLI command — committed with this state update;
-  **all three sources disabled pending sign-off**
+  shared schema and a `sources` CLI command — commit `d73b50d`; **human sign-off recorded 2026-12-07** and all
+  three sources enabled
 - [x] P1-T06 Pipeline CLI skeleton and `report` — `crawl|extract|verify|rollover` refuse to run until their tasks,
   `report` validates a seed dataset and prints facet counts and completeness — commit `3e43917`
 - [x] P1-T05b Dataset growth (CR-10 "do it now") — recovered InterMaths, Chevening, France Excellence Eiffel and
@@ -126,6 +129,19 @@ Phase 1 source registry (2026-12-07):
 - `pnpm test` → PASS — 9 files, 62 tests.
 - `pnpm lint` → PASS — zero findings.
 
+Phase 1 fetcher (2026-12-07):
+
+- `pnpm pipeline crawl --source erasmus-mundus-catalogue` → PASS — HTTP 200, SHA-256 `ba0861…`; a second run
+  returned 200 with the same hash because the server sends no validators.
+- `pnpm pipeline crawl --source daad-scholarship-database` → PASS — robots.txt HTTP 404 means allow, HTTP 200,
+  SHA-256 `e1ce42…`, 2 s delay honoured.
+- `pnpm pipeline crawl --source edinburgh-student-funding` → PASS — HTTP 200, SHA-256 `9875f4…`, weak ETag stored;
+  the second run sent `If-None-Match` and still got 200 with the same hash.
+- `pnpm exec vitest run packages/pipeline` → PASS — 28 tests.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 12 files, 80 tests.
+- `pnpm lint` → PASS — zero findings.
+
 Phase 0 final sweep (2026-12-05):
 
 - `pnpm install --frozen-lockfile` → PASS — all 5 workspace projects, up to date.
@@ -152,18 +168,9 @@ Phase 0 final sweep (2026-12-05):
 
 ## Open Questions
 
-- None blocking the registry work. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
-- **Source sign-off needed (P1-T07).** All three sources are disabled and `pending` in `sources.seed.yaml`; nothing
-  will be fetched until the human approves. Findings:
-  1. **Erasmus Mundus Catalogue (EACEA, Tier A)** — robots.txt allows the catalogue and project pages; the EU legal
-     notice licenses EU-owned content under CC BY 4.0 (credit required, changes indicated). Recommended: enable.
-  2. **DAAD Scholarship Database (Tier A)** — `www2.daad.de` has no robots.txt (HTTP 404); the main host sets
-     `Crawl-delay: 2` and `Disallow: /*?*`, so only `www2.daad.de` is registered, with a 2 s delay. The imprint
-     asserts copyright over all texts with no automated-access clause. Recommended: enable for factual fields only.
-  3. **Edinburgh student funding (Tier B)** — robots.txt allows the pages, but the website terms permit private
-     viewing only and require permission to store or reproduce content. Recommended: factual fields with
-     attribution and a link, or leave disabled if that risk is not acceptable.
-  Reply `APPROVED: SOURCES` (naming any source to leave disabled) to unblock P1-T08.
+- None blocking. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
+- Sources: the human approved all three on 2026-12-07 in response to the findings table. The sign-off is recorded
+  in `sources.seed.yaml` with `approved_by` and `approved_at`; no further approval is outstanding.
 - Seed dataset: 22 verified records are loaded against a plan target of 60. The remaining gaps are sources that
   block automated fetches (Oxford, Melbourne, Monash return HTTP 403), pages that never state an application
   `effort` (AISL, ASSIST, i-MESC, NL Scholarship, Inlaks, Fulbright-Nehru, MEXT research students), and pages
@@ -193,8 +200,14 @@ Phase 0 final sweep (2026-12-05):
 - gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
 - Subagent research output is untrusted input: every seed record must pass schema, evidence and URL
   liveness validation before it can be loaded. `packages/db/seeds/research/` stays untracked until then.
-- The pipeline CLI implements `report` only; the fetching commands exit with status 2 and name the task that
-  will implement them.
+- The pipeline CLI implements `report`, `sources` and a single-document `crawl`; `extract`, `verify` and
+  `rollover` exit with status 2 and name the task that will implement them.
+- EACEA sends no `ETag`/`Last-Modified` and Edinburgh answers `200` despite `If-None-Match`; the fetcher still
+  hashes every body, so change detection works but those hosts save no bandwidth.
+- robots.txt parsing exists twice: `packages/db/src/seed/fetch.ts` for one-off seed verification and
+  `packages/pipeline/src/fetch/robots.ts` for the pipeline. Consolidate when the seed scripts retire.
+- Crawl state is a local JSON file until the `source_documents` writes land; it is git-ignored and not shared
+  between machines.
 
 ## Environment Notes
 

@@ -13,6 +13,13 @@ import { seedDatasetSchema, type SourceRegistry } from "@bursary/schema";
 
 import { formatSummary, summarizeDataset } from "./report.js";
 import {
+  DEFAULT_CRAWL_STATE_PATH,
+  CrawlRefusedError,
+  crawlSource,
+  formatCrawlOutcome,
+  type CrawlOutcome,
+} from "./crawl.js";
+import {
   DEFAULT_REGISTRY_PATH,
   formatRegistry,
   loadSourceRegistry,
@@ -25,7 +32,8 @@ const USAGE = `Usage: bursary-pipeline <command> [options]
 Commands:
   report --dataset <file> [--json]   Summarise a validated seed dataset
   sources [--file <path>] [--json]   Validate and list the source registry
-  crawl                              Not implemented until P1-T08
+  crawl --source <slug> [--url <url>] [--state <file>] [--json]
+                                     Fetch one approved source document
   extract                            Not implemented until P1-T09/T10
   verify                             Not implemented until P1-T13
   rollover                           Not implemented until P1-T14
@@ -35,7 +43,6 @@ Options:
 `;
 
 const PENDING: Record<string, string> = {
-  crawl: "P1-T08 (fetcher with robots, rate limits and conditional GET)",
   extract: "P1-T09/T10 (parsers and extractor)",
   verify: "P1-T13 (verification and confidence scoring)",
   rollover: "P1-T14 (rollover job and status machine)",
@@ -146,6 +153,80 @@ async function sources(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
+interface CrawlArgs {
+  source: string | null;
+  url: string | null;
+  state: string | null;
+  json: boolean;
+}
+
+function parseCrawlArgs(argv: readonly string[]): CrawlArgs {
+  const args: CrawlArgs = { source: null, url: null, state: null, json: false };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === undefined) continue;
+    if (arg === "--json") {
+      args.json = true;
+    } else if (arg === "--source" || arg === "--url" || arg === "--state") {
+      const value = argv[index + 1] ?? null;
+      args[arg.slice(2) as "source" | "url" | "state"] = value;
+      index += 1;
+    } else if (arg.startsWith("--source=") || arg.startsWith("--url=") || arg.startsWith("--state=")) {
+      const [key, ...rest] = arg.split("=");
+      args[(key ?? "").slice(2) as "source" | "url" | "state"] = rest.join("=");
+    } else {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+  }
+  return args;
+}
+
+async function crawl(argv: readonly string[]): Promise<number> {
+  const args = parseCrawlArgs(argv);
+  if (!args.source) {
+    console.error("crawl requires --source <slug>");
+    return 1;
+  }
+
+  const registry = await loadSourceRegistry();
+  const source = registry.find((entry) => entry.slug === args.source);
+  if (!source) {
+    console.error(`Unknown source: ${args.source}`);
+    console.error(`Known sources: ${registry.map((entry) => entry.slug).join(", ")}`);
+    return 1;
+  }
+
+  const baseDir = process.env.INIT_CWD ?? process.cwd();
+  const statePath = args.state ? resolve(baseDir, args.state) : DEFAULT_CRAWL_STATE_PATH;
+
+  let outcome: CrawlOutcome;
+  try {
+    outcome = await crawlSource({
+      source,
+      statePath,
+      url: args.url ?? undefined,
+    });
+  } catch (error) {
+    if (error instanceof CrawlRefusedError) {
+      console.error(error.message);
+      return 1;
+    }
+    throw error;
+  }
+
+  if (args.json) {
+    console.log(JSON.stringify(outcome, null, 2));
+  } else {
+    console.log(formatCrawlOutcome(outcome));
+  }
+
+  const ok =
+    outcome.error === null &&
+    outcome.status !== null &&
+    ((outcome.status >= 200 && outcome.status < 300) || outcome.status === 304);
+  return ok ? 0 : 1;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const [command, ...rest] = argv;
 
@@ -156,6 +237,7 @@ async function main(argv: readonly string[]): Promise<number> {
 
   if (command === "report") return report(rest);
   if (command === "sources") return sources(rest);
+  if (command === "crawl") return crawl(rest);
 
   const pending = PENDING[command];
   if (pending) {

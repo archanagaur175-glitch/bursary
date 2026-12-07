@@ -1,12 +1,12 @@
 # Phase 1 source registry (P1-T07).
 #
-# Only the three sources approved in CR-4 are listed. Every entry stays
-# disabled and `pending` until a human has seen its robots.txt and ToS findings
-# and given explicit sign-off; `sourceDefinitionSchema` refuses `enabled: true`
-# while the approval is still pending.
+# Only the three sources approved in CR-4 are listed. Each entry records the
+# human sign-off on its robots.txt and ToS findings; `sourceDefinitionSchema`
+# refuses `enabled: true` while the approval is still pending, so a source
+# cannot be crawled before that sign-off exists.
 #
 # Findings were gathered on 2026-12-07 with BursaryBot. Re-check them before a
-# later phase enables a source.
+# later phase re-enables or extends a source.
 
 - slug: erasmus-mundus-catalogue
   name: Erasmus Mundus Catalogue (EACEA)
@@ -16,10 +16,10 @@
   base_url: https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en
   robots_url: https://www.eacea.ec.europa.eu/robots.txt
   tos_url: https://commission.europa.eu/legal-notice_en
-  enabled: false
-  approval_status: pending
-  approved_at: null
-  approved_by: null
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-07T16:12:03Z
+  approved_by: archanagaur175-glitch
   robots_findings: >-
     Fetched 2026-12-07: Drupal default robots.txt. It disallows /core/, /profiles/,
     /admin/, /comment/reply/, /filter/tips, /node/add/, /search/ and /user/register,
@@ -29,7 +29,7 @@
     European Commission legal notice (fetched 2026-12-07): content owned by the EU
     is licensed under CC BY 4.0 unless otherwise indicated, so reuse is allowed
     with appropriate credit and an indication of changes. Third-party works,
-    logos and names are excluded from that licence. Sign-off pending.
+    logos and names are excluded from that licence. Signed off 2026-12-07 with attribution and factual fields only.
   rate_limit_ms: 1000
   user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
   discovery: catalogue
@@ -45,10 +45,10 @@
   base_url: https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database
   robots_url: https://www2.daad.de/robots.txt
   tos_url: https://www.daad.de/en/imprint/
-  enabled: false
-  approval_status: pending
-  approved_at: null
-  approved_by: null
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-07T16:12:03Z
+  approved_by: archanagaur175-glitch
   robots_findings: >-
     Fetched 2026-12-07: www2.daad.de answers HTTP 404 for /robots.txt, so no rules
     apply to that host. The main DAAD host serves a robots.txt with
@@ -59,7 +59,7 @@
     The DAAD imprint states that all website contents, in particular texts, are
     protected by copyright and that DAAD accepts no liability for the information.
     No clause about automated access was found. Only short factual fields with
-    attribution and a link to the source are acceptable. Sign-off pending.
+    attribution and a link to the source are acceptable. Signed off 2026-12-07 with attribution and factual fields only.
   rate_limit_ms: 2000
   user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
   discovery: catalogue
@@ -76,10 +76,10 @@
   base_url: https://www.ed.ac.uk/student-funding/postgraduate/international
   robots_url: https://www.ed.ac.uk/robots.txt
   tos_url: https://www.ed.ac.uk/about/website/website-terms-conditions
-  enabled: false
-  approval_status: pending
-  approved_at: null
-  approved_by: null
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-07T16:12:03Z
+  approved_by: archanagaur175-glitch
   robots_findings: >-
     Fetched 2026-12-07: Drupal default robots.txt. It disallows /core/, /profiles/,
     /admin/, /comment/reply/, /filter/tips, /node/add/, /search/, /user/register,
@@ -90,7 +90,7 @@
     viewing or downloading for private purposes is allowed, but storing,
     reproducing or transmitting it for any other purpose needs permission. Only
     short factual fields with attribution and a source link are acceptable.
-    Sign-off pending.
+    Signed off 2026-12-07 with attribution and factual fields only.
   rate_limit_ms: 1000
   user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
   discovery: manual

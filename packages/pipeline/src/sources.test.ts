@@ -47,13 +47,14 @@ describe("source registry", () => {
     expect(sources.map((source) => source.tier).sort()).toEqual(["A", "A", "B"]);
   });
 
-  it("ships every source disabled and pending, with findings recorded", async () => {
+  it("records the human sign-off on every source", async () => {
     const sources = await loadSourceRegistry();
 
     for (const source of sources) {
-      expect(source.enabled).toBe(false);
-      expect(source.approval_status).toBe("pending");
-      expect(source.approved_at).toBeNull();
+      expect(source.enabled).toBe(true);
+      expect(source.approval_status).toBe("approved");
+      expect(source.approved_at).toMatch(/^2026-12-07T/);
+      expect(source.approved_by).toBe("archanagaur175-glitch");
       expect(source.robots_findings).toBeTruthy();
       expect(source.tos_findings).toBeTruthy();
       expect(source.rate_limit_ms).toBeGreaterThanOrEqual(1000);
@@ -102,12 +103,12 @@ describe("registry summary", () => {
     expect(summary.withTosFindings).toBe(2);
   });
 
-  it("renders a table that says when nothing is enabled", async () => {
+  it("renders a table with the approved sources", async () => {
     const text = formatRegistry(await loadSourceRegistry());
 
     expect(text).toContain("Source registry: 3 sources");
-    expect(text).toContain("0 enabled");
-    expect(text).toMatch(/erasmus-mundus-catalogue\s+A\s+catalogue\s+-/);
-    expect(text).toContain("No source is enabled.");
+    expect(text).toContain("3 enabled");
+    expect(text).toMatch(/erasmus-mundus-catalogue\s+A\s+catalogue\s+-\s+yes\s+approved/);
+    expect(text).toContain("Confirm the sign-off is recorded in STATUS.md.");
   });
 });

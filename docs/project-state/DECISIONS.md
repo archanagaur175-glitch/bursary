@@ -2,6 +2,15 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D014 — Phase 1 crawl state is a local JSON file; the database takes over with the crawler job
+
+- Why: P1-T08 has to prove conditional GET and content hashing before the pipeline writes to Postgres. Pulling
+  `@bursary/db` into the pipeline package now would add a dependency and a database round-trip for a task whose
+  contract is HTTP politeness.
+- Consequence: validators and hashes live in the git-ignored `packages/pipeline/var/crawl-state.json`, keyed by
+  URL, and every crawl result is reported on stdout. The file is not shared between machines, and P1-T13/T15 must
+  move this state into `source_documents` before any scheduled crawl.
+
 ## D013 — `effort` is classified only from a fetched page, and a missing classification drops the record
 
 - Why: the seed contract requires one of five effort levels and the product shows effort pips. Inferring

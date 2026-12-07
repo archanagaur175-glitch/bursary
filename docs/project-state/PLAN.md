@@ -44,7 +44,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P1-T07 Source registry and `sources.seed.yaml`.
       *(Three approved sources registered; human sign-off recorded 2026-12-07 and all enabled.)*
 - [x] P1-T08 Fetcher: robots, rate limits, conditional GET, content hashing.
-- P1-T09 Deterministic JSON-LD and RSS parsers.
+- [x] P1-T09 Deterministic JSON-LD and RSS parsers.
 - P1-T10 Extractor interface, `MockExtractor`, evidence verifier.
 - P1-T11 Normalizers: currency, country, institution, discipline, dates, effort.
 - P1-T12 Dedupe: canonical URL, fingerprint, trigram, review queue.

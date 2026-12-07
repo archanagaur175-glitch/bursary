@@ -2,6 +2,16 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D015 — JSON-LD and RSS are read by small deterministic parsers, not a DOM or XML library
+
+- Why: the approved stack has no HTML or XML parser, and a new dependency would need a Change Request. Discovery
+  needs typed candidates and reproducible failures, not a browser-grade DOM. JSON is parsed with `JSON.parse`;
+  feeds are scanned with anchored expressions over the small RSS 2.0 and Atom subset the pipeline consumes.
+- Consequence: `parse/jsonld.ts` expands `@graph` and nested nodes, matches `@type` case-insensitively and reports
+  a malformed block instead of throwing. `parse/rss.ts` handles CDATA, entities, self-closing Atom links and
+  categories, and leaves absent fields null. `pipeline parse --file <path>` inspects a cached document. The
+  approved entry pages carry no scholarship JSON-LD, so P1-T10 still has to follow links to individual awards.
+
 ## D014 — Phase 1 crawl state is a local JSON file; the database takes over with the crawler job
 
 - Why: P1-T08 has to prove conditional GET and content hashing before the pipeline writes to Postgres. Pulling

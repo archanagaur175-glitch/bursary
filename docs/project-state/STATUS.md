@@ -1,25 +1,28 @@
-# STATUS (last updated: 2026-12-07T16:18:53Z)
+# STATUS (last updated: 2026-12-07T16:27:03Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T08 complete — fetcher with robots, rate limits, conditional GET and content hashing.
-- Next Action (single concrete step): start P1-T09 — add deterministic JSON-LD and RSS parsers over the fetched
-  documents, with fixtures and unit tests.
+- Current task: P1-T09 complete — deterministic JSON-LD and RSS parsers with fixtures and unit tests.
+- Next Action (single concrete step): start P1-T10 — define the extractor interface, add `MockExtractor` and the
+  evidence verifier.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
   `pnpm db:seed:validate` promotes 22 of 33 drafts and `pnpm db:seed:scholarships` loads them
   (22 scholarships, 159 evidence rows). `pnpm pipeline report` summarises the dataset, `pnpm pipeline sources`
-  lists the three approved sources and `pnpm pipeline crawl --source <slug>` fetches the entry page with robots
-  checks, a 1–2 s per-host delay, `If-None-Match`/`If-Modified-Since` and a SHA-256 content hash. Crawl state
-  lives in the git-ignored `packages/pipeline/var/`. Research drafts and cached page text stay local too.
+  lists the three approved sources, `pnpm pipeline crawl --source <slug>` fetches the entry page with robots
+  checks, a 1–2 s per-host delay, `If-None-Match`/`If-Modified-Since` and a SHA-256 content hash, and
+  `pnpm pipeline parse --file <path>` reports the JSON-LD types and feed items in a cached document. Crawl
+  state and cached page text live in the git-ignored `packages/pipeline/var/`.
 
 ## Completed (newest first)
 
+- [x] P1-T09 Parsers — `parse/jsonld.ts` (block extraction, `@graph` flattening, type matching, invalid-block
+  reporting), `parse/rss.ts` (RSS 2.0 and Atom, CDATA, entities, categories) and `parse/inspect.ts` plus a
+  `parse` CLI command; fixtures and 21 new unit tests — committed with this state update
 - [x] P1-T08 Fetcher — `fetch/robots.ts`, `fetch/document.ts`, `fetch/state.ts` and a `crawl` CLI command; tests
-  cover wildcard robots rules, crawl delay, 304 revalidation, binary bodies and a blocked path — committed with
-  this state update
+  cover wildcard robots rules, crawl delay, 304 revalidation, binary bodies and a blocked path — commit `1608580`
 - [x] P1-T07 Source registry — `sources.seed.yaml` (Erasmus Mundus, DAAD, Edinburgh), YAML loader validating with the
   shared schema and a `sources` CLI command — commit `d73b50d`; **human sign-off recorded 2026-12-07** and all
   three sources enabled
@@ -129,6 +132,22 @@ Phase 1 source registry (2026-12-07):
 - `pnpm test` → PASS — 9 files, 62 tests.
 - `pnpm lint` → PASS — zero findings.
 
+Phase 1 parsers (2026-12-07):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 8 files, 49 tests (21 new for JSON-LD, RSS and inspection).
+- `pnpm pipeline parse --file packages/pipeline/fixtures/jsonld/catalogue-page.html` → PASS — 2 blocks,
+  1 invalid block reported, 1 scholarship node, types include `Scholarship` and `EducationalOccupationalProgram`.
+- `pnpm pipeline parse --file packages/pipeline/fixtures/rss/scholarships.xml` → PASS — RSS 2.0, 2 items,
+  channel title `Example scholarships & funding`.
+- Live documents → NOTE — the EACEA entry page carries 2 valid JSON-LD blocks (BreadcrumbList, CreativeWork,
+  DefinedTerm, DefinedTermSet, GovernmentOrganization, ListItem, PropertyValue) and no `Scholarship` node; the
+  Edinburgh entry page carries none and is not a feed. Discovery of individual award pages therefore still needs
+  the link-following extractor (P1-T10/T15).
+- `pnpm --filter @bursary/pipeline build` → PASS.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 15 files, 101 tests.
+- `pnpm lint` → PASS — zero findings.
+
 Phase 1 fetcher (2026-12-07):
 
 - `pnpm pipeline crawl --source erasmus-mundus-catalogue` → PASS — HTTP 200, SHA-256 `ba0861…`; a second run
@@ -200,8 +219,10 @@ Phase 0 final sweep (2026-12-05):
 - gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
 - Subagent research output is untrusted input: every seed record must pass schema, evidence and URL
   liveness validation before it can be loaded. `packages/db/seeds/research/` stays untracked until then.
-- The pipeline CLI implements `report`, `sources` and a single-document `crawl`; `extract`, `verify` and
-  `rollover` exit with status 2 and name the task that will implement them.
+- The pipeline CLI implements `report`, `sources`, a single-document `crawl` and `parse`; `extract`, `verify`
+  and `rollover` exit with status 2 and name the task that will implement them.
+- The approved entry pages carry no scholarship JSON-LD, so JSON-LD and RSS parsing alone do not discover
+  awards; P1-T10 must follow links or read the DAAD data file, and P1-T15 proves the chain offline.
 - EACEA sends no `ETag`/`Last-Modified` and Edinburgh answers `200` despite `If-None-Match`; the fetcher still
   hashes every body, so change detection works but those hosts save no bandwidth.
 - robots.txt parsing exists twice: `packages/db/src/seed/fetch.ts` for one-off seed verification and

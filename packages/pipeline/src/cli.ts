@@ -12,6 +12,7 @@ import { resolve } from "node:path";
 import { seedDatasetSchema, type SourceRegistry } from "@bursary/schema";
 
 import { formatSummary, summarizeDataset } from "./report.js";
+import { formatParseReport, inspectDocument } from "./parse/inspect.js";
 import {
   DEFAULT_CRAWL_STATE_PATH,
   CrawlRefusedError,
@@ -34,7 +35,8 @@ Commands:
   sources [--file <path>] [--json]   Validate and list the source registry
   crawl --source <slug> [--url <url>] [--state <file>] [--json]
                                      Fetch one approved source document
-  extract                            Not implemented until P1-T09/T10
+  parse --file <path> [--json]       Inspect a fetched page for JSON-LD and feeds
+  extract                            Not implemented until P1-T10
   verify                             Not implemented until P1-T13
   rollover                           Not implemented until P1-T14
 
@@ -43,7 +45,7 @@ Options:
 `;
 
 const PENDING: Record<string, string> = {
-  extract: "P1-T09/T10 (parsers and extractor)",
+  extract: "P1-T10 (extractor and evidence verifier)",
   verify: "P1-T13 (verification and confidence scoring)",
   rollover: "P1-T14 (rollover job and status machine)",
 };
@@ -103,13 +105,13 @@ async function report(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
-interface SourcesArgs {
+interface FileArgs {
   file: string | null;
   json: boolean;
 }
 
-function parseSourcesArgs(argv: readonly string[]): SourcesArgs {
-  const args: SourcesArgs = { file: null, json: false };
+function parseFileArgs(argv: readonly string[]): FileArgs {
+  const args: FileArgs = { file: null, json: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === undefined) continue;
@@ -128,7 +130,7 @@ function parseSourcesArgs(argv: readonly string[]): SourcesArgs {
 }
 
 async function sources(argv: readonly string[]): Promise<number> {
-  const args = parseSourcesArgs(argv);
+  const args = parseFileArgs(argv);
   const baseDir = process.env.INIT_CWD ?? process.cwd();
   const path = args.file ? resolve(baseDir, args.file) : DEFAULT_REGISTRY_PATH;
 
@@ -149,6 +151,25 @@ async function sources(argv: readonly string[]): Promise<number> {
     );
   } else {
     console.log(formatRegistry(registry));
+  }
+  return 0;
+}
+
+async function parseDocument(argv: readonly string[]): Promise<number> {
+  const args = parseFileArgs(argv);
+  if (!args.file) {
+    console.error("parse requires --file <path>");
+    return 1;
+  }
+
+  const baseDir = process.env.INIT_CWD ?? process.cwd();
+  const path = resolve(baseDir, args.file);
+  const report = inspectDocument(await readFile(path, "utf8"));
+
+  if (args.json) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log(formatParseReport(path, report));
   }
   return 0;
 }
@@ -237,6 +258,7 @@ async function main(argv: readonly string[]): Promise<number> {
 
   if (command === "report") return report(rest);
   if (command === "sources") return sources(rest);
+  if (command === "parse") return parseDocument(rest);
   if (command === "crawl") return crawl(rest);
 
   const pending = PENDING[command];

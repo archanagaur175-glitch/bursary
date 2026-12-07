@@ -2,10 +2,11 @@
  * Sourcing pipeline boundary.
  *
  * `report` summarises a validated seed dataset, `sources` validates the
- * committed source registry and `crawl` fetches one approved source document
- * with robots checks, rate limits, conditional GET and content hashing. The
- * extraction, verification and rollover stages arrive in later Phase 1 tasks
- * and their CLI commands refuse to run until then.
+ * committed source registry, `crawl` fetches one approved source document with
+ * robots checks, rate limits, conditional GET and content hashing, and `parse`
+ * reads JSON-LD and RSS from a cached document. The extraction, verification
+ * and rollover stages arrive in later Phase 1 tasks and their CLI commands
+ * refuse to run until then.
  */
 export const PIPELINE_PACKAGE = "@bursary/pipeline";
 
@@ -38,6 +39,24 @@ export {
   type RobotsFetchOptions,
 } from "./fetch/document.js";
 export { EMPTY_ROBOTS, isPathAllowed, parseRobots, type RobotsRules } from "./fetch/robots.js";
+export {
+  extractJsonLdScripts,
+  findNodesByType,
+  jsonLdNodes,
+  jsonLdTypes,
+  nodeTypes,
+  parseJsonLdBlocks,
+  typeName,
+  type JsonLdBlock,
+  type JsonLdNode,
+} from "./parse/jsonld.js";
+export { parseFeed, type FeedItem, type FeedKind, type ParsedFeed } from "./parse/rss.js";
+export {
+  formatParseReport,
+  inspectDocument,
+  isFeedDocument,
+  type DocumentParseReport,
+} from "./parse/inspect.js";
 export {
   loadCrawlState,
   saveCrawlState,

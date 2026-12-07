@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Example scholarship catalogue</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebPage", "name": "Example catalogue" },
+          {
+            "@type": ["Scholarship", "EducationalOccupationalProgram"],
+            "name": "Example Global Scholarship",
+            "url": "https://example.org/scholarships/global",
+            "provider": { "@type": "Organization", "name": "Example University" },
+            "amount": {
+              "@type": "MonetaryAmount",
+              "currency": "EUR",
+              "value": 1200
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <h1>Example catalogue</h1>
+    <p>Visible prose stays out of the JSON-LD parser.</p>
+    <script type="application/ld+json">{ "broken": </script>
+  </body>
+</html>

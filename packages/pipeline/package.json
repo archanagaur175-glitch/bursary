@@ -11,7 +11,10 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "fixtures"],
+  "files": [
+    "dist",
+    "fixtures"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit"
@@ -19,5 +22,9 @@
   "devDependencies": {
     "@types/node": "22.20.7",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@bursary/schema": "workspace:*",
+    "yaml": "2.9.1"
   }
 }

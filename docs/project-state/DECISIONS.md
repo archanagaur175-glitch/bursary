@@ -2,6 +2,16 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D013 — `effort` is classified only from a fetched page, and a missing classification drops the record
+
+- Why: the seed contract requires one of five effort levels and the product shows effort pips. Inferring
+  "no essay" from the absence of a writing requirement, or guessing from memory, would turn a product claim into
+  fiction.
+- Consequence: a draft whose page never states essays, references, portfolios or a form is dropped rather than
+  assigned a default. Recovery passes may add a second official page (for example an application-guidance page)
+  when it states the requirement; the page is fetched and cached in the same session. The dataset therefore grows
+  more slowly than a padded one, and 22 records stand against the 60 target under CR-10 option A.
+
 ## D012 — Unproven claims are nulled, never estimated
 
 - Why: a seed record that keeps an unbacked amount or eligibility flag is worse than one that admits the

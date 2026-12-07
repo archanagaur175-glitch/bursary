@@ -1,21 +1,26 @@
-# STATUS (last updated: 2026-12-06T12:05:20Z)
+# STATUS (last updated: 2026-12-07T15:51:01Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T05 — hand-verified scholarship seed dataset. Validated and loaded 13 records; the 60
-  target is not reachable with the drafts on hand, so CR-10 asks for a decision.
-- Next Action (single concrete step): wait for `APPROVED: CR-10`; then continue P1-T06 (pipeline CLI skeleton).
+- Current task: P1-T06 — pipeline CLI skeleton and `report` (CR-9 `yaml` dependency is committed).
+- Next Action (single concrete step): read `packages/pipeline` and add the CLI entry that compiles to
+  `dist/cli.js`, then verify `pnpm pipeline --help` without touching unapproved sources.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
-  `pnpm db:seed:validate` promotes 13 of 28 drafts and `pnpm db:seed:scholarships` loads them
-  (13 scholarships, 95 evidence rows). Research drafts stay local (git-ignored) and are never loaded raw.
+  `pnpm db:seed:validate` promotes 22 of 33 drafts and `pnpm db:seed:scholarships` loads them
+  (22 scholarships, 159 evidence rows). Research drafts and cached page text stay local (git-ignored)
+  and are never loaded raw.
 
 ## Completed (newest first)
 
+- [x] P1-T05b Dataset growth (CR-10 "do it now") — recovered InterMaths, Chevening, France Excellence Eiffel and
+  Gates Cambridge (PhD); added Commonwealth Shared, ADB-Japan, DAAD Master Studies, DAAD STEM and DAAD Doctoral
+  records from pages fetched in this session; 22 of 33 drafts promoted and loaded — committed with this state
+  update *(still below the 60 target; pipeline growth continues)*
 - [x] P1-T05a Seed validation pipeline — robots-aware fetch, HTML text, evidence audit with numeric check,
-  unproven fields nulled, 13 of 28 drafts promoted and loaded — commit pending *(count shortfall: CR-10)*
+  unproven fields nulled, 13 of 28 drafts promoted and loaded — commit `bd96d33`
 - [x] P1-T04 Taxonomy seeds — ISO 3166 (249), ISCED-F broad fields (11), ROR subset (8) with Zod-validated idempotent loader — commit `d5d18dc`
 - [x] P1-T02/T03 Drizzle schema and migrations — 20 tables, 64 indexes, reset verified on Neon — commit `4a94196`
 - [x] P1-T01 Zod contracts in `packages/schema` — 20 tests pass, build + typecheck clean — commit `4bbf518`
@@ -66,6 +71,24 @@ Phase 1 (2026-12-06):
 - `pnpm db:seed:scholarships` (second run) → PASS — identical counts, so the loader is idempotent.
 - `pnpm exec vitest run packages/db` → PASS — 23 tests (taxonomy, schema, sanitisation, robots, identity).
 
+Phase 1 dataset growth (2026-12-07):
+
+- Research fetches → PASS — 13 pages fetched with robots checks and ≥1s per host (Gates how-to-apply, Swiss SERI,
+  Vanier, KAIST, Cambridge Trust, UCL, Imperial, Edinburgh, Nottingham, Bristol, A*STAR, ADB-Japan, World Bank,
+  AKDN, Commonwealth Shared, three DAAD detail pages). Only pages that state a level, amount or deadline were used.
+- Draft recovery → PASS — InterMaths and Chevening level snippets replaced with verbatim page text; Eiffel effort
+  set to `no_essay` because the page says only French institutions submit applications; Gates PhD level fixed.
+- New records → PASS — Commonwealth Shared (GBP 1,712/2,000 per month, 2026-12-08), ADB-Japan (130 awards,
+  age ≤ 35), DAAD Master Studies (EUR 992/month), DAAD STEM (EUR 992/month) and DAAD Doctoral (EUR 1,400/month).
+- `snippetStatesNumber` → FIX — accepts the `1, 712` grouping used on the Commonwealth Shared page; unit tests added.
+- `pnpm db:seed:validate` → PASS — 22 of 33 drafts promoted (hs 1, ug 3, pg 11, phd 7); 11 dropped:
+  6 have no stated `effort`, 3 provider sites return HTTP 403 (Oxford, Melbourne, Monash), 2 pages do not state
+  the study level (i-MESC, NL Scholarship).
+- `pnpm db:seed:scholarships` → PASS — 22 scholarships, 22 eligibility rows, 159 evidence rows, 4 institution links.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 7 files, 52 tests.
+- `pnpm lint` → PASS — zero findings.
+
 Phase 0 final sweep (2026-12-05):
 
 - `pnpm install --frozen-lockfile` → PASS — all 5 workspace projects, up to date.
@@ -93,32 +116,24 @@ Phase 0 final sweep (2026-12-05):
 ## Open Questions
 
 - None blocking. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
-- Seed dataset: 28 research draft records exist across four levels (`hs` 3, `ug` 6, `pg` 13, `phd` 6).
-  They were produced by subagents before a free-usage limit stopped further research, so none is validated
-  yet. Every record needs a schema check, an evidence audit and a live URL fetch in-session before it can
-  be promoted; failing records are discarded and the real count is reported.
-- `yaml` parser for `sources.seed.yaml` — see CR-9.
+- Seed dataset: 22 verified records are loaded against a plan target of 60. The remaining gaps are sources that
+  block automated fetches (Oxford, Melbourne, Monash return HTTP 403), pages that never state an application
+  `effort` (AISL, ASSIST, i-MESC, NL Scholarship, Inlaks, Fulbright-Nehru, MEXT research students), and pages
+  without a stated level. These stay dropped rather than guessed; the pipeline and later research passes are the
+  growth path (CR-10 option A).
+- `yaml` parser for `sources.seed.yaml` — CR-9 approved and implemented; the dependency is in this commit.
 
 ## Change Requests (pending / approved / rejected)
 
-- CR-10 (pending) — Phase 1 seed dataset count.
-  What: the approved plan targets 60 verified scholarships. In-session validation of the 28 drafts on hand
-  yields **13** records whose amounts, deadlines and levels are all evidenced on a page fetched today.
-  Why the gap: 9 drafts have no `effort` value, 3 provider sites block automated fetches (HTTP 403), and
-  3 fetched pages never state the study level. More records would need new official pages fetched and
-  written up, not padding.
-  Options: (A, recommended) accept 13 for the Phase 1 dataset, tag `v0.1.0` when the pipeline is done, and
-  grow the dataset through the Phase 1 pipeline plus a follow-up research task; (B) stop pipeline work and
-  run an additional in-session research pass now to reach 60, which delays the tag and adds roughly
-  47 more page fetches; (C) accept 13 now and add a dedicated "dataset growth" task to Phase 1 before the
-  tag, keeping the pipeline work moving meanwhile.
-  Impact of A or C: the app still launches with real data, and the pipeline is the mechanism that grows it.
+- CR-10 (approved, option A, 2026-12-06) — Phase 1 seed dataset count. The approved plan targets 60 verified
+  scholarships; in-session validation of the 28 drafts on hand yielded 13 records whose amounts, deadlines and
+  levels are evidenced on a page fetched that day. The human accepted the honest baseline and asked for the
+  dataset growth to happen now rather than later. The 2026-12-07 growth pass recovered four drafts and added five
+  new records from fresh official pages, so 22 verified records are loaded; the pipeline remains the long-term
+  growth path to 60.
+- CR-9 (approved, 2026-12-06) — add `yaml@2.9.1` as a direct dependency of `@bursary/pipeline` for
+  `sources.seed.yaml`; the package was already in the lockfile as a transitive dependency.
 - CR-1 … CR-8 — approved 2026-12-05; summaries in `DECISIONS.md`.
-- CR-9 (pending) — add `yaml@2.9.1` as a direct dependency of `@bursary/pipeline`.
-  Why: P1-T07 requires `sources.seed.yaml`; a hand-written parser would be fragile and untested.
-  Impact: one runtime dependency, already present transitively through the toolchain.
-  Alternatives: store the registry as JSON (deviates from the approved plan wording), or vendor a
-  minimal YAML subset parser (more code, more risk).
 - Process note: the bootstrap commits were made on `main` before `phase/0-setup` existed. No history
   was rewritten. Phase 1 onward follows `phase/<n>-<slug>` → merge → tag → push.
 

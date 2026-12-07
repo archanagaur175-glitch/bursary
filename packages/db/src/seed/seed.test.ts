@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { decodeEntities, htmlToText, textContainsAll } from "./html.js";
 import { isPathAllowed, parseRobots } from "./fetch.js";
 import { canonicalHash, fingerprintOf, normalizeUrl, sha256Hex } from "./normalize.js";
-import { snippetStatesCurrency, sanitizeSeedRecord, validateSeedRecord } from "./validate.js";
+import {
+  snippetStatesCurrency,
+  snippetStatesNumber,
+  sanitizeSeedRecord,
+  validateSeedRecord,
+} from "./validate.js";
 
 const page = `
   <html><head><style>.x{color:red}</style><script>var a = "Award value";</script></head>
@@ -150,5 +155,19 @@ describe("currency tokens", () => {
     expect(snippetStatesCurrency("HUF 140,000 per month", "HUF")).toBe(true);
     expect(snippetStatesCurrency("valued at $10,000", "CAD")).toBe(false);
     expect(snippetStatesCurrency("valued at $10,000", "USD")).toBe(false);
+  });
+});
+
+describe("numeric evidence", () => {
+  it("accepts the thousands separators used in source pages", () => {
+    expect(snippetStatesNumber("£1,712 per month", 1712)).toBe(true);
+    expect(snippetStatesNumber("£1, 712 per month", 1712)).toBe(true);
+    expect(snippetStatesNumber("HUF 140 000 per month", 140_000)).toBe(true);
+    expect(snippetStatesNumber("CHF 2'450 per month", 2450)).toBe(true);
+  });
+
+  it("rejects a snippet that states a different number", () => {
+    expect(snippetStatesNumber("£1,712 per month", 2000)).toBe(false);
+    expect(snippetStatesNumber("around 70 scholarships", 17)).toBe(false);
   });
 });

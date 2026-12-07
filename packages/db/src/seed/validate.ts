@@ -113,6 +113,7 @@ export function snippetStatesNumber(snippet: string, value: number): boolean {
   const forms = new Set([
     digits,
     digits.replace(/\B(?=(\d{3})+(?!\d))/g, ","),
+    digits.replace(/\B(?=(\d{3})+(?!\d))/g, ", "),
     digits.replace(/\B(?=(\d{3})+(?!\d))/g, "'"),
     digits.replace(/\B(?=(\d{3})+(?!\d))/g, "."),
     digits.replace(/\B(?=(\d{3})+(?!\d))/g, " "),

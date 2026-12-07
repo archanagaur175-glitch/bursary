@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-06T12:03:35.103Z",
+  "checked_at": "2026-12-07T15:48:43.114Z",
   "reports": [
     {
       "level": "hs",
@@ -577,7 +577,7 @@
         "robots": "allowed",
         "status": 200,
         "contentType": "text/html; charset=utf-8",
-        "text_chars": 37299,
+        "text_chars": 37283,
         "error": null
       },
       "validation": {
@@ -587,11 +587,11 @@
         "evidence": [
           {
             "field": "amount_max",
-            "state": "unverified"
+            "state": "ok"
           },
           {
             "field": "amount_min",
-            "state": "missing"
+            "state": "ok"
           },
           {
             "field": "awards_count",
@@ -599,7 +599,7 @@
           },
           {
             "field": "currency",
-            "state": "missing"
+            "state": "ok"
           },
           {
             "field": "effort",
@@ -615,7 +615,7 @@
           },
           {
             "field": "eligibility.levels",
-            "state": "unverified"
+            "state": "ok"
           },
           {
             "field": "eligibility.merit_based",
@@ -631,7 +631,7 @@
           },
           {
             "field": "next_deadline",
-            "state": "unverified"
+            "state": "ok"
           },
           {
             "field": "status",
@@ -646,19 +646,13 @@
         "record": null
       },
       "nulled": [
-        "amount_min",
         "awards_count",
         "eligibility.disciplines",
         "eligibility.merit_based",
         "eligibility.language",
-        "eligibility.notes",
-        "amount_max",
-        "currency",
-        "next_deadline"
+        "eligibility.notes"
       ],
-      "discarded_for": [
-        "eligibility.levels is not evidenced on the page"
-      ]
+      "discarded_for": []
     },
     {
       "level": "pg",
@@ -716,7 +710,7 @@
           },
           {
             "field": "eligibility.levels",
-            "state": "unverified"
+            "state": "ok"
           },
           {
             "field": "eligibility.notes",
@@ -724,7 +718,7 @@
           },
           {
             "field": "eligibility.study_countries",
-            "state": "unverified"
+            "state": "ok"
           },
           {
             "field": "status",
@@ -740,12 +734,9 @@
       },
       "nulled": [
         "eligibility.language",
-        "eligibility.notes",
-        "eligibility.study_countries"
+        "eligibility.notes"
       ],
-      "discarded_for": [
-        "eligibility.levels is not evidenced on the page"
-      ]
+      "discarded_for": []
     },
     {
       "level": "pg",
@@ -913,23 +904,74 @@
         "robots": "allowed",
         "status": 200,
         "contentType": "text/html; charset=utf-8",
-        "text_chars": 8981,
+        "text_chars": 8838,
         "error": null
       },
       "validation": {
         "slug": "france-excellence-eiffel-scholarship",
-        "schemaOk": false,
-        "schemaErrors": [
-          "effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "unverified"
+          },
+          {
+            "field": "amount_min",
+            "state": "missing"
+          },
+          {
+            "field": "currency",
+            "state": "missing"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.age_max",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.merit_based",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.notes",
+            "state": "missing"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "next_deadline",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          },
+          {
+            "field": "summary",
+            "state": "ok"
+          }
         ],
-        "evidence": [],
         "usable": false,
         "record": null
       },
-      "nulled": [],
-      "discarded_for": [
-        "schema effort: Invalid option: expected one of \"no_essay\"|\"short_form\"|\"essay\"|\"essay_refs\"|\"full_portfolio\""
-      ]
+      "nulled": [
+        "amount_min",
+        "eligibility.merit_based",
+        "eligibility.notes",
+        "amount_max",
+        "currency"
+      ],
+      "discarded_for": []
     },
     {
       "level": "pg",
@@ -1219,6 +1261,436 @@
       "discarded_for": []
     },
     {
+      "level": "pg",
+      "slug": "commonwealth-shared-scholarships",
+      "source_url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-shared-scholarships/",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 26735,
+        "error": null
+      },
+      "validation": {
+        "slug": "commonwealth-shared-scholarships",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "ok"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_in",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "next_deadline",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": true,
+        "record": {
+          "slug": "commonwealth-shared-scholarships",
+          "title": "Commonwealth Shared Scholarships",
+          "summary": "Commonwealth Scholarship Commission master's scholarships for students from eligible lower- and middle-income Commonwealth countries, hosted by participating UK universities.",
+          "provider_name": "Commonwealth Scholarship Commission in the UK",
+          "provider_country": "GB",
+          "provider_url": "https://cscuk.fcdo.gov.uk",
+          "source_url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-shared-scholarships/",
+          "apply_url": null,
+          "award_type": "full_ride",
+          "amount_min": 1712,
+          "amount_max": 2000,
+          "awards_count": null,
+          "currency": "GBP",
+          "effort": "essay_refs",
+          "effort_hours_est": null,
+          "status": "active",
+          "recurrence": "annual",
+          "next_deadline": "2026-12-08",
+          "eligibility": {
+            "levels": [
+              "pg"
+            ],
+            "citizenship_in": [
+              "IN"
+            ],
+            "citizenship_not_in": [],
+            "residency_in": [],
+            "study_countries": [
+              "GB"
+            ],
+            "institutions": [],
+            "disciplines": [],
+            "min_gpa": null,
+            "gpa_scale": null,
+            "age_min": null,
+            "age_max": null,
+            "need_based": null,
+            "merit_based": null,
+            "tags_required": [],
+            "tags_any": [],
+            "language": [],
+            "notes": null
+          },
+          "evidence": {
+            "amount_min": "£1, 712 per month",
+            "amount_max": "£2,000 per month for those at universities in the London metropolitan area",
+            "currency": "£1, 712 per month",
+            "next_deadline": "The closing date for applications is 16:00 GMT on Tuesday 8 December 2026.",
+            "eligibility.levels": "Master’s courses only",
+            "eligibility.citizenship_in": "Guyana India Jamaica Kenya Kiribati Lesotho Malawi Malaysia Maldives Mauritius",
+            "eligibility.study_countries": "study in the UK beginning in September/October 2027",
+            "status": "Applications for Commonwealth Shared Scholarships for the 2027/28 academic year are now open.",
+            "effort": "Provide a personal statement"
+          },
+          "confidence": 0.9,
+          "last_verified_at": "2026-12-08"
+        }
+      },
+      "nulled": [],
+      "discarded_for": []
+    },
+    {
+      "level": "pg",
+      "slug": "adb-japan-scholarship-program",
+      "source_url": "https://www.adb.org/work-with-us/careers/japan-scholarship-program",
+      "page": {
+        "robots": "allowed",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 10771,
+        "error": null
+      },
+      "validation": {
+        "slug": "adb-japan-scholarship-program",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "awards_count",
+            "state": "ok"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.age_max",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.citizenship_in",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": true,
+        "record": {
+          "slug": "adb-japan-scholarship-program",
+          "title": "ADB-Japan Scholarship Program",
+          "summary": "Asian Development Bank scholarship for citizens of developing member countries to pursue graduate studies at designated institutions in Asia and the Pacific, covering tuition and a monthly allowance.",
+          "provider_name": "Asian Development Bank",
+          "provider_country": "PH",
+          "provider_url": "https://www.adb.org",
+          "source_url": "https://www.adb.org/work-with-us/careers/japan-scholarship-program",
+          "apply_url": null,
+          "award_type": "full_ride",
+          "amount_min": null,
+          "amount_max": null,
+          "awards_count": 130,
+          "currency": null,
+          "effort": "short_form",
+          "effort_hours_est": null,
+          "status": "active",
+          "recurrence": "annual",
+          "next_deadline": null,
+          "eligibility": {
+            "levels": [
+              "pg"
+            ],
+            "citizenship_in": [
+              "IN"
+            ],
+            "citizenship_not_in": [],
+            "residency_in": [],
+            "study_countries": [
+              "JP"
+            ],
+            "institutions": [],
+            "disciplines": [],
+            "min_gpa": null,
+            "gpa_scale": null,
+            "age_min": null,
+            "age_max": 35,
+            "need_based": null,
+            "merit_based": null,
+            "tags_required": [],
+            "tags_any": [],
+            "language": [],
+            "notes": null
+          },
+          "evidence": {
+            "awards_count": "offers about 130 graduate scholarships a year",
+            "eligibility.levels": "the opportunity to pursue graduate studies in 27 selected educational institutions",
+            "eligibility.citizenship_in": "Fiji Georgia India Indonesia Kazakhstan Kiribati",
+            "eligibility.study_countries": "27 selected educational institutions across Asia and the Pacific, including 17 in Japan",
+            "eligibility.age_max": "Not be more than 35 years old at the time of application",
+            "status": "The ADB-Japan Scholarship Program (JSP) offers about 130 graduate scholarships a year",
+            "effort": "Complete and send required application documents to the partner institution"
+          },
+          "confidence": 0.85,
+          "last_verified_at": "2026-12-08"
+        }
+      },
+      "nulled": [],
+      "discarded_for": []
+    },
+    {
+      "level": "pg",
+      "slug": "daad-study-scholarships-master-all-disciplines",
+      "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=50026200",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 18382,
+        "error": null
+      },
+      "validation": {
+        "slug": "daad-study-scholarships-master-all-disciplines",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "ok"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": true,
+        "record": {
+          "slug": "daad-study-scholarships-master-all-disciplines",
+          "title": "DAAD Study Scholarships - Master Studies for All Academic Disciplines",
+          "summary": "DAAD scholarship for graduates of any discipline to complete a postgraduate or master's degree at a German university, with a monthly payment and insurance cover.",
+          "provider_name": "German Academic Exchange Service (DAAD)",
+          "provider_country": "DE",
+          "provider_url": "https://www.daad.de",
+          "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=50026200",
+          "apply_url": null,
+          "award_type": "stipend",
+          "amount_min": 992,
+          "amount_max": 992,
+          "awards_count": null,
+          "currency": "EUR",
+          "effort": "essay_refs",
+          "effort_hours_est": null,
+          "status": "active",
+          "recurrence": "annual",
+          "next_deadline": null,
+          "eligibility": {
+            "levels": [
+              "pg"
+            ],
+            "citizenship_in": [],
+            "citizenship_not_in": [],
+            "residency_in": [],
+            "study_countries": [
+              "DE"
+            ],
+            "institutions": [],
+            "disciplines": [],
+            "min_gpa": null,
+            "gpa_scale": null,
+            "age_min": null,
+            "age_max": null,
+            "need_based": null,
+            "merit_based": null,
+            "tags_required": [],
+            "tags_any": [],
+            "language": [],
+            "notes": null
+          },
+          "evidence": {
+            "amount_min": "Scholarship payments of 992 euros a month",
+            "amount_max": "Scholarship payments of 992 euros a month",
+            "currency": "Scholarship payments of 992 euros a month",
+            "eligibility.levels": "funding for a whole postgraduate or Master's degree programme",
+            "eligibility.study_countries": "at a state or state-recognised university in Germany",
+            "status": "Funding must begin in 2027.",
+            "effort": "One recent, supporting letter of recommendation from a university teacher"
+          },
+          "confidence": 0.9,
+          "last_verified_at": "2026-12-08"
+        }
+      },
+      "nulled": [],
+      "discarded_for": []
+    },
+    {
+      "level": "pg",
+      "slug": "daad-study-scholarships-stem",
+      "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=57742130",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 18857,
+        "error": null
+      },
+      "validation": {
+        "slug": "daad-study-scholarships-stem",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "ok"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": true,
+        "record": {
+          "slug": "daad-study-scholarships-stem",
+          "title": "DAAD Study Scholarships for STEM Disciplines",
+          "summary": "DAAD scholarship for graduates in mathematics, computer science, natural sciences and engineering to complete a full master's degree at a German university.",
+          "provider_name": "German Academic Exchange Service (DAAD)",
+          "provider_country": "DE",
+          "provider_url": "https://www.daad.de",
+          "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=57742130",
+          "apply_url": null,
+          "award_type": "stipend",
+          "amount_min": 992,
+          "amount_max": 992,
+          "awards_count": null,
+          "currency": "EUR",
+          "effort": "essay_refs",
+          "effort_hours_est": null,
+          "status": "active",
+          "recurrence": "annual",
+          "next_deadline": null,
+          "eligibility": {
+            "levels": [
+              "pg"
+            ],
+            "citizenship_in": [],
+            "citizenship_not_in": [],
+            "residency_in": [],
+            "study_countries": [
+              "DE"
+            ],
+            "institutions": [],
+            "disciplines": [],
+            "min_gpa": null,
+            "gpa_scale": null,
+            "age_min": null,
+            "age_max": null,
+            "need_based": null,
+            "merit_based": null,
+            "tags_required": [],
+            "tags_any": [],
+            "language": [],
+            "notes": null
+          },
+          "evidence": {
+            "amount_min": "monthly scholarship payments of 992 euros",
+            "amount_max": "monthly scholarship payments of 992 euros",
+            "currency": "monthly scholarship payments of 992 euros",
+            "eligibility.levels": "Funding is available for a complete Master's degree",
+            "eligibility.study_countries": "at a state or state-recognised university in Germany",
+            "status": "Funding must begin in 2027.",
+            "effort": "Letter of motivation , 1 - 3 pages"
+          },
+          "confidence": 0.9,
+          "last_verified_at": "2026-12-08"
+        }
+      },
+      "nulled": [],
+      "discarded_for": []
+    },
+    {
       "level": "phd",
       "slug": "commonwealth-phd-scholarships",
       "source_url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-phd-scholarships/",
@@ -1316,12 +1788,8 @@
             "state": "missing"
           },
           {
-            "field": "effort",
-            "state": "ok"
-          },
-          {
             "field": "eligibility.citizenship_not_in",
-            "state": "unverified"
+            "state": "ok"
           },
           {
             "field": "eligibility.institutions",
@@ -1329,7 +1797,7 @@
           },
           {
             "field": "eligibility.levels",
-            "state": "unverified"
+            "state": "ok"
           },
           {
             "field": "eligibility.merit_based",
@@ -1361,12 +1829,9 @@
         "amount_max",
         "currency",
         "next_deadline",
-        "eligibility.citizenship_not_in",
         "eligibility.notes"
       ],
-      "discarded_for": [
-        "eligibility.levels is not evidenced on the page"
-      ]
+      "discarded_for": []
     },
     {
       "level": "phd",
@@ -1645,6 +2110,110 @@
         "eligibility.language",
         "eligibility.notes"
       ],
+      "discarded_for": []
+    },
+    {
+      "level": "phd",
+      "slug": "daad-research-grants-doctoral-programmes",
+      "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=57135739",
+      "page": {
+        "robots": "unavailable (robots.txt returned 404)",
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "text_chars": 16556,
+        "error": null
+      },
+      "validation": {
+        "slug": "daad-research-grants-doctoral-programmes",
+        "schemaOk": true,
+        "schemaErrors": [],
+        "evidence": [
+          {
+            "field": "amount_max",
+            "state": "ok"
+          },
+          {
+            "field": "amount_min",
+            "state": "ok"
+          },
+          {
+            "field": "currency",
+            "state": "ok"
+          },
+          {
+            "field": "effort",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.levels",
+            "state": "ok"
+          },
+          {
+            "field": "eligibility.study_countries",
+            "state": "ok"
+          },
+          {
+            "field": "status",
+            "state": "ok"
+          }
+        ],
+        "usable": true,
+        "record": {
+          "slug": "daad-research-grants-doctoral-programmes",
+          "title": "DAAD Research Grants - Doctoral Programmes in Germany",
+          "summary": "DAAD grant for international doctoral candidates to complete a doctorate at a German university, with monthly payments, insurance and an annual research allowance.",
+          "provider_name": "German Academic Exchange Service (DAAD)",
+          "provider_country": "DE",
+          "provider_url": "https://www.daad.de",
+          "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=57135739",
+          "apply_url": null,
+          "award_type": "stipend",
+          "amount_min": 1400,
+          "amount_max": 1400,
+          "awards_count": null,
+          "currency": "EUR",
+          "effort": "essay_refs",
+          "effort_hours_est": null,
+          "status": "active",
+          "recurrence": "annual",
+          "next_deadline": null,
+          "eligibility": {
+            "levels": [
+              "phd"
+            ],
+            "citizenship_in": [],
+            "citizenship_not_in": [],
+            "residency_in": [],
+            "study_countries": [
+              "DE"
+            ],
+            "institutions": [],
+            "disciplines": [],
+            "min_gpa": null,
+            "gpa_scale": null,
+            "age_min": null,
+            "age_max": null,
+            "need_based": null,
+            "merit_based": null,
+            "tags_required": [],
+            "tags_any": [],
+            "language": [],
+            "notes": null
+          },
+          "evidence": {
+            "amount_min": "Monthly payments of 1,400 euros",
+            "amount_max": "Monthly payments of 1,400 euros",
+            "currency": "Monthly payments of 1,400 euros",
+            "eligibility.levels": "complete your doctoral degree in Germany",
+            "eligibility.study_countries": "at a state or state-recognised institution of higher education or a non-university research institute in Germany",
+            "status": "Funding must begin in 2027.",
+            "effort": "A proposal , prepared and formulated by yourself"
+          },
+          "confidence": 0.9,
+          "last_verified_at": "2026-12-08"
+        }
+      },
+      "nulled": [],
       "discarded_for": []
     }
   ]

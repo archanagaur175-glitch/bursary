@@ -26,6 +26,8 @@ data/snapshots/
 packages/pipeline/var/
 # Unvalidated research drafts stay local until they pass evidence validation
 packages/db/seeds/research/
+# Cached page text used while verifying evidence snippets
+packages/db/seeds/.cache/
 *.log
 
 # Editors and OS

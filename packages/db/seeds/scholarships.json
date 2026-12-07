@@ -48,7 +48,7 @@
       "eligibility.need_based": "lack the ability to access an Inspired education"
     },
     "confidence": 0.8,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "lester-b-pearson-international-scholarship",
@@ -103,7 +103,7 @@
       "awards_count": "Each year approximately 37 students will be named Pearson Scholars."
     },
     "confidence": 0.88,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "ubc-international-major-entrance-scholarship",
@@ -157,7 +157,7 @@
       "eligibility.study_countries": "International Major Entrance Scholarships (IMES) are awarded to exceptional international students entering undergraduate programs at UBC."
     },
     "confidence": 0.9,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "nanyang-global-scholarship",
@@ -207,7 +207,120 @@
       "amount_max": "Living allowance of S$6,500 per academic year."
     },
     "confidence": 0.8,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
+  },
+  {
+    "slug": "intermaths-erasmus-mundus-joint-master",
+    "title": "InterMaths - Erasmus Mundus Joint Master in Interdisciplinary Mathematics",
+    "summary": "Two-year Erasmus Mundus joint master in interdisciplinary mathematics run by a consortium led by the University of L'Aquila, with study periods in Italy, Germany and Austria and 18 EU-funded scholarships for the 2027 intake.",
+    "provider_name": "InterMaths Consortium (University of L'Aquila)",
+    "provider_country": "IT",
+    "provider_url": "https://www.intermaths.eu",
+    "source_url": "https://www.intermaths.eu/apply",
+    "apply_url": "https://pica.cineca.it/en/univaq/2027-network-intermaths/",
+    "award_type": "full_ride",
+    "amount_min": 1400,
+    "amount_max": 1400,
+    "awards_count": null,
+    "currency": "EUR",
+    "effort": "essay_refs",
+    "effort_hours_est": null,
+    "status": "active",
+    "recurrence": "annual",
+    "next_deadline": "2027-02-17",
+    "eligibility": {
+      "levels": [
+        "pg"
+      ],
+      "citizenship_in": [],
+      "citizenship_not_in": [],
+      "residency_in": [],
+      "study_countries": [
+        "IT",
+        "DE",
+        "AT"
+      ],
+      "institutions": [],
+      "disciplines": [],
+      "min_gpa": null,
+      "gpa_scale": null,
+      "age_min": null,
+      "age_max": null,
+      "need_based": null,
+      "merit_based": null,
+      "tags_required": [],
+      "tags_any": [],
+      "language": [],
+      "notes": null
+    },
+    "evidence": {
+      "amount_max": "Amount 1,400 EUR per month",
+      "next_deadline": "February 17, 2027, 1 pm CET",
+      "eligibility.levels": "three master's programmes",
+      "eligibility.study_countries": "Sem1: L'Aquila, Sem2: Hamburg, Vienna",
+      "effort": "Two academic reference letters",
+      "status": "The 2027 call for applications is open!",
+      "summary": "Erasmus Mundus Joint Master InterMaths - Interdisciplinary Mathematics",
+      "amount_min": "Amount 1,400 EUR per month",
+      "currency": "Amount 1,400 EUR per month"
+    },
+    "confidence": 0.92,
+    "last_verified_at": "2026-12-07"
+  },
+  {
+    "slug": "chevening-scholarships-india",
+    "title": "Chevening Scholarships - India",
+    "summary": "UK government scholarship for outstanding emerging leaders from participating countries to take a one-year master's degree in the UK. Awards are fully funded; the 2027-2028 round has closed.",
+    "provider_name": "Chevening (Foreign, Commonwealth and Development Office)",
+    "provider_country": "GB",
+    "provider_url": "https://www.chevening.org",
+    "source_url": "https://www.chevening.org/apply/india/",
+    "apply_url": "https://www.chevening.org/apply/",
+    "award_type": "full_ride",
+    "amount_min": null,
+    "amount_max": null,
+    "awards_count": null,
+    "currency": null,
+    "effort": "essay",
+    "effort_hours_est": null,
+    "status": "closed",
+    "recurrence": "annual",
+    "next_deadline": null,
+    "eligibility": {
+      "levels": [
+        "pg"
+      ],
+      "citizenship_in": [
+        "IN"
+      ],
+      "citizenship_not_in": [],
+      "residency_in": [],
+      "study_countries": [
+        "GB"
+      ],
+      "institutions": [],
+      "disciplines": [],
+      "min_gpa": null,
+      "gpa_scale": null,
+      "age_min": null,
+      "age_max": null,
+      "need_based": null,
+      "merit_based": null,
+      "tags_required": [],
+      "tags_any": [],
+      "language": [],
+      "notes": null
+    },
+    "evidence": {
+      "status": "Closed for applications",
+      "eligibility.levels": "eligible one-year taught master's courses",
+      "eligibility.study_countries": "eligible one-year taught master's courses in the UK",
+      "eligibility.citizenship_in": "Chevening in India",
+      "effort": "write a compelling application",
+      "summary": "Chevening Scholarships enable outstanding emerging leaders from all over the world to pursue one-year master’s degrees in the UK."
+    },
+    "confidence": 0.8,
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "daad-epos-development-related-postgraduate-courses",
@@ -261,7 +374,7 @@
       "currency": "monthly payments of 992 euros for graduates"
     },
     "confidence": 0.88,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "turkiye-burslari-graduate-scholarship",
@@ -316,7 +429,61 @@
       "currency": "Monthly Stipend Undergraduate : 6.500 TL, Master’s: 9.500 TL, PhD: 13.000 TL"
     },
     "confidence": 0.9,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
+  },
+  {
+    "slug": "france-excellence-eiffel-scholarship",
+    "title": "France Excellence Eiffel Scholarship",
+    "summary": "French Ministry for Europe and Foreign Affairs scholarship for top foreign students, nominated by French higher education institutions, to fund master's or PhD study in France with a monthly allowance.",
+    "provider_name": "Campus France (Ministere de l'Europe et des Affaires etrangeres)",
+    "provider_country": "FR",
+    "provider_url": "https://www.campusfrance.org",
+    "source_url": "https://www.campusfrance.org/en/france-excellence-eiffel-scholarship-program",
+    "apply_url": null,
+    "award_type": "stipend",
+    "amount_min": null,
+    "amount_max": null,
+    "awards_count": null,
+    "currency": null,
+    "effort": "no_essay",
+    "effort_hours_est": null,
+    "status": "active",
+    "recurrence": "annual",
+    "next_deadline": "2027-01-06",
+    "eligibility": {
+      "levels": [
+        "pg"
+      ],
+      "citizenship_in": [],
+      "citizenship_not_in": [],
+      "residency_in": [],
+      "study_countries": [
+        "FR"
+      ],
+      "institutions": [],
+      "disciplines": [],
+      "min_gpa": null,
+      "gpa_scale": null,
+      "age_min": null,
+      "age_max": 29,
+      "need_based": null,
+      "merit_based": null,
+      "tags_required": [],
+      "tags_any": [],
+      "language": [],
+      "notes": null
+    },
+    "evidence": {
+      "next_deadline": "January 6, 2027 included",
+      "eligibility.levels": "enroll in their masters and PhD programs",
+      "eligibility.study_countries": "French higher education institutions to attract top foreign students",
+      "eligibility.age_max": "up to 29 years old at master’s level",
+      "status": "Call for application 2027 is open.",
+      "summary": "established by the French Ministry for Europe and Foreign Affairs to enable French higher education institutions to attract top foreign students",
+      "effort": "Only applications submitted by French higher education institutions are accepted."
+    },
+    "confidence": 0.9,
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "commonwealth-masters-scholarships",
@@ -371,7 +538,7 @@
       "currency": "Stipend (living allowance) at the rate of £1,712 per month, or £2,000 per month for those at universities in the London metropolitan area"
     },
     "confidence": 0.9,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "eth-zurich-excellence-scholarship-esop",
@@ -426,7 +593,229 @@
       "currency": "CHF 12'000 per semester, from HS27 onwards 13'500 CHF"
     },
     "confidence": 0.9,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
+  },
+  {
+    "slug": "commonwealth-shared-scholarships",
+    "title": "Commonwealth Shared Scholarships",
+    "summary": "Commonwealth Scholarship Commission master's scholarships for students from eligible lower- and middle-income Commonwealth countries, hosted by participating UK universities.",
+    "provider_name": "Commonwealth Scholarship Commission in the UK",
+    "provider_country": "GB",
+    "provider_url": "https://cscuk.fcdo.gov.uk",
+    "source_url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-shared-scholarships/",
+    "apply_url": null,
+    "award_type": "full_ride",
+    "amount_min": 1712,
+    "amount_max": 2000,
+    "awards_count": null,
+    "currency": "GBP",
+    "effort": "essay_refs",
+    "effort_hours_est": null,
+    "status": "active",
+    "recurrence": "annual",
+    "next_deadline": "2026-12-08",
+    "eligibility": {
+      "levels": [
+        "pg"
+      ],
+      "citizenship_in": [
+        "IN"
+      ],
+      "citizenship_not_in": [],
+      "residency_in": [],
+      "study_countries": [
+        "GB"
+      ],
+      "institutions": [],
+      "disciplines": [],
+      "min_gpa": null,
+      "gpa_scale": null,
+      "age_min": null,
+      "age_max": null,
+      "need_based": null,
+      "merit_based": null,
+      "tags_required": [],
+      "tags_any": [],
+      "language": [],
+      "notes": null
+    },
+    "evidence": {
+      "amount_min": "£1, 712 per month",
+      "amount_max": "£2,000 per month for those at universities in the London metropolitan area",
+      "currency": "£1, 712 per month",
+      "next_deadline": "The closing date for applications is 16:00 GMT on Tuesday 8 December 2026.",
+      "eligibility.levels": "Master’s courses only",
+      "eligibility.citizenship_in": "Guyana India Jamaica Kenya Kiribati Lesotho Malawi Malaysia Maldives Mauritius",
+      "eligibility.study_countries": "study in the UK beginning in September/October 2027",
+      "status": "Applications for Commonwealth Shared Scholarships for the 2027/28 academic year are now open.",
+      "effort": "Provide a personal statement"
+    },
+    "confidence": 0.9,
+    "last_verified_at": "2026-12-07"
+  },
+  {
+    "slug": "adb-japan-scholarship-program",
+    "title": "ADB-Japan Scholarship Program",
+    "summary": "Asian Development Bank scholarship for citizens of developing member countries to pursue graduate studies at designated institutions in Asia and the Pacific, covering tuition and a monthly allowance.",
+    "provider_name": "Asian Development Bank",
+    "provider_country": "PH",
+    "provider_url": "https://www.adb.org",
+    "source_url": "https://www.adb.org/work-with-us/careers/japan-scholarship-program",
+    "apply_url": null,
+    "award_type": "full_ride",
+    "amount_min": null,
+    "amount_max": null,
+    "awards_count": 130,
+    "currency": null,
+    "effort": "short_form",
+    "effort_hours_est": null,
+    "status": "active",
+    "recurrence": "annual",
+    "next_deadline": null,
+    "eligibility": {
+      "levels": [
+        "pg"
+      ],
+      "citizenship_in": [
+        "IN"
+      ],
+      "citizenship_not_in": [],
+      "residency_in": [],
+      "study_countries": [
+        "JP"
+      ],
+      "institutions": [],
+      "disciplines": [],
+      "min_gpa": null,
+      "gpa_scale": null,
+      "age_min": null,
+      "age_max": 35,
+      "need_based": null,
+      "merit_based": null,
+      "tags_required": [],
+      "tags_any": [],
+      "language": [],
+      "notes": null
+    },
+    "evidence": {
+      "awards_count": "offers about 130 graduate scholarships a year",
+      "eligibility.levels": "the opportunity to pursue graduate studies in 27 selected educational institutions",
+      "eligibility.citizenship_in": "Fiji Georgia India Indonesia Kazakhstan Kiribati",
+      "eligibility.study_countries": "27 selected educational institutions across Asia and the Pacific, including 17 in Japan",
+      "eligibility.age_max": "Not be more than 35 years old at the time of application",
+      "status": "The ADB-Japan Scholarship Program (JSP) offers about 130 graduate scholarships a year",
+      "effort": "Complete and send required application documents to the partner institution"
+    },
+    "confidence": 0.85,
+    "last_verified_at": "2026-12-07"
+  },
+  {
+    "slug": "daad-study-scholarships-master-all-disciplines",
+    "title": "DAAD Study Scholarships - Master Studies for All Academic Disciplines",
+    "summary": "DAAD scholarship for graduates of any discipline to complete a postgraduate or master's degree at a German university, with a monthly payment and insurance cover.",
+    "provider_name": "German Academic Exchange Service (DAAD)",
+    "provider_country": "DE",
+    "provider_url": "https://www.daad.de",
+    "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=50026200",
+    "apply_url": null,
+    "award_type": "stipend",
+    "amount_min": 992,
+    "amount_max": 992,
+    "awards_count": null,
+    "currency": "EUR",
+    "effort": "essay_refs",
+    "effort_hours_est": null,
+    "status": "active",
+    "recurrence": "annual",
+    "next_deadline": null,
+    "eligibility": {
+      "levels": [
+        "pg"
+      ],
+      "citizenship_in": [],
+      "citizenship_not_in": [],
+      "residency_in": [],
+      "study_countries": [
+        "DE"
+      ],
+      "institutions": [],
+      "disciplines": [],
+      "min_gpa": null,
+      "gpa_scale": null,
+      "age_min": null,
+      "age_max": null,
+      "need_based": null,
+      "merit_based": null,
+      "tags_required": [],
+      "tags_any": [],
+      "language": [],
+      "notes": null
+    },
+    "evidence": {
+      "amount_min": "Scholarship payments of 992 euros a month",
+      "amount_max": "Scholarship payments of 992 euros a month",
+      "currency": "Scholarship payments of 992 euros a month",
+      "eligibility.levels": "funding for a whole postgraduate or Master's degree programme",
+      "eligibility.study_countries": "at a state or state-recognised university in Germany",
+      "status": "Funding must begin in 2027.",
+      "effort": "One recent, supporting letter of recommendation from a university teacher"
+    },
+    "confidence": 0.9,
+    "last_verified_at": "2026-12-07"
+  },
+  {
+    "slug": "daad-study-scholarships-stem",
+    "title": "DAAD Study Scholarships for STEM Disciplines",
+    "summary": "DAAD scholarship for graduates in mathematics, computer science, natural sciences and engineering to complete a full master's degree at a German university.",
+    "provider_name": "German Academic Exchange Service (DAAD)",
+    "provider_country": "DE",
+    "provider_url": "https://www.daad.de",
+    "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=57742130",
+    "apply_url": null,
+    "award_type": "stipend",
+    "amount_min": 992,
+    "amount_max": 992,
+    "awards_count": null,
+    "currency": "EUR",
+    "effort": "essay_refs",
+    "effort_hours_est": null,
+    "status": "active",
+    "recurrence": "annual",
+    "next_deadline": null,
+    "eligibility": {
+      "levels": [
+        "pg"
+      ],
+      "citizenship_in": [],
+      "citizenship_not_in": [],
+      "residency_in": [],
+      "study_countries": [
+        "DE"
+      ],
+      "institutions": [],
+      "disciplines": [],
+      "min_gpa": null,
+      "gpa_scale": null,
+      "age_min": null,
+      "age_max": null,
+      "need_based": null,
+      "merit_based": null,
+      "tags_required": [],
+      "tags_any": [],
+      "language": [],
+      "notes": null
+    },
+    "evidence": {
+      "amount_min": "monthly scholarship payments of 992 euros",
+      "amount_max": "monthly scholarship payments of 992 euros",
+      "currency": "monthly scholarship payments of 992 euros",
+      "eligibility.levels": "Funding is available for a complete Master's degree",
+      "eligibility.study_countries": "at a state or state-recognised university in Germany",
+      "status": "Funding must begin in 2027.",
+      "effort": "Letter of motivation , 1 - 3 pages"
+    },
+    "confidence": 0.9,
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "commonwealth-phd-scholarships",
@@ -501,7 +890,61 @@
       "currency": "or £2,000 per month for those at universities in the London metropolitan area"
     },
     "confidence": 0.92,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
+  },
+  {
+    "slug": "gates-cambridge-scholarship",
+    "title": "Gates Cambridge Scholarship",
+    "summary": "Full-cost scholarship for postgraduate study at the University of Cambridge, open to citizens of any country outside the UK. Covers the University Composition Fee, a maintenance allowance of £23,152 for 12 months and visa costs, with about two-thirds of awards going to PhD students.",
+    "provider_name": "Gates Cambridge Trust",
+    "provider_country": "GB",
+    "provider_url": "https://www.gatescambridge.org/",
+    "source_url": "https://www.gatescambridge.org/programme/the-scholarship/",
+    "apply_url": "https://www.gatescambridge.org/apply/how-to-apply/",
+    "award_type": "full_ride",
+    "amount_min": null,
+    "amount_max": null,
+    "awards_count": 70,
+    "currency": null,
+    "effort": "essay_refs",
+    "effort_hours_est": null,
+    "status": "active",
+    "recurrence": "annual",
+    "next_deadline": null,
+    "eligibility": {
+      "levels": [
+        "phd"
+      ],
+      "citizenship_in": [],
+      "citizenship_not_in": [
+        "GB"
+      ],
+      "residency_in": [],
+      "study_countries": [
+        "GB"
+      ],
+      "institutions": [],
+      "disciplines": [],
+      "min_gpa": null,
+      "gpa_scale": null,
+      "age_min": null,
+      "age_max": null,
+      "need_based": null,
+      "merit_based": null,
+      "tags_required": [],
+      "tags_any": [],
+      "language": [],
+      "notes": null
+    },
+    "evidence": {
+      "awards_count": "Each year Gates Cambridge offers around 70 full-cost scholarships",
+      "status": "Applications for entry in the academic year 2027/8 are now open.",
+      "eligibility.levels": "Approximately two-thirds of these awards will be offered to PhD students",
+      "eligibility.citizenship_not_in": "outstanding applicants from countries outside the UK",
+      "eligibility.study_countries": "to pursue a postgraduate degree in any subject available at the University of Cambridge"
+    },
+    "confidence": 0.9,
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "rhodes-scholarship",
@@ -555,7 +998,7 @@
       "currency": "For the 2025-26 academic year, the stipend is £20,400 per annum (£1,700 per month)"
     },
     "confidence": 0.85,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "hong-kong-phd-fellowship-scheme",
@@ -610,7 +1053,7 @@
       "currency": "the Fellowship provides an annual stipend of HK$344,400"
     },
     "confidence": 0.9,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "mext-research-student-scholarship",
@@ -670,7 +1113,7 @@
       "currency": "¥143,000～145,000 per month"
     },
     "confidence": 0.85,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
   },
   {
     "slug": "stipendium-hungaricum-doctoral",
@@ -724,6 +1167,60 @@
       "currency": "HUF 180,000 (cca EUR 460) for the second phase (4 semesters)"
     },
     "confidence": 0.85,
-    "last_verified_at": "2026-12-06"
+    "last_verified_at": "2026-12-07"
+  },
+  {
+    "slug": "daad-research-grants-doctoral-programmes",
+    "title": "DAAD Research Grants - Doctoral Programmes in Germany",
+    "summary": "DAAD grant for international doctoral candidates to complete a doctorate at a German university, with monthly payments, insurance and an annual research allowance.",
+    "provider_name": "German Academic Exchange Service (DAAD)",
+    "provider_country": "DE",
+    "provider_url": "https://www.daad.de",
+    "source_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=57135739",
+    "apply_url": null,
+    "award_type": "stipend",
+    "amount_min": 1400,
+    "amount_max": 1400,
+    "awards_count": null,
+    "currency": "EUR",
+    "effort": "essay_refs",
+    "effort_hours_est": null,
+    "status": "active",
+    "recurrence": "annual",
+    "next_deadline": null,
+    "eligibility": {
+      "levels": [
+        "phd"
+      ],
+      "citizenship_in": [],
+      "citizenship_not_in": [],
+      "residency_in": [],
+      "study_countries": [
+        "DE"
+      ],
+      "institutions": [],
+      "disciplines": [],
+      "min_gpa": null,
+      "gpa_scale": null,
+      "age_min": null,
+      "age_max": null,
+      "need_based": null,
+      "merit_based": null,
+      "tags_required": [],
+      "tags_any": [],
+      "language": [],
+      "notes": null
+    },
+    "evidence": {
+      "amount_min": "Monthly payments of 1,400 euros",
+      "amount_max": "Monthly payments of 1,400 euros",
+      "currency": "Monthly payments of 1,400 euros",
+      "eligibility.levels": "complete your doctoral degree in Germany",
+      "eligibility.study_countries": "at a state or state-recognised institution of higher education or a non-university research institute in Germany",
+      "status": "Funding must begin in 2027.",
+      "effort": "A proposal , prepared and formulated by yourself"
+    },
+    "confidence": 0.9,
+    "last_verified_at": "2026-12-07"
   }
 ]

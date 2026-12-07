@@ -40,7 +40,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P1-T04 Taxonomy seeds: ISO 3166, ISCED-F subset, ROR institution subset.
 - P1-T05 Hand-verified scholarship seed dataset (60 target; only in-session fetched sources).
       *(22 records verified and loaded after the CR-10 growth pass; 60 target still open.)*
-- P1-T06 Pipeline CLI skeleton and `report`.
+- [x] P1-T06 Pipeline CLI skeleton and `report`.
 - P1-T07 Source registry and `sources.seed.yaml`.
 - P1-T08 Fetcher: robots, rate limits, conditional GET, content hashing.
 - P1-T09 Deterministic JSON-LD and RSS parsers.

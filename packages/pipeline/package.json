@@ -11,12 +11,16 @@
       "default": "./dist/index.js"
     }
   },
+  "bin": {
+    "bursary-pipeline": "./dist/cli.js"
+  },
   "files": [
     "dist",
     "fixtures"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/cli.js",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

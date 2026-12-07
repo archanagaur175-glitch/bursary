@@ -1,24 +1,27 @@
-# STATUS (last updated: 2026-12-07T15:51:01Z)
+# STATUS (last updated: 2026-12-07T15:55:00Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T06 — pipeline CLI skeleton and `report` (CR-9 `yaml` dependency is committed).
-- Next Action (single concrete step): read `packages/pipeline` and add the CLI entry that compiles to
-  `dist/cli.js`, then verify `pnpm pipeline --help` without touching unapproved sources.
+- Current task: P1-T07 — source registry and `sources.seed.yaml`.
+- Next Action (single concrete step): add the registry schema and loader with `enabled: false`, populate the three
+  approved Phase 1 sources (Erasmus Mundus, DAAD, one Edinburgh page), then report their robots/ToS findings and
+  wait for sign-off before enabling any crawl.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
   `pnpm db:seed:validate` promotes 22 of 33 drafts and `pnpm db:seed:scholarships` loads them
-  (22 scholarships, 159 evidence rows). Research drafts and cached page text stay local (git-ignored)
-  and are never loaded raw.
+  (22 scholarships, 159 evidence rows). `pnpm pipeline report --dataset packages/db/seeds/scholarships.json`
+  summarises the dataset. Research drafts and cached page text stay local (git-ignored) and are never loaded raw.
 
 ## Completed (newest first)
 
+- [x] P1-T06 Pipeline CLI skeleton and `report` — `crawl|extract|verify|rollover` refuse to run until their tasks,
+  `report` validates a seed dataset and prints facet counts and completeness — committed with this state update
 - [x] P1-T05b Dataset growth (CR-10 "do it now") — recovered InterMaths, Chevening, France Excellence Eiffel and
   Gates Cambridge (PhD); added Commonwealth Shared, ADB-Japan, DAAD Master Studies, DAAD STEM and DAAD Doctoral
-  records from pages fetched in this session; 22 of 33 drafts promoted and loaded — committed with this state
-  update *(still below the 60 target; pipeline growth continues)*
+  records from pages fetched in this session; 22 of 33 drafts promoted and loaded — commit `3b52758`
+  *(still below the 60 target; pipeline growth continues)*
 - [x] P1-T05a Seed validation pipeline — robots-aware fetch, HTML text, evidence audit with numeric check,
   unproven fields nulled, 13 of 28 drafts promoted and loaded — commit `bd96d33`
 - [x] P1-T04 Taxonomy seeds — ISO 3166 (249), ISCED-F broad fields (11), ROR subset (8) with Zod-validated idempotent loader — commit `d5d18dc`
@@ -89,6 +92,18 @@ Phase 1 dataset growth (2026-12-07):
 - `pnpm test` → PASS — 7 files, 52 tests.
 - `pnpm lint` → PASS — zero findings.
 
+Phase 1 pipeline CLI (2026-12-07):
+
+- `pnpm --filter @bursary/pipeline build` → PASS — `dist/cli.js` and declarations emitted.
+- `pnpm pipeline --help` → PASS — lists all five commands and the `report` options.
+- `pnpm pipeline report --dataset packages/db/seeds/scholarships.json` → PASS — 22 records; level, award type,
+  effort and currency counts plus amount/deadline completeness (14 of 22 amounts, 4 of 22 deadlines).
+- `pnpm pipeline report --dataset … --json` → PASS — machine-readable summary.
+- `pnpm pipeline crawl` → REFUSED (exit 2) — reports that the fetcher lands in P1-T08; no crawl was attempted.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 8 files, 55 tests.
+- `pnpm lint` → PASS — zero findings.
+
 Phase 0 final sweep (2026-12-05):
 
 - `pnpm install --frozen-lockfile` → PASS — all 5 workspace projects, up to date.
@@ -145,8 +160,8 @@ Phase 0 final sweep (2026-12-05):
 - gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
 - Subagent research output is untrusted input: every seed record must pass schema, evidence and URL
   liveness validation before it can be loaded. `packages/db/seeds/research/` stays untracked until then.
-- `@bursary/pipeline` builds an empty `dist` until P1-T06 adds the CLI; it has no `start` script or `bin`
-  entry yet, so nothing pretends to run.
+- The pipeline CLI implements `report` only; the fetching commands exit with status 2 and name the task that
+  will implement them.
 
 ## Environment Notes
 

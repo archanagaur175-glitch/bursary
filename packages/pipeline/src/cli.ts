@@ -36,7 +36,7 @@ Commands:
   crawl --source <slug> [--url <url>] [--state <file>] [--json]
                                      Fetch one approved source document
   parse --file <path> [--json]       Inspect a fetched page for JSON-LD and feeds
-  extract                            Not implemented until P1-T10
+  extract                            Not implemented until P1-T15
   verify                             Not implemented until P1-T13
   rollover                           Not implemented until P1-T14
 
@@ -45,7 +45,7 @@ Options:
 `;
 
 const PENDING: Record<string, string> = {
-  extract: "P1-T10 (extractor and evidence verifier)",
+  extract: "P1-T15 (offline fixture end-to-end)",
   verify: "P1-T13 (verification and confidence scoring)",
   rollover: "P1-T14 (rollover job and status machine)",
 };

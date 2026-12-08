@@ -1,11 +1,11 @@
-# STATUS (last updated: 2026-12-07T16:27:03Z)
+# STATUS (last updated: 2026-12-08T16:13:07Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T09 complete — deterministic JSON-LD and RSS parsers with fixtures and unit tests.
-- Next Action (single concrete step): start P1-T10 — define the extractor interface, add `MockExtractor` and the
-  evidence verifier.
+- Current task: P1-T10 complete — extractor interface, `MockExtractor` and the evidence verifier.
+- Next Action (single concrete step): start P1-T11 — add the normalizers for currency, country, institution,
+  discipline, dates and effort, with unit tests.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
@@ -13,11 +13,16 @@
   (22 scholarships, 159 evidence rows). `pnpm pipeline report` summarises the dataset, `pnpm pipeline sources`
   lists the three approved sources, `pnpm pipeline crawl --source <slug>` fetches the entry page with robots
   checks, a 1–2 s per-host delay, `If-None-Match`/`If-Modified-Since` and a SHA-256 content hash, and
-  `pnpm pipeline parse --file <path>` reports the JSON-LD types and feed items in a cached document. Crawl
-  state and cached page text live in the git-ignored `packages/pipeline/var/`.
+  `pnpm pipeline parse --file <path>` reports the JSON-LD types and feed items in a cached document. The
+  extractor boundary and `verifyExtraction` null every claim the page does not prove. Crawl state and cached
+  page text live in the git-ignored `packages/pipeline/var/`.
 
 ## Completed (newest first)
 
+- [x] P1-T10 Extractor and verifier — `extract/types.ts` (`ExtractInput`, `Extractor`), `extract/mock.ts`
+  (`MockExtractor`, the only extractor under CR-5), `verify/page-text.ts` (visible text), `verify/claims.ts`
+  (number and currency claims) and `verify/evidence.ts` (`verifyExtraction` nulls unproven claims and rejects a
+  candidate without a level proof); 18 new unit tests — committed with this state update
 - [x] P1-T09 Parsers — `parse/jsonld.ts` (block extraction, `@graph` flattening, type matching, invalid-block
   reporting), `parse/rss.ts` (RSS 2.0 and Atom, CDATA, entities, categories) and `parse/inspect.ts` plus a
   `parse` CLI command; fixtures and 21 new unit tests — committed with this state update
@@ -132,6 +137,18 @@ Phase 1 source registry (2026-12-07):
 - `pnpm test` → PASS — 9 files, 62 tests.
 - `pnpm lint` → PASS — zero findings.
 
+Phase 1 extractor and verifier (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 11 files, 67 tests (18 new for the mock extractor, page text
+  and evidence verifier).
+- Verifier cases → PASS — verbatim claims kept; missing, non-verbatim, wrong-number and wrong-currency claims
+  nulled with their evidence; an unproven eligibility list emptied; an unproven study level rejects the candidate;
+  empty page text rejects it; line wrapping still matches.
+- `pnpm --filter @bursary/pipeline build` → PASS.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 18 files, 119 tests.
+- `pnpm lint` → PASS — zero findings.
+
 Phase 1 parsers (2026-12-07):
 
 - `pnpm exec vitest run packages/pipeline` → PASS — 8 files, 49 tests (21 new for JSON-LD, RSS and inspection).
@@ -226,7 +243,11 @@ Phase 0 final sweep (2026-12-05):
 - EACEA sends no `ETag`/`Last-Modified` and Edinburgh answers `200` despite `If-None-Match`; the fetcher still
   hashes every body, so change detection works but those hosts save no bandwidth.
 - robots.txt parsing exists twice: `packages/db/src/seed/fetch.ts` for one-off seed verification and
-  `packages/pipeline/src/fetch/robots.ts` for the pipeline. Consolidate when the seed scripts retire.
+  `packages/pipeline/src/fetch/robots.ts` for the pipeline. Currency and number claim checks are likewise in
+  `packages/db/src/seed/validate.ts` and `packages/pipeline/src/verify/claims.ts`. Consolidate both when the seed
+  scripts retire.
+- The evidence verifier nulls unproven claims but does not yet score confidence or write a verification event;
+  that lands in P1-T13.
 - Crawl state is a local JSON file until the `source_documents` writes land; it is git-ignored and not shared
   between machines.
 

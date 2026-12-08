@@ -2,6 +2,17 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D016 — The pipeline verifier nulls unproven claims and rejects a candidate without a level proof
+
+- Why: the seed sanitizer already proved that estimating an amount or eligibility flag silently corrupts the
+  product. The pipeline needs the same rule at the extractor boundary, plus the two checks that make a snippet
+  meaningful: the number and the currency the snippet claims must actually appear in it.
+- Consequence: `verifyExtraction` re-parses the candidate, audits every eligibility, amount and deadline claim
+  against the visible page text, and sets an unproven field to null or an empty list while deleting its evidence
+  entry. Amounts and their currency are removed together so a record never keeps a number without a unit.
+  `eligibility.levels` cannot be null, so a candidate without a proven level is rejected instead of guessed.
+  Confidence scoring and `verification_events` remain P1-T13.
+
 ## D015 — JSON-LD and RSS are read by small deterministic parsers, not a DOM or XML library
 
 - Why: the approved stack has no HTML or XML parser, and a new dependency would need a Change Request. Discovery

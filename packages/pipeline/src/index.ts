@@ -4,9 +4,9 @@
  * `report` summarises a validated seed dataset, `sources` validates the
  * committed source registry, `crawl` fetches one approved source document with
  * robots checks, rate limits, conditional GET and content hashing, and `parse`
- * reads JSON-LD and RSS from a cached document. The extraction, verification
- * and rollover stages arrive in later Phase 1 tasks and their CLI commands
- * refuse to run until then.
+ * reads JSON-LD and RSS from a cached document. The extractor boundary and
+ * evidence verifier are library modules until the offline end-to-end task
+ * wires them to a command; the rollover stage likewise arrives later.
  */
 export const PIPELINE_PACKAGE = "@bursary/pipeline";
 
@@ -51,6 +51,20 @@ export {
   type JsonLdNode,
 } from "./parse/jsonld.js";
 export { parseFeed, type FeedItem, type FeedKind, type ParsedFeed } from "./parse/rss.js";
+export {
+  MockExtractor,
+  type MockPage,
+} from "./extract/mock.js";
+export type { ExtractInput, Extractor } from "./extract/types.js";
+export {
+  snippetStatesCurrency,
+  snippetStatesNumber,
+} from "./verify/claims.js";
+export {
+  verifyExtraction,
+  type VerificationResult,
+} from "./verify/evidence.js";
+export { decodeHtmlEntities, htmlToText } from "./verify/page-text.js";
 export {
   formatParseReport,
   inspectDocument,

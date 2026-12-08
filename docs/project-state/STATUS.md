@@ -1,11 +1,11 @@
-# STATUS (last updated: 2026-12-08T16:21:08Z)
+# STATUS (last updated: 2026-12-08T16:25:04Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T12 complete — dedupe by canonical URL, fingerprint and trigram, with review items.
-- Next Action (single concrete step): start P1-T13 — add confidence scoring and `verification_events` records,
-  then expose a `verify` CLI command.
+- Current task: P1-T13 complete — confidence scoring, `verification_events` records and the `verify` command.
+- Next Action (single concrete step): start P1-T14 — implement the rollover job and the status machine with
+  projected cycles.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
@@ -15,11 +15,16 @@
   checks, a 1–2 s per-host delay, `If-None-Match`/`If-Modified-Since` and a SHA-256 content hash, and
   `pnpm pipeline parse --file <path>` reports the JSON-LD types and feed items in a cached document. The
   extractor boundary and `verifyExtraction` null every claim the page does not prove, the normalizers produce ISO
-  codes and canonical values, and `dedupeCandidate` returns duplicate, review or new without merging near
-  matches. Crawl state and cached page text live in the git-ignored `packages/pipeline/var/`.
+  codes and canonical values, `dedupeCandidate` returns duplicate, review or new, and `pnpm pipeline verify`
+  scores confidence and emits a schema-valid verification event. Crawl state and cached page text live in the
+  git-ignored `packages/pipeline/var/`.
 
 ## Completed (newest first)
 
+- [x] P1-T13 Verification and confidence — `verify/scoring.ts` (`verifyAndScore` combines 60% proven-claim
+  coverage with 40% extractor confidence, maps the result to `verified|extracted|rejected` and emits a
+  `verificationEventSchema` record) plus a `verify` CLI command; command implementations moved to
+  `commands/` so `cli.ts` stays small; 8 new unit tests and three CLI runs — committed with this state update
 - [x] P1-T12 Dedupe — `dedupe/canonical.ts` (https URL, tracking-free query, fingerprint), `dedupe/trigram.ts`
   (Jaccard over padded trigrams), `dedupe/dedupe.ts` (`dedupeCandidate`: URL and fingerprint duplicates, a trigram
   review band that emits a schema-valid `duplicate` review item, ties to the first match); 20 new unit tests —
@@ -147,6 +152,21 @@ Phase 1 source registry (2026-12-07):
 - `pnpm test` → PASS — 9 files, 62 tests.
 - `pnpm lint` → PASS — zero findings.
 
+Phase 1 verification scoring (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 22 files, 133 tests (8 new for scoring and events).
+- `pnpm pipeline verify --extraction … --page … --source example-source --checked-at 2026-12-08T16:25:00Z
+  --http-status 200 --content-hash <64 hex>` → PASS — outcome `verified`, confidence `0.800 (high)`, no claims
+  removed, exit 0.
+- Same command with the amount evidence deleted → PASS — outcome `extracted`, confidence `0.500 (medium)`,
+  removed `amount_min, amount_max, currency`, exit 0.
+- Same command with the level evidence deleted → PASS — outcome `rejected`, event notes the missing
+  `eligibility.levels` proof, exit 1.
+- `pnpm --filter @bursary/pipeline build` → PASS.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 29 files, 185 tests.
+- `pnpm lint` → PASS — zero findings.
+
 Phase 1 dedupe (2026-12-08):
 
 - `pnpm exec vitest run packages/pipeline` → PASS — 21 files, 125 tests (20 new for canonical URLs, fingerprints,
@@ -271,8 +291,11 @@ Phase 0 final sweep (2026-12-05):
 - gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
 - Subagent research output is untrusted input: every seed record must pass schema, evidence and URL
   liveness validation before it can be loaded. `packages/db/seeds/research/` stays untracked until then.
-- The pipeline CLI implements `report`, `sources`, a single-document `crawl` and `parse`; `extract`, `verify`
+- The pipeline CLI implements `report`, `sources`, a single-document `crawl`, `parse` and `verify`; `extract`
   and `rollover` exit with status 2 and name the task that will implement them.
+- Verification events are constructed and validated but not yet written to Postgres; the `verify` command also
+  needs an extraction JSON because the only extractor is the `MockExtractor`. P1-T15 wires both ends offline and
+  the scheduled crawl will persist events.
 - The approved entry pages carry no scholarship JSON-LD, so JSON-LD and RSS parsing alone do not discover
   awards; P1-T10 must follow links or read the DAAD data file, and P1-T15 proves the chain offline.
 - EACEA sends no `ETag`/`Last-Modified` and Edinburgh answers `200` despite `If-None-Match`; the fetcher still
@@ -281,8 +304,8 @@ Phase 0 final sweep (2026-12-05):
   `packages/pipeline/src/fetch/robots.ts` for the pipeline. Currency and number claim checks are likewise in
   `packages/db/src/seed/validate.ts` and `packages/pipeline/src/verify/claims.ts`. Consolidate both when the seed
   scripts retire.
-- The evidence verifier nulls unproven claims but does not yet score confidence or write a verification event;
-  that lands in P1-T13.
+- The evidence verifier and scorer run end to end, but the verification event is not yet written to Postgres;
+  that waits for the end-to-end wiring task.
 - Normaliser choices that a page can contradict: bare `$` is USD, bare `¥` is JPY, ambiguous numeric dates are
   day-first, and the country short-form list is small. Each returns a documented code, while anything genuinely
   ambiguous (for example `kr`) returns null and stays unknown.

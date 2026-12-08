@@ -64,6 +64,13 @@ export {
   verifyExtraction,
   type VerificationResult,
 } from "./verify/evidence.js";
+export {
+  formatVerificationReport,
+  verifyAndScore,
+  type VerificationOutcome,
+  type VerificationReport,
+  type VerifyAndScoreInput,
+} from "./verify/scoring.js";
 export { decodeHtmlEntities, htmlToText } from "./verify/page-text.js";
 export {
   addUnique,

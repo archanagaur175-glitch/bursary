@@ -2,6 +2,18 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D019 — Confidence is 60% proven claims plus 40% extractor confidence
+
+- Why: a record that proves every claim on its page is more trustworthy than one that proves none, but the
+  extractor's own confidence still carries information the coverage number cannot see. Keeping the two parts
+  separate makes the score explainable and keeps ranking out of it.
+- Consequence: `verifyAndScore` runs `verifyExtraction`, then scores `0.6 × proven-claim coverage + 0.4 ×
+  extractor confidence`. A rejected candidate scores `0`. The score maps to `verified` (no claims removed),
+  `extracted` (some claims nulled) or `rejected`, and is written into the record and its
+  `verificationEventSchema` event with the source, timestamp, HTTP status, content hash and actor
+  `pipeline`. The event is constructed and validated but not persisted; `review_queue` and
+  `verification_events` writes land with the end-to-end task.
+
 ## D018 — Dedupe duplicates on identity, queues everything else for review
 
 - Why: a wrong automatic merge deletes a real award, while a missed duplicate is recoverable. URL and fingerprint

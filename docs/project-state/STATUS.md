@@ -1,11 +1,11 @@
-# STATUS (last updated: 2026-12-08T16:13:07Z)
+# STATUS (last updated: 2026-12-08T16:18:28Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T10 complete — extractor interface, `MockExtractor` and the evidence verifier.
-- Next Action (single concrete step): start P1-T11 — add the normalizers for currency, country, institution,
-  discipline, dates and effort, with unit tests.
+- Current task: P1-T11 complete — normalizers for currency, country, institution, discipline, dates and effort.
+- Next Action (single concrete step): start P1-T12 — dedupe by canonical URL, fingerprint and trigram, with
+  review-queue items for ambiguous matches.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
@@ -14,11 +14,17 @@
   lists the three approved sources, `pnpm pipeline crawl --source <slug>` fetches the entry page with robots
   checks, a 1–2 s per-host delay, `If-None-Match`/`If-Modified-Since` and a SHA-256 content hash, and
   `pnpm pipeline parse --file <path>` reports the JSON-LD types and feed items in a cached document. The
-  extractor boundary and `verifyExtraction` null every claim the page does not prove. Crawl state and cached
+  extractor boundary and `verifyExtraction` null every claim the page does not prove, and the normalizers turn
+  page wording into ISO codes, ROR ids, ISCED-F broad fields, dates and effort levels. Crawl state and cached
   page text live in the git-ignored `packages/pipeline/var/`.
 
 ## Completed (newest first)
 
+- [x] P1-T11 Normalizers — `normalize/key.ts` (diacritic-free keys and collision-safe lookup), `currency.ts`
+  (ISO 4217 from symbols, words and codes), `country.ts` (alpha-2/alpha-3, ISO names, token order and short
+  forms), `institution.ts` (ROR names), `discipline.ts` (11 ISCED-F broad fields plus explicit synonyms),
+  `dates.ts` (ISO, written and numeric dates with real-date validation) and `effort.ts` (D013 keyword
+  classification); 38 new unit tests, including the committed reference seeds — committed with this state update
 - [x] P1-T10 Extractor and verifier — `extract/types.ts` (`ExtractInput`, `Extractor`), `extract/mock.ts`
   (`MockExtractor`, the only extractor under CR-5), `verify/page-text.ts` (visible text), `verify/claims.ts`
   (number and currency claims) and `verify/evidence.ts` (`verifyExtraction` nulls unproven claims and rejects a
@@ -137,6 +143,18 @@ Phase 1 source registry (2026-12-07):
 - `pnpm test` → PASS — 9 files, 62 tests.
 - `pnpm lint` → PASS — zero findings.
 
+Phase 1 normalizers (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 18 files, 105 tests (38 new for the six normalisers and the
+  reference seeds).
+- Committed reference seeds → PASS — the 249-country seed resolves `United Kingdom`, `United States`, `Germany`,
+  `India`, `Republic of Korea` and `Japan`; the ROR subset resolves Edinburgh and Oxford; all 11 ISCED-F broad
+  codes exist and every synonym points at one.
+- `pnpm --filter @bursary/pipeline build` → PASS.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 25 files, 157 tests.
+- `pnpm lint` → PASS — zero findings.
+
 Phase 1 extractor and verifier (2026-12-08):
 
 - `pnpm exec vitest run packages/pipeline` → PASS — 11 files, 67 tests (18 new for the mock extractor, page text
@@ -248,6 +266,9 @@ Phase 0 final sweep (2026-12-05):
   scripts retire.
 - The evidence verifier nulls unproven claims but does not yet score confidence or write a verification event;
   that lands in P1-T13.
+- Normaliser choices that a page can contradict: bare `$` is USD, bare `¥` is JPY, ambiguous numeric dates are
+  day-first, and the country short-form list is small. Each returns a documented code, while anything genuinely
+  ambiguous (for example `kr`) returns null and stays unknown.
 - Crawl state is a local JSON file until the `source_documents` writes land; it is git-ignored and not shared
   between machines.
 

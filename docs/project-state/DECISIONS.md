@@ -2,6 +2,18 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D017 — Normalisers are pure, reference-driven, and ambiguity returns null
+
+- Why: turning `£1,712`, `Republic of Korea` or `15 January 2027` into canonical values must be reproducible and
+  must never depend on a bundled copy of a taxonomy that can drift from the database. The normalisers therefore
+  take the reference rows from the caller, and the tests run against the committed seeds.
+- Consequence: `normalize/currency.ts` maps ISO codes, words and symbols; bare `$` is USD and bare `¥` is JPY, and
+  an ordinary word such as `try` or `PHP` is not mistaken for a code because a code must sit next to an amount.
+  `normalize/country.ts` resolves alpha-2/alpha-3, ISO names in any token order and a short list of common forms
+  such as `UK`; `normalize/institution.ts` matches ROR names; `normalize/discipline.ts` maps only the eleven
+  ISCED-F broad fields plus explicit synonyms. Numeric dates default to day-first and impossible dates fail.
+  `classifyEffort` keeps D013: no description means null, never `no_essay`.
+
 ## D016 — The pipeline verifier nulls unproven claims and rejects a candidate without a level proof
 
 - Why: the seed sanitizer already proved that estimating an amount or eligibility flag silently corrupts the

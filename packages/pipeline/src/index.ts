@@ -66,6 +66,27 @@ export {
 } from "./verify/evidence.js";
 export { decodeHtmlEntities, htmlToText } from "./verify/page-text.js";
 export {
+  addUnique,
+  buildCountryIndex,
+  buildDisciplineIndex,
+  buildInstitutionIndex,
+  classifyEffort,
+  matchKey,
+  normalizeCountry,
+  normalizeCurrency,
+  normalizeDate,
+  normalizeDiscipline,
+  normalizeInstitution,
+  synonymTargets,
+  tokenKey,
+  type CountryIndex,
+  type CountryRecord,
+  type DisciplineIndex,
+  type DisciplineRecord,
+  type InstitutionIndex,
+  type InstitutionRecord,
+} from "./normalize/index.js";
+export {
   formatParseReport,
   inspectDocument,
   isFeedDocument,

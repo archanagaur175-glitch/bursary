@@ -1,0 +1,98 @@
+[
+  {
+    "url": "https://example.org/scholarships/global",
+    "items": [
+      {
+        "title": "Example Global Scholarship",
+        "summary": "A monthly stipend for postgraduate study.",
+        "provider_name": "Example University",
+        "provider_country": "GB",
+        "provider_url": "https://example.org",
+        "source_url": "https://example.org/scholarships/global",
+        "apply_url": "https://example.org/apply",
+        "award_type": "stipend",
+        "amount_min": 1200,
+        "amount_max": 1200,
+        "currency": "EUR",
+        "effort": "no_essay",
+        "status": "active",
+        "recurrence": "annual",
+        "next_deadline": "2027-01-15",
+        "eligibility": {
+          "levels": ["pg"],
+          "citizenship_not_in": ["US"]
+        },
+        "evidence": {
+          "amount_min": "The grant is EUR 1,200 per month",
+          "amount_max": "The grant is EUR 1,200 per month",
+          "currency": "The grant is EUR 1,200 per month",
+          "next_deadline": "Applications close on 15 January 2027",
+          "eligibility.citizenship_not_in": "Applicants from the United States are not eligible",
+          "eligibility.levels": "Postgraduate study in any discipline",
+          "effort": "Complete the online application form"
+        }
+      }
+    ]
+  },
+  {
+    "url": "https://example.org/scholarships/global-review",
+    "items": [
+      {
+        "title": "Example Worldwide Scholarship",
+        "summary": "A monthly award for postgraduate study.",
+        "provider_name": "Example University",
+        "provider_country": "GB",
+        "provider_url": "https://example.org",
+        "source_url": "https://example.org/scholarships/global-review",
+        "award_type": "stipend",
+        "amount_min": 900,
+        "amount_max": 900,
+        "currency": "GBP",
+        "effort": "no_essay",
+        "status": "active",
+        "recurrence": "annual",
+        "next_deadline": "2027-09-30",
+        "eligibility": {
+          "levels": ["pg"]
+        },
+        "evidence": {
+          "amount_min": "The award is GBP 900 per month",
+          "amount_max": "The award is GBP 900 per month",
+          "currency": "The award is GBP 900 per month",
+          "next_deadline": "Applications close on 30 September 2027",
+          "eligibility.levels": "Open to postgraduate applicants",
+          "effort": "Complete the online application form"
+        }
+      }
+    ]
+  },
+  {
+    "url": "https://example.org/scholarships/partial",
+    "items": [
+      {
+        "title": "Example Partial Evidence Award",
+        "summary": "An award whose amount the page never states.",
+        "provider_name": "Example University",
+        "provider_country": "GB",
+        "provider_url": "https://example.org",
+        "source_url": "https://example.org/scholarships/partial",
+        "award_type": "grant",
+        "amount_min": 5000,
+        "amount_max": 5000,
+        "currency": "GBP",
+        "effort": "no_essay",
+        "status": "active",
+        "recurrence": "one_time",
+        "next_deadline": "2027-03-01",
+        "eligibility": {
+          "levels": ["pg"]
+        },
+        "evidence": {
+          "next_deadline": "Applications close on 1 March 2027",
+          "eligibility.levels": "Open to postgraduate applicants",
+          "effort": "Complete the online application form"
+        }
+      }
+    ]
+  }
+]

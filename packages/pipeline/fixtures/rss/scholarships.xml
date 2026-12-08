@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Example scholarships &amp; funding</title>
+    <link>https://example.org/feed</link>
+    <description>New awards</description>
+    <item>
+      <title><![CDATA[Example Global Scholarship]]></title>
+      <link>https://example.org/scholarships/global?utm_source=feed</link>
+      <guid isPermaLink="false">global-2027</guid>
+      <description><![CDATA[<p>EUR 1,200 per month &amp; tuition.</p>]]></description>
+      <pubDate>Mon, 07 Dec 2026 10:00:00 GMT</pubDate>
+      <category>Postgraduate</category>
+      <category domain="level">Masters</category>
+    </item>
+    <item>
+      <title>Example Doctoral Award</title>
+      <link>https://example.org/scholarships/phd</link>
+      <description>Stipend for doctoral candidates.</description>
+      <dc:date>2026-12-06</dc:date>
+    </item>
+  </channel>
+</rss>

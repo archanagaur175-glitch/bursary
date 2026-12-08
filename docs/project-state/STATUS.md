@@ -1,68 +1,244 @@
-# STATUS (last updated: 2026-12-05T04:49:18Z)
+# STATUS (last updated: 2026-12-08T16:39:15Z)
 
 ## Active
 
-- Phase: 0 — Local state & repo setup | Gate state: **awaiting `CONTINUE: PHASE 1`**
-- Current task: none — Phase 0 complete and tagged.
-- Next Action (single concrete step): on `CONTINUE: PHASE 1`, start P1-T01 (Zod contracts in `packages/schema`).
-- Resume Snapshot: repo is public at `archanagaur175-glitch/bursary`; `main` holds Phase 0 at tag `v0.0.0`.
-  The only BLOCKED item is `pnpm db:ping`, which needs the user-owned `.env` with `DATABASE_URL`.
+- Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 complete, tagged `v0.1.0`**
+- Current task: P1-T16 done — the phase-end gate passed, the branch merged to `main` and the tag was pushed.
+- Next Action (single concrete step): **wait for `CONTINUE: PHASE 2`** before any Phase 2 work.
+- Resume Snapshot: `main` carries Phase 1 at tag `v0.1.0`. `pnpm db:ping` PASSES against Neon;
+  `pnpm db:reset` applies 20 tables and 64 indexes; `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F
+  broad fields and 8 ROR institutions; `pnpm db:seed:validate` promotes 22 of 33 drafts and
+  `pnpm db:seed:scholarships` loads 22 scholarships with 159 evidence rows. `pnpm pipeline` exposes `report`,
+  `sources`, `crawl`, `parse`, `verify`, `rollover` and the offline `extract` chain: robots-aware fetches with a
+  1–2 s delay, conditional GET and SHA-256 hashing; JSON-LD/RSS inspection; evidence verification with a 60/40
+  confidence score and a schema-valid verification event; duplicate screening that queues near matches; a status
+  machine that closes passed deadlines and drafts projected cycles without rewriting the stated deadline; and an
+  offline end-to-end run on committed fixtures. Crawl state and cached page text live in the git-ignored
+  `packages/pipeline/var/`.
 
 ## Completed (newest first)
 
-- [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0` — see tag
-- [x] P0-T06 CI, gitleaks and pre-push safety check — commit `ec8d70a`
-- [x] P0-T05 Postgres paths and `db:ping` — commit `c573166`; `db:ping` BLOCKED (no `.env`)
-- [x] P0-T04 ESLint, Prettier, Vitest and Playwright tooling — commit `0bfe777`
-- [x] P0-T03 pnpm workspace scaffold — commit `e97c812`
-- [x] P0-T02 repository init and public-repo safety scaffolding — commit `3cdd974`
-- [x] P0-T01 state files and boot protocol — commit `d45e132`
+- [x] P1-T16 Phase-end gate and release — `pnpm typecheck`, `pnpm lint`, `pnpm test` (32 files, 212 tests),
+  `pnpm build`, `pnpm db:ping` and `pnpm prepush:check` all passed; `phase/1-schema-pipeline` merged to `main`
+  and tagged `v0.1.0` — see the phase summary below
+- [x] P1-T15 Offline end-to-end — `e2e/run.ts` (`runEndToEnd` runs extractor → `verifyAndScore` → `dedupeCandidate`
+  → `rolloverRecord`, accepting only new verified records and queueing near-duplicates) plus an `extract` CLI
+  command and committed fixtures under `packages/pipeline/fixtures/e2e/`; 6 unit tests and two CLI runs —
+  commit `a5651f2`
+- [x] P1-T14 Rollover — `rollover/status.ts` (unverified untouched, a passed deadline closes and projects the
+  next `annual`/`biannual` cycle with `projected = true`, stale witnesses advance to the first future date,
+  month-end clamping, no projection for `one_time`/`rolling`/`unknown`) and `rollover/job.ts`; a `rollover` CLI
+  command with `--today`, `--out` and `--cycles`; 22 unit tests — commit `3888b02`
+- [x] P1-T13 Verification and confidence — `verify/scoring.ts` (`verifyAndScore` combines 60% proven-claim
+  coverage with 40% extractor confidence, maps the result to `verified|extracted|rejected` and emits a
+  `verificationEventSchema` record) plus a `verify` CLI command; command implementations moved to `commands/`;
+  8 unit tests and three CLI runs — commit `79c322d`
+- [x] P1-T12 Dedupe — `dedupe/canonical.ts` (https URL, tracking-free query, fingerprint), `dedupe/trigram.ts`
+  (Jaccard over padded trigrams), `dedupe/dedupe.ts` (`dedupeCandidate`: URL and fingerprint duplicates, a trigram
+  review band that emits a schema-valid `duplicate` review item, ties to the first match); 20 unit tests —
+  commit `72bc534`
+- [x] P1-T11 Normalizers — `normalize/key.ts`, `currency.ts`, `country.ts`, `institution.ts`, `discipline.ts`,
+  `dates.ts` and `effort.ts` (D013 keyword classification); 38 unit tests including the committed reference
+  seeds — commit `8e0d0cd`
+- [x] P1-T10 Extractor and verifier — `extract/types.ts`, `extract/mock.ts` (`MockExtractor`, CR-5),
+  `verify/page-text.ts`, `verify/claims.ts` and `verify/evidence.ts` (nulls unproven claims, rejects a candidate
+  without a level proof); 18 unit tests — commit `9ebdf6d`
+- [x] P1-T09 Parsers — `parse/jsonld.ts`, `parse/rss.ts`, `parse/inspect.ts` and a `parse` CLI command; fixtures
+  and 21 unit tests — commit `df8db55`
+- [x] P1-T08 Fetcher — `fetch/robots.ts`, `fetch/document.ts`, `fetch/state.ts` and a `crawl` CLI command; tests
+  cover wildcard robots rules, crawl delay, 304 revalidation, binary bodies and a blocked path — commit `1608580`
+- [x] P1-T07 Source registry — `sources.seed.yaml` (Erasmus Mundus, DAAD, Edinburgh), YAML loader and a `sources`
+  CLI command — commit `d73b50d`; **human sign-off recorded 2026-12-07** and all three sources enabled
+- [x] P1-T06 Pipeline CLI skeleton and `report` — `report` validates a seed dataset and prints facet counts and
+  completeness — commit `3e43917`
+- [x] P1-T05b Dataset growth (CR-10 "do it now") — recovered four drafts, added five records from pages fetched
+  in-session; 22 of 33 drafts promoted and loaded — commit `3b52758` *(below the 60 target; CR-10 stands)*
+- [x] P1-T05a Seed validation pipeline — robots-aware fetch, HTML text, evidence audit with numeric check,
+  unproven fields nulled, 13 of 28 drafts promoted and loaded — commit `bd96d33`
+- [x] P1-T04 Taxonomy seeds — ISO 3166 (249), ISCED-F broad fields (11), ROR subset (8), idempotent loader —
+  commit `d5d18dc`
+- [x] P1-T02/T03 Drizzle schema and migrations — 20 tables, 64 indexes, reset verified on Neon — commit `4a94196`
+- [x] P1-T01 Zod contracts in `packages/schema` — 20 tests pass, build + typecheck clean — commit `4bbf518`
+- [x] P0 — repository, tooling, CI, README and tag `v0.0.0` — details in `## Archive`
+
+## Phase 1 summary
+
+| Area | Evidence |
+|---|---|
+| Contracts | 20 Zod schemas in `packages/schema`; 20 tests, strict typecheck |
+| Database | 20 tables, 64 indexes, `pg_trgm` + `vector`; reset on Neon |
+| Taxonomy | 249 countries, 11 ISCED-F broad fields, 8 ROR institutions; idempotent loader |
+| Seed dataset | 22 scholarships, 22 eligibility rows, 159 evidence rows; 22 of 33 drafts passed the evidence audit |
+| Fetcher | robots rules, ≥1 s per host, `If-None-Match`/`If-Modified-Since`, SHA-256; live crawls of 3 approved sources |
+| Discovery | JSON-LD and RSS parsers with invalid-block reporting; `parse` CLI |
+| Extraction | `MockExtractor` (CR-5) plus `verifyExtraction`, which nulls every unproven claim |
+| Normalisation | currency, country, institution, discipline, date and effort normalisers; 38 tests |
+| Dedupe | canonical URL, fingerprint and trigram review band; 20 tests |
+| Verification | 60/40 confidence score, `verified|extracted|rejected`, schema-valid verification event; `verify` CLI |
+| Rollover | status machine, closed and projected cycles, stated deadline never overwritten; 22 tests |
+| End to end | offline chain on committed fixtures; 6 tests and two CLI runs |
+| Gate | `pnpm typecheck`, `pnpm lint`, `pnpm test` (32 files, 212 tests), `pnpm build`, `pnpm db:ping` |
+
+Commits: `4bbf518` · `4a94196` · `d5d18dc` · `bd96d33` · `3b52758` · `3e43917` · `d73b50d` · `1608580` ·
+`df8db55` · `9ebdf6d` · `8e0d0cd` · `72bc534` · `79c322d` · `3888b02` · `a5651f2` plus the phase-end state
+commit. Tag: `v0.1.0` on the merge commit.
+
+Risks: the dataset is 22 against a 60 target (CR-10); there is no real extractor yet (CR-5), so real award
+discovery still needs the link-following extractor or the DAAD data file; events, review items, cycles and crawl
+state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
 
-Phase 0 final sweep (2026-12-05):
+Phase 1 phase-end (2026-12-08):
 
-- `pnpm install --frozen-lockfile` → PASS — all 5 workspace projects, up to date.
-- `pnpm typecheck` → PASS — root tests/configs plus 4 packages, zero errors.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
 - `pnpm lint` → PASS — zero findings.
-- `pnpm test` → PASS — Vitest 5.1.2, 2 files, 5 tests.
+- `pnpm test` → PASS — 32 files, 212 tests.
 - `pnpm build` → PASS — Next.js 16.5.0 (Turbopack), `/` and `/_not-found` static.
-- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 39 text files scanned.
-- `pnpm db:ping` → BLOCKED — no `.env`; exits with "DATABASE_URL is not set", prints no value.
-- `pnpm exec playwright test --list` → PASS — 1 test discovered; browsers not installed, execution deferred to Phase 2.
-- CI workflow YAML parse test → PASS — gate commands, pgvector service and gitleaks action asserted.
-- `docker -v` → BLOCKED — Docker absent; compose is an optional contributor path only.
-- Repo-local identity → PASS — `227294265+archanagaur175-glitch@users.noreply.github.com`; global config untouched.
-- CI run `47480384638` → FAIL (tooling) — every step passed through `Database extensions`; the gitleaks step built
-  the range `d45e132^..bd093e6` for the repository's first push and the first commit has no parent. It scanned
-  0 bytes and reported no leaks. A follow-up push supplies a valid range.
-- CI rerun `47480555088` → PASS — install, typecheck, lint, 5 tests, build, live `db:ping` against
-  `pgvector/pgvector:pg16`, and the gitleaks secret scan. This is the authoritative Phase 0 CI result.
+- `pnpm db:ping` → PASS — PostgreSQL 18.7, `pg_trgm` and `vector` available; no value printed.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, tracked text scanned.
+
+Phase 1 offline end-to-end (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline/src/e2e` → PASS — 6 tests: a fully proven annual award is accepted and
+  projected; a near title lands in the review band with the matched slug; a partly proven one-time award is
+  accepted with `amount_min, amount_max, currency` nulled and closes; a repeated page is a canonical-URL
+  duplicate; an existing catalogue entry is a fingerprint duplicate; the summary counts match.
+- `pnpm pipeline extract --document …/global.html --candidates … --url https://example.org/scholarships/global
+  --source example-source --today 2027-06-30` → PASS — 1 accepted, confidence `0.800`, status `expected`,
+  cycles `2027-01-15 → 2028-01-15`, exit 0.
+- Same command with the partial page URL → PASS — 1 rejected, `eligibility.levels has no verbatim evidence`, exit 0.
+- `pnpm pipeline sources` → PASS — 3 sources enabled, 0 pending, all `approved`.
+- `pnpm pipeline --help` → PASS — all seven commands listed; no command marked pending.
+
+Phase 1 rollover (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 24 files, 154 tests (22 new).
+- `pnpm pipeline rollover --dataset packages/db/seeds/scholarships.json --today 2026-12-08` → PASS — 22 unchanged,
+  0 cycles; every stated deadline is still in the future or absent.
+- Same command with `--today 2027-06-30` → PASS — 18 unchanged, 4 projected, 8 cycles; InterMaths (2028-02-17),
+  Türkiye Bursları (2028-02-20), Eiffel (2028-01-06) and Commonwealth Shared (2027-12-08) close their past cycle
+  and draft the successor; the seed records keep their original `next_deadline`.
+
+Phase 1 verification scoring (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 22 files, 133 tests (8 new).
+- `pnpm pipeline verify` with full evidence → PASS — `verified`, confidence `0.800 (high)`, nothing removed, exit 0.
+- Same command without amount evidence → PASS — `extracted`, `0.500 (medium)`, removed
+  `amount_min, amount_max, currency`, exit 0.
+- Same command without level evidence → PASS — `rejected`, event notes the missing `eligibility.levels` proof,
+  exit 1.
+
+Phase 1 dedupe (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 21 files, 125 tests (20 new).
+- Dedupe cases → PASS — tracking parameters and fragments collapse to one canonical URL; case, punctuation and
+  diacritics collapse to one fingerprint; a near title queues a schema-valid review item; a high similarity is a
+  duplicate; unrelated awards stay new; ties keep the first match; nonsense thresholds are rejected.
+
+Phase 1 normalizers (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 18 files, 105 tests (38 new).
+- Committed reference seeds → PASS — the 249-country seed resolves `United Kingdom`, `United States`, `Germany`,
+  `India`, `Republic of Korea` and `Japan`; the ROR subset resolves Edinburgh and Oxford; all 11 ISCED-F broad
+  codes exist and every synonym points at one.
+
+Phase 1 extractor and verifier (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 11 files, 67 tests (18 new).
+- Verifier cases → PASS — verbatim claims kept; missing, non-verbatim, wrong-number and wrong-currency claims
+  nulled with their evidence; an unproven eligibility list emptied; an unproven study level rejects the candidate;
+  empty page text rejects it; line wrapping still matches.
+
+Phase 1 parsers (2026-12-07):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 8 files, 49 tests (21 new).
+- `pnpm pipeline parse` on the JSON-LD fixture → PASS — 2 blocks, 1 invalid block reported, 1 scholarship node.
+- `pnpm pipeline parse` on the RSS fixture → PASS — RSS 2.0, 2 items, channel title with entities decoded.
+- Live documents → NOTE — EACEA carries JSON-LD but no `Scholarship` node; Edinburgh carries none and is not a
+  feed, so individual awards need link-following.
+
+Phase 1 fetcher (2026-12-07):
+
+- `pnpm pipeline crawl` on all three sources → PASS — HTTP 200 with SHA-256 `ba0861…` (EACEA), `e1ce42…` (DAAD,
+  2 s delay, robots 404 means allow) and `9875f4…` (Edinburgh, weak ETag; 200 despite `If-None-Match`).
+- `pnpm exec vitest run packages/pipeline` → PASS — 28 tests.
+
+Phase 1 source registry (2026-12-07):
+
+- robots.txt and ToS readings → NOTE — EACEA and Edinburgh allow the scholarship pages; DAAD's main host sets
+  `Crawl-delay: 2` and `Disallow: /*?*`, so the database is registered on `www2.daad.de` only.
+- `pnpm pipeline sources` → PASS — 3 sources, 0 enabled, 3 pending at the time; later approved and enabled.
+- `pnpm exec vitest run packages/pipeline` → PASS — 10 tests.
+
+Phase 1 dataset growth (2026-12-07):
+
+- 13 official pages fetched with robots checks and ≥1 s per host; four drafts recovered and five records added
+  (Commonwealth Shared, ADB-Japan, DAAD Master Studies, DAAD STEM, DAAD Doctoral).
+- `pnpm db:seed:validate` → PASS — 22 of 33 drafts promoted (hs 1, ug 3, pg 11, phd 7); 11 dropped: 6 state no
+  `effort`, 3 sites return HTTP 403, 2 pages state no level.
+- `pnpm db:seed:scholarships` → PASS — 22 scholarships, 22 eligibility rows, 159 evidence rows, 4 institution
+  links; identical counts on a second run.
+
+Phase 1 pipeline CLI (2026-12-07):
+
+- `pnpm pipeline report --dataset packages/db/seeds/scholarships.json` → PASS — 22 records, facet counts and
+  completeness (14 of 22 amounts, 4 of 22 deadlines); `--json` is machine-readable.
+- `pnpm exec vitest run packages/pipeline` → PASS — 55 tests.
+
+Phase 1 start (2026-12-06):
+
+- `pnpm db:ping` → PASS — PostgreSQL 18.7, `pg_trgm` and `vector` available.
+- `pnpm --filter @bursary/schema build` and `typecheck` → PASS; `vitest` 2 files, 20 tests; ESLint clean.
+- `pnpm --filter @bursary/db typecheck` and `db:generate` → PASS; `pnpm db:reset` → PASS, 20 tables and
+  64 indexes with `pg_trgm` + `vector`; schema probe round-trip passed.
+- `pnpm db:seed:taxonomy` → PASS (twice, idempotent); `pnpm db:seed:validate` → PASS (honest partial: 13 of 28);
+  93 unproven fields nulled; `pnpm db:seed:scholarships` → PASS (13 records, 95 evidence rows, 0 orphans).
+- `pnpm typecheck` / `pnpm lint` / `pnpm test` → PASS — 5 projects, 0 findings, 32 tests.
+
+Phase 0 → see `## Archive`.
 
 ## Decisions
 
-- See `DECISIONS.md`. Highlights: D001 Better Auth, D006/D010 TypeScript 5.9.3 pin,
-  D008 Neon dev database, D009 GitHub account, D010 Next 16.5.0 / React 19.3.1.
+- See `DECISIONS.md`. Highlights: D001 Better Auth, D002 pnpm workspaces, D003 compiled pipeline,
+  D004 seed honesty, D008 Neon dev DB, D009 GitHub account, D010 pinned Next/React/TypeScript.
+- Phase 1 additions: D011 taxonomy seeds, D012 null unproven claims, D013 effort from the page only,
+  D014 local crawl state, D015 deterministic parsers, D016 verifier boundary, D017 reference-driven normalisers,
+  D018 review-band dedupe, D019 confidence formula, D020 projection is not a stated deadline, D021 offline chain.
 
 ## Open Questions
 
-- `DATABASE_URL` — create `.env` from `.env.example` and run `pnpm db:ping`. This is the only blocked
-  Phase 0 check; per the approved answer it does not block tagging.
+- None blocking. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
+- Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`.
+- Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
+  fetches (Oxford, Melbourne, Monash return HTTP 403), pages that state no `effort`, and pages with no stated
+  level; they stay dropped rather than guessed (CR-10 option A).
 
 ## Change Requests (pending / approved / rejected)
 
+- CR-10 (approved, option A, 2026-12-06) — accept the honest Phase 1 seed baseline and grow it now; 22 records
+  stand against the 60 target and the pipeline remains the growth path.
+- CR-9 (approved, 2026-12-06) — `yaml@2.9.1` as a direct dependency of `@bursary/pipeline`; implemented.
 - CR-1 … CR-8 — approved 2026-12-05; summaries in `DECISIONS.md`.
-- Process note: the bootstrap commits were made on `main` before `phase/0-setup` existed. No history
-  was rewritten. Phase 1 onward follows `phase/<n>-<slug>` → merge → tag → push.
+- Process note: bootstrap commits were made on `main` before `phase/0-setup` existed; no history was rewritten.
 
 ## Known Issues / Tech Debt
 
-- `pnpm db:ping` is BLOCKED until the user-owned `.env` exists.
-- Playwright browsers are not installed locally; only test discovery has run.
-- Docker is not installed on the development machine; compose remains untested locally.
-- Package stubs (`schema`, `db`, `pipeline`) export only their boundaries until Phase 1.
-- GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); upgrade in a maintenance task.
-- gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
+- The dataset is 22 against the 60 target; growth depends on new in-session verified fetches.
+- The only extractor is `MockExtractor` (CR-5), so the offline chain proves wiring, not extraction quality.
+- Verification events, review items, cycles and crawl state are built and validated but not persisted; the
+  scheduled crawl and database writes land with the Phase 4 cron task.
+- The approved entry pages carry no scholarship JSON-LD; real discovery needs the link-following extractor or
+  the DAAD data file before a scheduled crawl.
+- EACEA sends no validators and Edinburgh answers `200` despite `If-None-Match`; hashing still detects change.
+- robots.txt parsing and claim checks exist twice (`packages/db/src/seed/*` and `packages/pipeline/src/*`);
+  consolidate when the one-off seed scripts retire.
+- Normaliser choices a page can contradict: bare `$` is USD, bare `¥` is JPY, ambiguous numeric dates are
+  day-first, and the country short-form list is small. Genuinely ambiguous input returns null.
+- Dedupe trigrams approximate `pg_trgm`; thresholds (`0.9` duplicate, `0.55` review) are provisional.
+- Playwright browsers are not installed locally; Docker is absent, so compose is untested locally.
+- GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new
+  repository's first push.
 
 ## Environment Notes
 
@@ -70,3 +246,27 @@ Phase 0 final sweep (2026-12-05):
 - Next 16 requires `next typegen` before `tsc`; the web typecheck script does this.
 - Dev database: Neon free-tier Postgres; `DATABASE_URL` is read from the environment or `.env`.
 - CI: `.github/workflows/ci.yml` runs the gate with `pgvector/pgvector:pg16` and gitleaks.
+
+## Archive
+
+Phase 0 completed tasks (2026-12-05):
+
+- [x] P0-T01 state files and boot protocol — commit `d45e132`
+- [x] P0-T02 repository init and public-repo safety scaffolding — commit `3cdd974`
+- [x] P0-T03 pnpm workspace scaffold — commit `e97c812`
+- [x] P0-T04 ESLint, Prettier, Vitest and Playwright tooling — commit `0bfe777`
+- [x] P0-T05 Postgres paths and `db:ping` — commit `c573166`; `db:ping` was blocked until `.env` existed
+- [x] P0-T06 CI, gitleaks and pre-push safety check — commit `ec8d70a`
+- [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0`
+
+Phase 0 final sweep (2026-12-05):
+
+- `pnpm install --frozen-lockfile`, `typecheck`, `lint`, `test` (2 files, 5 tests), `build`, `prepush:check` and
+  `playwright test --list` → PASS; `docker -v` → BLOCKED (Docker absent); `db:ping` → BLOCKED (no `.env` at the
+  time).
+- Repo-local identity → PASS — `227294265+archanagaur175-glitch@users.noreply.github.com`; global config untouched.
+- CI run `47480384638` → FAIL (tooling) — gitleaks built `d45e132^..bd093e6` for the first push and the first
+  commit has no parent; it scanned 0 bytes and reported no leaks. CI rerun `47480555088` → PASS — install,
+  typecheck, lint, 5 tests, build, live `db:ping` against `pgvector/pgvector:pg16` and a secret scan. This is the
+  authoritative Phase 0 CI result.
+- Bootstrap commits were made on `main` before `phase/0-setup` existed; no history was rewritten.

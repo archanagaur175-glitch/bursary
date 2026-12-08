@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example funding feed</title>
+  <link href="https://example.org/atom.xml" rel="self" />
+  <link href="https://example.org/scholarships" />
+  <updated>2026-12-07T12:00:00Z</updated>
+  <entry>
+    <id>urn:example:scholarship:1</id>
+    <title>Example Global Scholarship</title>
+    <link rel="alternate" href="https://example.org/scholarships/global" />
+    <summary>EUR 1,200 per month.</summary>
+    <published>2026-12-07T10:00:00Z</published>
+    <updated>2026-12-07T11:00:00Z</updated>
+    <category term="Postgraduate" />
+    <category term="Masters" />
+  </entry>
+</feed>

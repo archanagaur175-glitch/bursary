@@ -2,6 +2,121 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D021 — The end-to-end chain runs offline, and only new verified records are accepted
+
+- Why: Phase 1 has no real extractor (CR-5) and no writer yet, but the wiring between extractor, verifier,
+  dedupe and rollover must be proven before any scheduled crawl exists. Running the chain on committed
+  fixtures keeps it deterministic and repeatable.
+- Consequence: `runEndToEnd` takes cached documents plus an extractor, verifies every candidate, then applies
+  dedupe: an identity duplicate is skipped, a trigram match below the duplicate threshold becomes a review item
+  and is not accepted, and only a new verified record is rolled over and counted as accepted. `extract` exposes
+  the chain on one document, and the seed dataset can be supplied as the existing catalogue. Nothing is fetched
+  and nothing is persisted; events, review items and cycles are returned to the caller.
+
+## D020 — Rollover closes a passed cycle and projects the next one, but never rewrites the stated deadline
+
+- Why: a projected deadline is arithmetic over a past fact, not something the provider said. Overwriting
+  `next_deadline` with it would launder a guess into the record and defeat the evidence rule; ignoring the next
+  cycle would hide a real upcoming opportunity. The two facts therefore live in different places.
+- Consequence: `rolloverRecord` leaves `unverified` records untouched, reopens a record whose stated deadline is
+  still in the future, and, once the deadline passes, sets the record to `expected` (or `closed` when the
+  recurrence has no successor) while drafting a `closed` cycle for the old date and an `expected` cycle with
+  `projected = true` for the successor. `annual` advances 12 months and `biannual` 6 months, clamped to
+  month-end; a stale witness advances until the projection is genuinely after `today`. The stated
+  `next_deadline` is unchanged, and `scholarship_cycles` writes wait for the end-to-end task.
+
+## D019 — Confidence is 60% proven claims plus 40% extractor confidence
+
+- Why: a record that proves every claim on its page is more trustworthy than one that proves none, but the
+  extractor's own confidence still carries information the coverage number cannot see. Keeping the two parts
+  separate makes the score explainable and keeps ranking out of it.
+- Consequence: `verifyAndScore` runs `verifyExtraction`, then scores `0.6 × proven-claim coverage + 0.4 ×
+  extractor confidence`. A rejected candidate scores `0`. The score maps to `verified` (no claims removed),
+  `extracted` (some claims nulled) or `rejected`, and is written into the record and its
+  `verificationEventSchema` event with the source, timestamp, HTTP status, content hash and actor
+  `pipeline`. The event is constructed and validated but not persisted; `review_queue` and
+  `verification_events` writes land with the end-to-end task.
+
+## D018 — Dedupe duplicates on identity, queues everything else for review
+
+- Why: a wrong automatic merge deletes a real award, while a missed duplicate is recoverable. URL and fingerprint
+  equality are identity facts; a similar title is only a hint, especially across providers.
+- Consequence: `dedupeCandidate` returns `duplicate` for the same canonical URL or the same normalised
+  title/provider/country fingerprint. A trigram similarity at or above `0.55` but below `0.9` returns `review`
+  with a schema-valid `duplicate` review item carrying the similarity and both URLs; at or above `0.9` it is a
+  duplicate. Ties keep the first existing record. The thresholds are provisional until real duplicates are
+  observed, and the review item is not persisted until P1-T13/T15 write `review_queue`.
+
+## D017 — Normalisers are pure, reference-driven, and ambiguity returns null
+
+- Why: turning `£1,712`, `Republic of Korea` or `15 January 2027` into canonical values must be reproducible and
+  must never depend on a bundled copy of a taxonomy that can drift from the database. The normalisers therefore
+  take the reference rows from the caller, and the tests run against the committed seeds.
+- Consequence: `normalize/currency.ts` maps ISO codes, words and symbols; bare `$` is USD and bare `¥` is JPY, and
+  an ordinary word such as `try` or `PHP` is not mistaken for a code because a code must sit next to an amount.
+  `normalize/country.ts` resolves alpha-2/alpha-3, ISO names in any token order and a short list of common forms
+  such as `UK`; `normalize/institution.ts` matches ROR names; `normalize/discipline.ts` maps only the eleven
+  ISCED-F broad fields plus explicit synonyms. Numeric dates default to day-first and impossible dates fail.
+  `classifyEffort` keeps D013: no description means null, never `no_essay`.
+
+## D016 — The pipeline verifier nulls unproven claims and rejects a candidate without a level proof
+
+- Why: the seed sanitizer already proved that estimating an amount or eligibility flag silently corrupts the
+  product. The pipeline needs the same rule at the extractor boundary, plus the two checks that make a snippet
+  meaningful: the number and the currency the snippet claims must actually appear in it.
+- Consequence: `verifyExtraction` re-parses the candidate, audits every eligibility, amount and deadline claim
+  against the visible page text, and sets an unproven field to null or an empty list while deleting its evidence
+  entry. Amounts and their currency are removed together so a record never keeps a number without a unit.
+  `eligibility.levels` cannot be null, so a candidate without a proven level is rejected instead of guessed.
+  Confidence scoring and `verification_events` remain P1-T13.
+
+## D015 — JSON-LD and RSS are read by small deterministic parsers, not a DOM or XML library
+
+- Why: the approved stack has no HTML or XML parser, and a new dependency would need a Change Request. Discovery
+  needs typed candidates and reproducible failures, not a browser-grade DOM. JSON is parsed with `JSON.parse`;
+  feeds are scanned with anchored expressions over the small RSS 2.0 and Atom subset the pipeline consumes.
+- Consequence: `parse/jsonld.ts` expands `@graph` and nested nodes, matches `@type` case-insensitively and reports
+  a malformed block instead of throwing. `parse/rss.ts` handles CDATA, entities, self-closing Atom links and
+  categories, and leaves absent fields null. `pipeline parse --file <path>` inspects a cached document. The
+  approved entry pages carry no scholarship JSON-LD, so P1-T10 still has to follow links to individual awards.
+
+## D014 — Phase 1 crawl state is a local JSON file; the database takes over with the crawler job
+
+- Why: P1-T08 has to prove conditional GET and content hashing before the pipeline writes to Postgres. Pulling
+  `@bursary/db` into the pipeline package now would add a dependency and a database round-trip for a task whose
+  contract is HTTP politeness.
+- Consequence: validators and hashes live in the git-ignored `packages/pipeline/var/crawl-state.json`, keyed by
+  URL, and every crawl result is reported on stdout. The file is not shared between machines, and P1-T13/T15 must
+  move this state into `source_documents` before any scheduled crawl.
+
+## D013 — `effort` is classified only from a fetched page, and a missing classification drops the record
+
+- Why: the seed contract requires one of five effort levels and the product shows effort pips. Inferring
+  "no essay" from the absence of a writing requirement, or guessing from memory, would turn a product claim into
+  fiction.
+- Consequence: a draft whose page never states essays, references, portfolios or a form is dropped rather than
+  assigned a default. Recovery passes may add a second official page (for example an application-guidance page)
+  when it states the requirement; the page is fetched and cached in the same session. The dataset therefore grows
+  more slowly than a padded one, and 22 records stand against the 60 target under CR-10 option A.
+
+## D012 — Unproven claims are nulled, never estimated
+
+- Why: a seed record that keeps an unbacked amount or eligibility flag is worse than one that admits the
+  gap, and the drafts routinely carried values without evidence.
+- Consequence: `sanitizeSeedRecord` deletes any amount, deadline or eligibility claim whose snippet is
+  absent, is not verbatim on the fetched page, does not state the number, or lacks a currency token.
+  `eligibility.levels` cannot be null, so a record whose level is not on the page is dropped instead of
+  guessed. Evidence snippets may be reused across fields only when they genuinely state both values
+  (`£1,712 per month` proves the amount and the currency). `last_verified_at` is stamped with the fetch date.
+
+## D011 — Taxonomy seeds are fetched, broad-only, and idempotently loaded
+
+- Why: filters must key on stable identifiers, and seed rows must be reproducible rather than typed by hand.
+- Consequence: countries come from the lukes/ISO-3166 dataset (249 rows), disciplines are the 11 ISCED-F
+  2013 broad fields (`00`–`10`, so `code = broad_code` until narrow fields are mapped), and institutions are
+  an 8-row ROR v2 subset recorded with full `https://ror.org/…` IDs. `pnpm db:seed:taxonomy` validates every
+  file with Zod, upserts, and deactivates countries missing from the file instead of deleting them.
+
 ## D010 — Pin Next 16.5.0 / React 19.3.1 and TypeScript 5.9.3
 
 - Why: these are the current registry versions compatible with each other. TypeScript 7.0.2 is current but

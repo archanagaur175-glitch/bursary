@@ -1,0 +1,50 @@
+[
+  {
+    "ror_id": "https://ror.org/05a28rw58",
+    "name": "ETH Zurich",
+    "country_code": "CH",
+    "homepage_url": "https://ethz.ch"
+  },
+  {
+    "ror_id": "https://ror.org/02bfwt286",
+    "name": "Monash University",
+    "country_code": "AU",
+    "homepage_url": "https://www.monash.edu"
+  },
+  {
+    "ror_id": "https://ror.org/02e7b5302",
+    "name": "Nanyang Technological University",
+    "country_code": "SG",
+    "homepage_url": "https://www.ntu.edu.sg"
+  },
+  {
+    "ror_id": "https://ror.org/01ej9dk98",
+    "name": "The University of Melbourne",
+    "country_code": "AU",
+    "homepage_url": "https://www.unimelb.edu.au"
+  },
+  {
+    "ror_id": "https://ror.org/03rmrcq20",
+    "name": "University of British Columbia",
+    "country_code": "CA",
+    "homepage_url": "https://www.ubc.ca/"
+  },
+  {
+    "ror_id": "https://ror.org/01nrxwf90",
+    "name": "University of Edinburgh",
+    "country_code": "GB",
+    "homepage_url": "https://www.ed.ac.uk"
+  },
+  {
+    "ror_id": "https://ror.org/052gg0110",
+    "name": "University of Oxford",
+    "country_code": "GB",
+    "homepage_url": "https://www.ox.ac.uk"
+  },
+  {
+    "ror_id": "https://ror.org/03dbr7087",
+    "name": "University of Toronto",
+    "country_code": "CA",
+    "homepage_url": "https://www.utoronto.ca"
+  }
+]

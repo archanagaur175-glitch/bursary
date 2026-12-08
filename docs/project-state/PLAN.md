@@ -27,29 +27,31 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P0-T02 `git init`, MIT license, `.gitignore`, `.gitattributes`, `.env.example`, remote + repo-local identity.
 - [x] P0-T03 pnpm workspace scaffold: root config, strict TS base, `apps/web` Next app, package stubs.
 - [x] P0-T04 ESLint flat config, Prettier, Vitest smoke tests, Playwright config.
-- [ ] P0-T05 Postgres paths: optional `docker-compose.yml` (pgvector/pgvector:pg16) + `db:ping`; `.env` is user-owned.
-      *(Implemented; `db:ping` BLOCKED until the human creates `.env`.)*
+- [x] P0-T05 Postgres paths: optional `docker-compose.yml` (pgvector/pgvector:pg16) + `db:ping`; `.env` is user-owned.
+      *(Implemented; `db:ping` now passes against Neon.)*
 - [x] P0-T06 CI workflow (Postgres service, gitleaks) + YAML-parse test + pre-push safety check.
 - [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0`.
 
 ## Phase 1 — Core schema, seed and sourcing pipeline
 
-- P1-T01 Zod contracts: enums, `ScholarshipFilter`, `ScholarshipExtraction`, eligibility.
-- P1-T02 Drizzle schema: all tables and indexes from the constitution.
-- P1-T03 Migrations with up/down reset.
-- P1-T04 Taxonomy seeds: ISO 3166, ISCED-F subset, ROR institution subset.
+- [x] P1-T01 Zod contracts: enums, `ScholarshipFilter`, `ScholarshipExtraction`, eligibility.
+- [x] P1-T02 Drizzle schema: all tables and indexes from the constitution.
+- [x] P1-T03 Migrations with up/down reset.
+- [x] P1-T04 Taxonomy seeds: ISO 3166, ISCED-F subset, ROR institution subset.
 - P1-T05 Hand-verified scholarship seed dataset (60 target; only in-session fetched sources).
-- P1-T06 Pipeline CLI skeleton and `report`.
-- P1-T07 Source registry and `sources.seed.yaml`.
-- P1-T08 Fetcher: robots, rate limits, conditional GET, content hashing.
-- P1-T09 Deterministic JSON-LD and RSS parsers.
-- P1-T10 Extractor interface, `MockExtractor`, evidence verifier.
-- P1-T11 Normalizers: currency, country, institution, discipline, dates, effort.
-- P1-T12 Dedupe: canonical URL, fingerprint, trigram, review queue.
-- P1-T13 Verification, confidence scoring, `verification_events`.
-- P1-T14 Rollover job and status machine with projected cycles.
-- P1-T15 Offline fixture end-to-end test; enable approved real sources only.
-- P1-T16 Merge and tag `v0.1.0`.
+      *(22 records verified and loaded after the CR-10 growth pass; 60 target still open.)*
+- [x] P1-T06 Pipeline CLI skeleton and `report`.
+- [x] P1-T07 Source registry and `sources.seed.yaml`.
+      *(Three approved sources registered; human sign-off recorded 2026-12-07 and all enabled.)*
+- [x] P1-T08 Fetcher: robots, rate limits, conditional GET, content hashing.
+- [x] P1-T09 Deterministic JSON-LD and RSS parsers.
+- [x] P1-T10 Extractor interface, `MockExtractor`, evidence verifier.
+- [x] P1-T11 Normalizers: currency, country, institution, discipline, dates, effort.
+- [x] P1-T12 Dedupe: canonical URL, fingerprint, trigram, review queue.
+- [x] P1-T13 Verification, confidence scoring, `verification_events`.
+- [x] P1-T14 Rollover job and status machine with projected cycles.
+- [x] P1-T15 Offline fixture end-to-end test; enable approved real sources only.
+- [x] P1-T16 Merge and tag `v0.1.0`.
 
 ## Phase 2 — Design system, filter engine, drawer
 

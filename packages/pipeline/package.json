@@ -3,11 +3,33 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "bursary-pipeline": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "fixtures",
+    "sources.seed.yaml"
+  ],
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/cli.js",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@bursary/schema": "workspace:*",
+    "yaml": "2.9.1"
   }
 }

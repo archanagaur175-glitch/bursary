@@ -8,6 +8,7 @@
 import { runCrawl } from "./commands/crawl.js";
 import { runParse } from "./commands/parse.js";
 import { runReport } from "./commands/report.js";
+import { runRollover } from "./commands/rollover.js";
 import { runSources } from "./commands/sources.js";
 import { runVerify } from "./commands/verify.js";
 
@@ -21,8 +22,9 @@ Commands:
   parse --file <path> [--json]       Inspect a fetched page for JSON-LD and feeds
   verify --extraction <file> --page <file> --source <slug> [--json]
                                      Verify claims and emit a verification event
+  rollover --dataset <file> [--today <date>] [--out <file>] [--cycles <file>] [--json]
+                                     Close passed cycles and project the next one
   extract                            Not implemented until P1-T15
-  rollover                           Not implemented until P1-T14
 
 Options:
   -h, --help                         Show this message
@@ -30,7 +32,6 @@ Options:
 
 const PENDING: Record<string, string> = {
   extract: "P1-T15 (offline fixture end-to-end)",
-  rollover: "P1-T14 (rollover job and status machine)",
 };
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -46,6 +47,7 @@ async function main(argv: readonly string[]): Promise<number> {
   if (command === "parse") return runParse(rest);
   if (command === "crawl") return runCrawl(rest);
   if (command === "verify") return runVerify(rest);
+  if (command === "rollover") return runRollover(rest);
 
   const pending = PENDING[command];
   if (pending) {

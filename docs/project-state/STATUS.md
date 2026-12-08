@@ -1,11 +1,11 @@
-# STATUS (last updated: 2026-12-08T16:25:04Z)
+# STATUS (last updated: 2026-12-08T16:30:57Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T13 complete — confidence scoring, `verification_events` records and the `verify` command.
-- Next Action (single concrete step): start P1-T14 — implement the rollover job and the status machine with
-  projected cycles.
+- Current task: P1-T14 complete — rollover job, status machine and projected cycles.
+- Next Action (single concrete step): start P1-T15 — wire the chain end to end on offline fixtures and enable
+  the approved real sources.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
@@ -15,12 +15,19 @@
   checks, a 1–2 s per-host delay, `If-None-Match`/`If-Modified-Since` and a SHA-256 content hash, and
   `pnpm pipeline parse --file <path>` reports the JSON-LD types and feed items in a cached document. The
   extractor boundary and `verifyExtraction` null every claim the page does not prove, the normalizers produce ISO
-  codes and canonical values, `dedupeCandidate` returns duplicate, review or new, and `pnpm pipeline verify`
-  scores confidence and emits a schema-valid verification event. Crawl state and cached page text live in the
-  git-ignored `packages/pipeline/var/`.
+  codes and canonical values, `dedupeCandidate` returns duplicate, review or new, `pnpm pipeline verify`
+  scores confidence and emits a schema-valid verification event, and `pnpm pipeline rollover` closes passed
+  deadlines and drafts projected cycles without rewriting the stated deadline. Crawl state and cached page text
+  live in the git-ignored `packages/pipeline/var/`.
 
 ## Completed (newest first)
 
+- [x] P1-T14 Rollover — `rollover/status.ts` (status machine: unverified untouched, a passed deadline closes
+  and projects the next `annual`/`biannual` cycle with `projected = true`, stale witnesses advance to the first
+  future date, month-end clamping, no projection for `one_time`/`rolling`/`unknown`) and `rollover/job.ts`
+  (`rolloverDataset` returns updated records, changes, cycle drafts and a summary); a `rollover` CLI command with
+  `--today`, `--out` and `--cycles`; 22 new unit tests and two CLI runs against the seed dataset — committed
+  with this state update
 - [x] P1-T13 Verification and confidence — `verify/scoring.ts` (`verifyAndScore` combines 60% proven-claim
   coverage with 40% extractor confidence, maps the result to `verified|extracted|rejected` and emits a
   `verificationEventSchema` record) plus a `verify` CLI command; command implementations moved to
@@ -150,6 +157,21 @@ Phase 1 source registry (2026-12-07):
   rate limit, summary, formatting).
 - `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
 - `pnpm test` → PASS — 9 files, 62 tests.
+- `pnpm lint` → PASS — zero findings.
+
+Phase 1 rollover (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 24 files, 154 tests (22 new for the status machine, date
+  projection and the job).
+- `pnpm pipeline rollover --dataset packages/db/seeds/scholarships.json --today 2026-12-08 --out … --cycles …`
+  → PASS — 22 unchanged, 0 cycles; the stated deadlines are all still in the future or absent.
+- Same command with `--today 2027-06-30` → PASS — 18 unchanged, 4 projected, 8 cycles; InterMaths (2028-02-17),
+  Türkiye Bursları (2028-02-20), Eiffel (2028-01-06) and Commonwealth Shared (2027-12-08) close their past cycle
+  and draft the projected successor; the seed records keep their original `next_deadline`.
+- `pnpm pipeline --help` → PASS — lists `rollover` and no longer calls it pending.
+- `pnpm --filter @bursary/pipeline build` → PASS.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 31 files, 206 tests.
 - `pnpm lint` → PASS — zero findings.
 
 Phase 1 verification scoring (2026-12-08):
@@ -291,8 +313,8 @@ Phase 0 final sweep (2026-12-05):
 - gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
 - Subagent research output is untrusted input: every seed record must pass schema, evidence and URL
   liveness validation before it can be loaded. `packages/db/seeds/research/` stays untracked until then.
-- The pipeline CLI implements `report`, `sources`, a single-document `crawl`, `parse` and `verify`; `extract`
-  and `rollover` exit with status 2 and name the task that will implement them.
+- The pipeline CLI implements `report`, `sources`, a single-document `crawl`, `parse`, `verify` and `rollover`;
+  only `extract` still exits with status 2 and names the task that will implement it.
 - Verification events are constructed and validated but not yet written to Postgres; the `verify` command also
   needs an extraction JSON because the only extractor is the `MockExtractor`. P1-T15 wires both ends offline and
   the scheduled crawl will persist events.
@@ -314,6 +336,9 @@ Phase 0 final sweep (2026-12-05):
   (`0.9` duplicate, `0.55` review) are provisional until real duplicates are observed.
 - Crawl state is a local JSON file until the `source_documents` writes land; it is git-ignored and not shared
   between machines.
+- Rollover drafts cycles but does not write `scholarship_cycles` or update `scholarships` rows; the status
+  machine is proven offline only. A projected cycle is recorded with `projected = true` and
+  `status = 'expected'`, and the record's stated `next_deadline` is never replaced by a projection.
 
 ## Environment Notes
 

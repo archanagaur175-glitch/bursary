@@ -110,6 +110,22 @@ export {
   type FingerprintInput,
 } from "./dedupe/index.js";
 export {
+  addMonths,
+  cycleLabel,
+  formatRolloverReport,
+  projectDeadline,
+  rolloverDataset,
+  rolloverRecord,
+  type CycleDraft,
+  type RolloverChange,
+  type RolloverInput,
+  type RolloverOptions,
+  type RolloverOutcome,
+  type RolloverResult,
+  type RolloverSummary,
+  type ScholarshipCycleDraft,
+} from "./rollover/index.js";
+export {
   formatParseReport,
   inspectDocument,
   isFeedDocument,

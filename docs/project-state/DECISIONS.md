@@ -2,6 +2,18 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D020 — Rollover closes a passed cycle and projects the next one, but never rewrites the stated deadline
+
+- Why: a projected deadline is arithmetic over a past fact, not something the provider said. Overwriting
+  `next_deadline` with it would launder a guess into the record and defeat the evidence rule; ignoring the next
+  cycle would hide a real upcoming opportunity. The two facts therefore live in different places.
+- Consequence: `rolloverRecord` leaves `unverified` records untouched, reopens a record whose stated deadline is
+  still in the future, and, once the deadline passes, sets the record to `expected` (or `closed` when the
+  recurrence has no successor) while drafting a `closed` cycle for the old date and an `expected` cycle with
+  `projected = true` for the successor. `annual` advances 12 months and `biannual` 6 months, clamped to
+  month-end; a stale witness advances until the projection is genuinely after `today`. The stated
+  `next_deadline` is unchanged, and `scholarship_cycles` writes wait for the end-to-end task.
+
 ## D019 — Confidence is 60% proven claims plus 40% extractor confidence
 
 - Why: a record that proves every claim on its page is more trustworthy than one that proves none, but the

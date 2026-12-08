@@ -1,12 +1,13 @@
-# STATUS (last updated: 2026-12-08T17:13:05Z)
+# STATUS (last updated: 2026-12-08T17:17:42Z)
 
 ## Active
 
-- Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 complete, tagged `v0.1.0`**
-- Current task: the post-release CI fix (CR-11) is applied to `main` — the pnpm build allowlist and the
-  `esbuild@0.28.2` lockfile repair.
+- Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 complete; `v0.1.0` is the phase
+  tag and `v0.1.1` adds the CR-11 CI fix**
+- Current task: the post-release CI fix (CR-11) is merged to `main` and released as `v0.1.1`; the CI run is green.
 - Next Action (single concrete step): **wait for `CONTINUE: PHASE 2`** before any Phase 2 work.
-- Resume Snapshot: `main` carries Phase 1 at tag `v0.1.0` plus the CR-11 CI fix. `pnpm db:ping` PASSES against Neon;
+- Resume Snapshot: `main` carries Phase 1 at tag `v0.1.1` (the CR-11 CI fix on top of the `v0.1.0` phase
+  merge). `pnpm db:ping` PASSES against Neon;
   `pnpm db:reset` applies 20 tables and 64 indexes; `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F
   broad fields and 8 ROR institutions; `pnpm db:seed:validate` promotes 22 of 33 drafts and
   `pnpm db:seed:scholarships` loads 22 scholarships with 159 evidence rows. `pnpm pipeline` exposes `report`,
@@ -24,7 +25,7 @@
   `esbuild@0.28.2` as an empty lockfile snapshot, so its postinstall resolved the hoisted `0.25.12` binary and
   died. `allowBuilds: {esbuild: true}` plus a direct `esbuild@0.28.2` devDependency make pnpm record the platform
   binaries; the lockfile gained only `@esbuild/*@0.28.2` entries (265 lines, no other version drift) —
-  committed with this state update
+  commit `67e4c6f`, released as tag `v0.1.1`
 - [x] P1-T16 Phase-end gate and release — `pnpm typecheck`, `pnpm lint`, `pnpm test` (32 files, 212 tests),
   `pnpm build`, `pnpm db:ping` and `pnpm prepush:check` all passed; `phase/1-schema-pipeline` merged to `main`
   and tagged `v0.1.0` — see the phase summary below
@@ -118,6 +119,9 @@ Post-release CI fix (2026-12-08):
   `adebe49`.
 - Local gate on the same tree → PASS — `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`,
   `pnpm test` (212 tests), `pnpm build`, `pnpm db:ping` and `pnpm prepush:check`.
+- Release tag → NOTE — `v0.1.0` stays on the Phase 1 merge `adebe49` (its CI run `48109104043` failed on the
+  install step); `v0.1.1` marks the green commit so the current release tag has a passing gate, and no pushed
+  history was rewritten.
 
 Phase 1 phase-end (2026-12-08):
 

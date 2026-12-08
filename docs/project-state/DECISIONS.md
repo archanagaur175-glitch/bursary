@@ -2,6 +2,16 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D018 — Dedupe duplicates on identity, queues everything else for review
+
+- Why: a wrong automatic merge deletes a real award, while a missed duplicate is recoverable. URL and fingerprint
+  equality are identity facts; a similar title is only a hint, especially across providers.
+- Consequence: `dedupeCandidate` returns `duplicate` for the same canonical URL or the same normalised
+  title/provider/country fingerprint. A trigram similarity at or above `0.55` but below `0.9` returns `review`
+  with a schema-valid `duplicate` review item carrying the similarity and both URLs; at or above `0.9` it is a
+  duplicate. Ties keep the first existing record. The thresholds are provisional until real duplicates are
+  observed, and the review item is not persisted until P1-T13/T15 write `review_queue`.
+
 ## D017 — Normalisers are pure, reference-driven, and ambiguity returns null
 
 - Why: turning `£1,712`, `Republic of Korea` or `15 January 2027` into canonical values must be reproducible and

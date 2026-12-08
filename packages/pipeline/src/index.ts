@@ -87,6 +87,22 @@ export {
   type InstitutionRecord,
 } from "./normalize/index.js";
 export {
+  canonicalUrl,
+  dedupeCandidate,
+  fingerprintHash,
+  fingerprintOf,
+  normalizeFingerprintText,
+  sha256Hex,
+  trigramSimilarity,
+  trigrams,
+  type DedupeIdentity,
+  type DedupeKind,
+  type DedupeOptions,
+  type DedupeReason,
+  type DedupeResult,
+  type FingerprintInput,
+} from "./dedupe/index.js";
+export {
   formatParseReport,
   inspectDocument,
   isFeedDocument,

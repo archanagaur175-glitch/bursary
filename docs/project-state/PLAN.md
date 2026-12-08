@@ -47,7 +47,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P1-T09 Deterministic JSON-LD and RSS parsers.
 - [x] P1-T10 Extractor interface, `MockExtractor`, evidence verifier.
 - [x] P1-T11 Normalizers: currency, country, institution, discipline, dates, effort.
-- P1-T12 Dedupe: canonical URL, fingerprint, trigram, review queue.
+- [x] P1-T12 Dedupe: canonical URL, fingerprint, trigram, review queue.
 - P1-T13 Verification, confidence scoring, `verification_events`.
 - P1-T14 Rollover job and status machine with projected cycles.
 - P1-T15 Offline fixture end-to-end test; enable approved real sources only.

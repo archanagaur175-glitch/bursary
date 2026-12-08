@@ -1,11 +1,11 @@
-# STATUS (last updated: 2026-12-08T16:18:28Z)
+# STATUS (last updated: 2026-12-08T16:21:08Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T11 complete — normalizers for currency, country, institution, discipline, dates and effort.
-- Next Action (single concrete step): start P1-T12 — dedupe by canonical URL, fingerprint and trigram, with
-  review-queue items for ambiguous matches.
+- Current task: P1-T12 complete — dedupe by canonical URL, fingerprint and trigram, with review items.
+- Next Action (single concrete step): start P1-T13 — add confidence scoring and `verification_events` records,
+  then expose a `verify` CLI command.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
@@ -14,12 +14,16 @@
   lists the three approved sources, `pnpm pipeline crawl --source <slug>` fetches the entry page with robots
   checks, a 1–2 s per-host delay, `If-None-Match`/`If-Modified-Since` and a SHA-256 content hash, and
   `pnpm pipeline parse --file <path>` reports the JSON-LD types and feed items in a cached document. The
-  extractor boundary and `verifyExtraction` null every claim the page does not prove, and the normalizers turn
-  page wording into ISO codes, ROR ids, ISCED-F broad fields, dates and effort levels. Crawl state and cached
-  page text live in the git-ignored `packages/pipeline/var/`.
+  extractor boundary and `verifyExtraction` null every claim the page does not prove, the normalizers produce ISO
+  codes and canonical values, and `dedupeCandidate` returns duplicate, review or new without merging near
+  matches. Crawl state and cached page text live in the git-ignored `packages/pipeline/var/`.
 
 ## Completed (newest first)
 
+- [x] P1-T12 Dedupe — `dedupe/canonical.ts` (https URL, tracking-free query, fingerprint), `dedupe/trigram.ts`
+  (Jaccard over padded trigrams), `dedupe/dedupe.ts` (`dedupeCandidate`: URL and fingerprint duplicates, a trigram
+  review band that emits a schema-valid `duplicate` review item, ties to the first match); 20 new unit tests —
+  committed with this state update
 - [x] P1-T11 Normalizers — `normalize/key.ts` (diacritic-free keys and collision-safe lookup), `currency.ts`
   (ISO 4217 from symbols, words and codes), `country.ts` (alpha-2/alpha-3, ISO names, token order and short
   forms), `institution.ts` (ROR names), `discipline.ts` (11 ISCED-F broad fields plus explicit synonyms),
@@ -141,6 +145,19 @@ Phase 1 source registry (2026-12-07):
   rate limit, summary, formatting).
 - `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
 - `pnpm test` → PASS — 9 files, 62 tests.
+- `pnpm lint` → PASS — zero findings.
+
+Phase 1 dedupe (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline` → PASS — 21 files, 125 tests (20 new for canonical URLs, fingerprints,
+  trigrams and duplicate screening).
+- Dedupe cases → PASS — tracking parameters and fragments collapse to one canonical URL; case, punctuation and
+  diacritics collapse to one fingerprint; a near title lands in the review band and emits a schema-valid
+  `duplicate` review item with the similarity in its payload; a high similarity becomes a duplicate; unrelated
+  awards stay new; ties keep the first match; nonsense thresholds are rejected.
+- `pnpm --filter @bursary/pipeline build` → PASS.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 28 files, 177 tests.
 - `pnpm lint` → PASS — zero findings.
 
 Phase 1 normalizers (2026-12-08):
@@ -269,6 +286,9 @@ Phase 0 final sweep (2026-12-05):
 - Normaliser choices that a page can contradict: bare `$` is USD, bare `¥` is JPY, ambiguous numeric dates are
   day-first, and the country short-form list is small. Each returns a documented code, while anything genuinely
   ambiguous (for example `kr`) returns null and stays unknown.
+- Dedupe trigrams are a local Jaccard approximation of Postgres `pg_trgm`; the review band is a screening
+  signal. Review items are built and validated but not yet written to `review_queue`, and the thresholds
+  (`0.9` duplicate, `0.55` review) are provisional until real duplicates are observed.
 - Crawl state is a local JSON file until the `source_documents` writes land; it is git-ignored and not shared
   between machines.
 

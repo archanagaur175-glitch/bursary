@@ -1,4 +1,4 @@
-# STATUS (last updated: 2026-12-08T17:08:01Z)
+# STATUS (last updated: 2026-12-08T17:13:05Z)
 
 ## Active
 
@@ -113,6 +113,11 @@ Post-release CI fix (2026-12-08):
 - Clean clone + cold store (`--store-dir` on an empty directory), exact committed `pnpm-lock.yaml` →
   `pnpm install --frozen-lockfile` PASS — all three esbuild postinstalls `Done`, exit 0; then `pnpm typecheck`
   PASS, `pnpm lint` PASS, `pnpm test` PASS (32 files, 212 tests).
+- CI run `48115224041` (`main@67e4c6f`) → PASS — install, typecheck, lint, 212 tests, build, live `db:ping`
+  against `pgvector/pgvector:pg16` and the gitleaks scan; this supersedes the red run `48109104043` on
+  `adebe49`.
+- Local gate on the same tree → PASS — `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`,
+  `pnpm test` (212 tests), `pnpm build`, `pnpm db:ping` and `pnpm prepush:check`.
 
 Phase 1 phase-end (2026-12-08):
 

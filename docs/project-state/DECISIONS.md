@@ -2,6 +2,20 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D022 — Build-script approvals live in `allowBuilds`, and esbuild is pinned as a direct devDependency
+
+- Why: pnpm 11 moved the dependency build allowlist to `allowBuilds` and only migrates `onlyBuiltDependencies`,
+  so the old key left every fresh install with `ERR_PNPM_IGNORED_BUILDS`. Fixing that exposed a second defect:
+  pnpm 11 recorded vite's optional peer `esbuild@0.28.2` as an empty lockfile snapshot, so its postinstall
+  resolved the hoisted `0.25.12` platform binary and failed the install. A CI gate that cannot install is not a
+  gate, and the release tag had a red run.
+- Consequence: `pnpm-workspace.yaml` carries `allowBuilds: {esbuild: true}` and root `devDependencies` pin
+  `esbuild@0.28.2`, which makes pnpm record all 26 `@esbuild/*` platform packages. The lockfile diff is limited
+  to that graph — a from-scratch re-resolution was discarded because it also bumped unrelated transitive
+  packages. The pin is a workaround for the pnpm resolution bug, not a product dependency; revisit when a pnpm
+  release records peer-provided optional dependencies correctly. Any future dependency with a build script must
+  be added to `allowBuilds` or installs fail on purpose.
+
 ## D021 — The end-to-end chain runs offline, and only new verified records are accepted
 
 - Why: Phase 1 has no real extractor (CR-5) and no writer yet, but the wiring between extractor, verifier,

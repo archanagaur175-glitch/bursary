@@ -1,11 +1,12 @@
-# STATUS (last updated: 2026-12-08T16:39:15Z)
+# STATUS (last updated: 2026-12-08T17:08:01Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 complete, tagged `v0.1.0`**
-- Current task: P1-T16 done — the phase-end gate passed, the branch merged to `main` and the tag was pushed.
+- Current task: the post-release CI fix (CR-11) is applied to `main` — the pnpm build allowlist and the
+  `esbuild@0.28.2` lockfile repair.
 - Next Action (single concrete step): **wait for `CONTINUE: PHASE 2`** before any Phase 2 work.
-- Resume Snapshot: `main` carries Phase 1 at tag `v0.1.0`. `pnpm db:ping` PASSES against Neon;
+- Resume Snapshot: `main` carries Phase 1 at tag `v0.1.0` plus the CR-11 CI fix. `pnpm db:ping` PASSES against Neon;
   `pnpm db:reset` applies 20 tables and 64 indexes; `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F
   broad fields and 8 ROR institutions; `pnpm db:seed:validate` promotes 22 of 33 drafts and
   `pnpm db:seed:scholarships` loads 22 scholarships with 159 evidence rows. `pnpm pipeline` exposes `report`,
@@ -18,6 +19,12 @@
 
 ## Completed (newest first)
 
+- [x] CI fix (CR-11) — `pnpm install --frozen-lockfile` failed on a fresh checkout: pnpm 11.9.0 no longer reads
+  `onlyBuiltDependencies` (build approvals moved to `allowBuilds`), and it recorded vite's optional peer
+  `esbuild@0.28.2` as an empty lockfile snapshot, so its postinstall resolved the hoisted `0.25.12` binary and
+  died. `allowBuilds: {esbuild: true}` plus a direct `esbuild@0.28.2` devDependency make pnpm record the platform
+  binaries; the lockfile gained only `@esbuild/*@0.28.2` entries (265 lines, no other version drift) —
+  committed with this state update
 - [x] P1-T16 Phase-end gate and release — `pnpm typecheck`, `pnpm lint`, `pnpm test` (32 files, 212 tests),
   `pnpm build`, `pnpm db:ping` and `pnpm prepush:check` all passed; `phase/1-schema-pipeline` merged to `main`
   and tagged `v0.1.0` — see the phase summary below
@@ -88,6 +95,24 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Post-release CI fix (2026-12-08):
+
+- Reproduced in a clean clone (`git clone` of the repo, no `node_modules`) → FAIL — `pnpm install
+  --frozen-lockfile` exits 1 with `ERR_PNPM_IGNORED_BUILDS: esbuild@0.18.20, esbuild@0.25.12, esbuild@0.28.2`.
+- pnpm 11.9.0 source (`dist/pnpm.mjs`) → NOTE — the build policy reads `allowBuilds` only;
+  `onlyBuiltDependencies` is listed under `MIGRATED_PNPM_FIELD_KEYS` and is not consulted.
+- After `allowBuilds: {esbuild: true}` alone → FAIL — `esbuild@0.28.2` postinstall:
+  `Expected "0.28.2" but got "0.25.12"`; the lockfile had `snapshots: esbuild@0.28.2: {}` with no
+  `@esbuild/*` optional dependencies, so the postinstall resolved the hoisted `0.25.12` platform package.
+- Registry check → NOTE — `pnpm view esbuild@0.28.2 optionalDependencies` lists all 26 platform packages, so the
+  metadata is fine and the empty snapshot is a pnpm resolution defect for the peer-provided copy.
+- Declaring `esbuild@0.28.2` as a root devDependency → PASS — pnpm records the platform optional dependencies and
+  the postinstall succeeds; a from-scratch re-resolution was rejected because it also bumped five unrelated
+  transitive packages, so the existing lockfile was kept and only the esbuild graph was added.
+- Clean clone + cold store (`--store-dir` on an empty directory), exact committed `pnpm-lock.yaml` →
+  `pnpm install --frozen-lockfile` PASS — all three esbuild postinstalls `Done`, exit 0; then `pnpm typecheck`
+  PASS, `pnpm lint` PASS, `pnpm test` PASS (32 files, 212 tests).
 
 Phase 1 phase-end (2026-12-08):
 
@@ -216,6 +241,11 @@ Phase 0 → see `## Archive`.
 
 ## Change Requests (pending / approved / rejected)
 
+- CR-11 (approved 2026-12-08) — pin `esbuild@0.28.2` as a root devDependency and replace
+  `onlyBuiltDependencies` with `allowBuilds: {esbuild: true}` in `pnpm-workspace.yaml`, because pnpm 11 ignores
+  the legacy key and records the peer-provided esbuild copy without its platform binaries, which breaks
+  `pnpm install --frozen-lockfile` on every fresh checkout; implemented with the lockfile limited to the esbuild
+  graph (no other version drift).
 - CR-10 (approved, option A, 2026-12-06) — accept the honest Phase 1 seed baseline and grow it now; 22 records
   stand against the 60 target and the pipeline remains the growth path.
 - CR-9 (approved, 2026-12-06) — `yaml@2.9.1` as a direct dependency of `@bursary/pipeline`; implemented.
@@ -237,6 +267,10 @@ Phase 0 → see `## Archive`.
   day-first, and the country short-form list is small. Genuinely ambiguous input returns null.
 - Dedupe trigrams approximate `pg_trgm`; thresholds (`0.9` duplicate, `0.55` review) are provisional.
 - Playwright browsers are not installed locally; Docker is absent, so compose is untested locally.
+- pnpm 11 records a peer-provided package without its optional dependencies: `esbuild@0.28.2` (via
+  `drizzle-kit → tsx`, and vite's optional peer) landed in the lockfile as an empty snapshot. The direct
+  devDependency pin works around it; re-check whether a later pnpm release fixes the resolution before
+  unpinning, and keep `allowBuilds` in step with new build-script packages.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new
   repository's first push.
 

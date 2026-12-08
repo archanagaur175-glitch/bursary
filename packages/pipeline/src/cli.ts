@@ -6,6 +6,7 @@
  * that is not implemented yet exits with status 2 instead of pretending to run.
  */
 import { runCrawl } from "./commands/crawl.js";
+import { runExtract } from "./commands/extract.js";
 import { runParse } from "./commands/parse.js";
 import { runReport } from "./commands/report.js";
 import { runRollover } from "./commands/rollover.js";
@@ -24,15 +25,12 @@ Commands:
                                      Verify claims and emit a verification event
   rollover --dataset <file> [--today <date>] [--out <file>] [--cycles <file>] [--json]
                                      Close passed cycles and project the next one
-  extract                            Not implemented until P1-T15
+  extract --document <file> --candidates <file> --url <url> --source <slug> [--json]
+                                     Run the offline extract → verify → dedupe → rollover chain
 
 Options:
   -h, --help                         Show this message
 `;
-
-const PENDING: Record<string, string> = {
-  extract: "P1-T15 (offline fixture end-to-end)",
-};
 
 async function main(argv: readonly string[]): Promise<number> {
   const [command, ...rest] = argv;
@@ -48,12 +46,7 @@ async function main(argv: readonly string[]): Promise<number> {
   if (command === "crawl") return runCrawl(rest);
   if (command === "verify") return runVerify(rest);
   if (command === "rollover") return runRollover(rest);
-
-  const pending = PENDING[command];
-  if (pending) {
-    console.error(`${command} is not implemented yet; it lands in ${pending}.`);
-    return 2;
-  }
+  if (command === "extract") return runExtract(rest);
 
   console.error(`Unknown command: ${command}`);
   console.error(USAGE);

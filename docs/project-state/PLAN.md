@@ -50,7 +50,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P1-T12 Dedupe: canonical URL, fingerprint, trigram, review queue.
 - [x] P1-T13 Verification, confidence scoring, `verification_events`.
 - [x] P1-T14 Rollover job and status machine with projected cycles.
-- P1-T15 Offline fixture end-to-end test; enable approved real sources only.
+- [x] P1-T15 Offline fixture end-to-end test; enable approved real sources only.
 - P1-T16 Merge and tag `v0.1.0`.
 
 ## Phase 2 — Design system, filter engine, drawer

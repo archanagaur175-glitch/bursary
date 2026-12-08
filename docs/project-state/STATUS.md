@@ -1,27 +1,35 @@
-# STATUS (last updated: 2026-12-08T16:30:57Z)
+# STATUS (last updated: 2026-12-08T16:36:29Z)
 
 ## Active
 
 - Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 in progress**
-- Current task: P1-T14 complete — rollover job, status machine and projected cycles.
-- Next Action (single concrete step): start P1-T15 — wire the chain end to end on offline fixtures and enable
-  the approved real sources.
+- Current task: P1-T15 complete — the offline extract → verify → dedupe → rollover chain, with all three approved
+  sources enabled.
+- Next Action (single concrete step): start P1-T16 — run the phase-end gate, merge
+  `phase/1-schema-pipeline` into `main`, tag `v0.1.0`, push, then STOP for `CONTINUE: PHASE 2`.
 - Resume Snapshot: `main` is at `68b902b` (tag `v0.0.0`); work happens on `phase/1-schema-pipeline`.
   `pnpm db:ping` PASSES against Neon; `pnpm db:reset` applies 20 tables and 64 indexes;
   `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F broad fields and 8 ROR institutions;
   `pnpm db:seed:validate` promotes 22 of 33 drafts and `pnpm db:seed:scholarships` loads them
   (22 scholarships, 159 evidence rows). `pnpm pipeline report` summarises the dataset, `pnpm pipeline sources`
-  lists the three approved sources, `pnpm pipeline crawl --source <slug>` fetches the entry page with robots
+  lists three enabled sources, `pnpm pipeline crawl --source <slug>` fetches the entry page with robots
   checks, a 1–2 s per-host delay, `If-None-Match`/`If-Modified-Since` and a SHA-256 content hash, and
   `pnpm pipeline parse --file <path>` reports the JSON-LD types and feed items in a cached document. The
   extractor boundary and `verifyExtraction` null every claim the page does not prove, the normalizers produce ISO
   codes and canonical values, `dedupeCandidate` returns duplicate, review or new, `pnpm pipeline verify`
-  scores confidence and emits a schema-valid verification event, and `pnpm pipeline rollover` closes passed
-  deadlines and drafts projected cycles without rewriting the stated deadline. Crawl state and cached page text
-  live in the git-ignored `packages/pipeline/var/`.
+  scores confidence and emits a schema-valid verification event, `pnpm pipeline rollover` closes passed
+  deadlines and drafts projected cycles without rewriting the stated deadline, and `pnpm pipeline extract`
+  runs the whole chain on a cached page and its candidates. Crawl state and cached page text live in the
+  git-ignored `packages/pipeline/var/`.
 
 ## Completed (newest first)
 
+- [x] P1-T15 Offline end-to-end — `e2e/run.ts` (`runEndToEnd` runs extractor → `verifyAndScore` → `dedupeCandidate`
+  → `rolloverRecord`, accepting only new verified records and queueing near-duplicates) plus an `extract` CLI
+  command and committed fixtures under `packages/pipeline/fixtures/e2e/`; 6 unit tests cover accept, review,
+  partially proven accept, repeated page, existing-catalogue duplicate and the summary; the CLI ran a verified
+  award with two cycles and a rejected candidate with no level proof. `pnpm pipeline sources` still shows the
+  three human-approved sources enabled — committed with this state update
 - [x] P1-T14 Rollover — `rollover/status.ts` (status machine: unverified untouched, a passed deadline closes
   and projects the next `annual`/`biannual` cycle with `projected = true`, stale witnesses advance to the first
   future date, month-end clamping, no projection for `one_time`/`rolling`/`unknown`) and `rollover/job.ts`
@@ -157,6 +165,24 @@ Phase 1 source registry (2026-12-07):
   rate limit, summary, formatting).
 - `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
 - `pnpm test` → PASS — 9 files, 62 tests.
+- `pnpm lint` → PASS — zero findings.
+
+Phase 1 offline end-to-end (2026-12-08):
+
+- `pnpm exec vitest run packages/pipeline/src/e2e` → PASS — 6 tests on committed fixtures: a fully proven annual
+  award is accepted and projected, a near title lands in the review band with the matched slug, a partly proven
+  one-time award is accepted with `amount_min, amount_max, currency` nulled and closes, a repeated page is a
+  canonical-URL duplicate, an existing catalogue entry is a fingerprint duplicate, and the summary counts match.
+- `pnpm pipeline extract --document packages/pipeline/fixtures/e2e/global.html --candidates … --url
+  https://example.org/scholarships/global --source example-source --today 2027-06-30` → PASS — 1 accepted,
+  confidence `0.800`, status `expected`, cycles `2027-01-15 → 2028-01-15`, exit 0.
+- Same command against the partial page URL with the global document → PASS — 1 rejected,
+  `eligibility.levels has no verbatim evidence`, 0 cycles, exit 0.
+- `pnpm pipeline sources` → PASS — 3 sources enabled, 0 pending sign-off, all `approved`.
+- `pnpm pipeline --help` → PASS — all six commands listed; no command is marked pending.
+- `pnpm --filter @bursary/pipeline build` → PASS.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors.
+- `pnpm test` → PASS — 32 files, 212 tests.
 - `pnpm lint` → PASS — zero findings.
 
 Phase 1 rollover (2026-12-08):
@@ -313,13 +339,14 @@ Phase 0 final sweep (2026-12-05):
 - gitleaks-action cannot scan a brand-new repository's very first push; subsequent pushes scan normally.
 - Subagent research output is untrusted input: every seed record must pass schema, evidence and URL
   liveness validation before it can be loaded. `packages/db/seeds/research/` stays untracked until then.
-- The pipeline CLI implements `report`, `sources`, a single-document `crawl`, `parse`, `verify` and `rollover`;
-  only `extract` still exits with status 2 and names the task that will implement it.
-- Verification events are constructed and validated but not yet written to Postgres; the `verify` command also
-  needs an extraction JSON because the only extractor is the `MockExtractor`. P1-T15 wires both ends offline and
-  the scheduled crawl will persist events.
+- The pipeline CLI implements seven commands: `report`, `sources`, a single-document `crawl`, `parse`,
+  `verify`, `rollover` and the offline `extract` chain.
+- Verification events are constructed and validated but not written to Postgres yet; the scheduled crawl that
+  persists events lands with the Phase 4 cron task.
 - The approved entry pages carry no scholarship JSON-LD, so JSON-LD and RSS parsing alone do not discover
-  awards; P1-T10 must follow links or read the DAAD data file, and P1-T15 proves the chain offline.
+  awards; real discovery still needs the link-following extractor or the DAAD data file before a scheduled crawl.
+- The offline chain accepts only records the `MockExtractor` replays for a known URL; it proves the wiring,
+  not extraction quality.
 - EACEA sends no `ETag`/`Last-Modified` and Edinburgh answers `200` despite `If-None-Match`; the fetcher still
   hashes every body, so change detection works but those hosts save no bandwidth.
 - robots.txt parsing exists twice: `packages/db/src/seed/fetch.ts` for one-off seed verification and
@@ -327,7 +354,7 @@ Phase 0 final sweep (2026-12-05):
   `packages/db/src/seed/validate.ts` and `packages/pipeline/src/verify/claims.ts`. Consolidate both when the seed
   scripts retire.
 - The evidence verifier and scorer run end to end, but the verification event is not yet written to Postgres;
-  that waits for the end-to-end wiring task.
+  that waits for the Phase 4 cron task.
 - Normaliser choices that a page can contradict: bare `$` is USD, bare `¥` is JPY, ambiguous numeric dates are
   day-first, and the country short-form list is small. Each returns a documented code, while anything genuinely
   ambiguous (for example `kr`) returns null and stays unknown.

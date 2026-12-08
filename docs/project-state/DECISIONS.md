@@ -2,6 +2,17 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D021 — The end-to-end chain runs offline, and only new verified records are accepted
+
+- Why: Phase 1 has no real extractor (CR-5) and no writer yet, but the wiring between extractor, verifier,
+  dedupe and rollover must be proven before any scheduled crawl exists. Running the chain on committed
+  fixtures keeps it deterministic and repeatable.
+- Consequence: `runEndToEnd` takes cached documents plus an extractor, verifies every candidate, then applies
+  dedupe: an identity duplicate is skipped, a trigram match below the duplicate threshold becomes a review item
+  and is not accepted, and only a new verified record is rolled over and counted as accepted. `extract` exposes
+  the chain on one document, and the seed dataset can be supplied as the existing catalogue. Nothing is fetched
+  and nothing is persisted; events, review items and cycles are returned to the caller.
+
 ## D020 — Rollover closes a passed cycle and projects the next one, but never rewrites the stated deadline
 
 - Why: a projected deadline is arithmetic over a past fact, not something the provider said. Overwriting

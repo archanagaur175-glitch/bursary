@@ -126,6 +126,17 @@ export {
   type ScholarshipCycleDraft,
 } from "./rollover/index.js";
 export {
+  formatEndToEndReport,
+  runEndToEnd,
+  type CandidateOutcome,
+  type CandidateResult,
+  type DocumentResult,
+  type EndToEndInput,
+  type EndToEndResult,
+  type EndToEndSummary,
+  type PipelineDocument,
+} from "./e2e/index.js";
+export {
   formatParseReport,
   inspectDocument,
   isFeedDocument,

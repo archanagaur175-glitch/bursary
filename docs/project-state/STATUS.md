@@ -17,6 +17,13 @@
 
 ## Completed (newest first)
 
+- [x] P2-T02 Theme bootstrap and cookie mirror — `src/theme/script.ts` exports `THEME_SCRIPT`, `THEME_COOKIE`,
+  `applyTheme` and `isTheme`; the root layout inlines the script first in `<body>` so `<html>` carries
+  `data-theme` and `color-scheme` before paint, with `suppressHydrationWarning` for the attributes React did not
+  render. 10 unit tests execute the shipped script string against stubs (stored choice, OS fallback, junk value,
+  missing `matchMedia`, cookie among others, write-then-read round trip); build HTML carries the script before
+  `<main>` — commit `559df9f`
+
 - [x] P2-T01 Design tokens, Tailwind mapping and contrast audit — `apps/web/app/tokens.css` defines light and dark
   values for colour, type, corners, elevation, motion, layers and font families; `globals.css` maps them into
   Tailwind v4 with `@theme inline` and adds the base layer (body colours, link colour, focus ring, reduced-motion

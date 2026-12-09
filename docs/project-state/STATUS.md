@@ -18,6 +18,12 @@
 
 ## Completed (newest first)
 
+- [x] P2-T05 Shell and theme toggle — `<SkipLink />`, `<TopBar />` (sticky, `z-(--layer-header)`, blurred
+  `bg-paper/95`) and the inline icon set live in `src/ui`; the root layout renders skip link, header and theme
+  script in order, and the home page supplies `<main id="main">` with the new type scale. `ThemeToggle` adopts the
+  bootstrap's `data-theme` in an effect (no hydration mismatch), flips it through `applyTheme` and rewrites the
+  cookie. 6 new tests — commit `90a3f29`
+
 - [x] P2-T04 UI primitives — `src/ui/` adds `Button` (primary/secondary/ghost, two sizes, `type="button"` default),
   `Input`, `Select`, `Checkbox` with a wrapping label, `Badge` (five tones), `Card`, the `cx` joiner and
   `useReducedMotion` (one module store, server snapshot `false`). Every variant uses an audited colour pair and the

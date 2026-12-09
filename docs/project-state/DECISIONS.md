@@ -2,6 +2,20 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D025 — Two self-hosted variable faces, and the paper grain is an inline SVG tile
+
+- Why: `next/font/local` keeps the build deterministic and offline, avoids a third-party request before the first
+  paint, and removes the privacy and availability questions a font CDN brings. Variable faces cover the whole
+  weight range in one file per family, and a serif display face against the warm paper palette carries the
+  editorial tone the product wants.
+- Consequence: `Inter` (body) and `Fraunces` (headings) are committed under `apps/web/src/fonts` with their OFL
+  licences, wired in `fonts.ts` and applied as the two classes on `<html>`; `tokens.css` keeps the fallback stacks
+  behind the injected `--font-body-face` / `--font-heading-face`. The tokens are named `--font-body` and
+  `--font-heading` because a `--font-display` token would collide with Tailwind's `--font-display` mapping. The
+  grain is an SVG `feTurbulence` data URI (`--texture-grain`, 5.5% light / 9% dark), so no texture request and no
+  image asset; its opacity stays low enough that the audited background ratios still describe what users see.
+  Swapping a family means replacing the file, its licence and the README row, not editing a CDN URL.
+
 ## D024 — The theme is applied by an inline body script and mirrored in a cookie, not read at SSR
 
 - Why: reading the cookie with `cookies()` in the root layout would make every route dynamic and cost the static

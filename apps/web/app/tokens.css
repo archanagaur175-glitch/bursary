@@ -73,10 +73,16 @@
   --layer-palette: 60;
   --layer-toast: 70;
 
-  /* Type families; P2-T03 replaces the stack with a self-hosted face.
-     `--font-code`, not `--font-mono`, so the @theme mapping cannot cycle. */
-  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Type families. The first family is injected by next/font/local
+     (`src/fonts/fonts.ts`); the rest is the offline fallback (D005, D025). */
+  --font-body:
+    var(--font-body-face), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-heading-face), Georgia, "Times New Roman", serif;
   --font-code: ui-monospace, "SFMono-Regular", "Cascadia Mono", monospace;
+
+  /* Paper grain: an inline SVG noise tile, so the texture is not a network
+     request. Opacity is low enough to stay under the contrast pairs (D025). */
+  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)' opacity='0.055'/%3E%3C/svg%3E");
 }
 
 [data-theme="dark"] {
@@ -99,4 +105,7 @@
 
   --elevation-card: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px -12px rgb(0 0 0 / 60%);
   --elevation-pop: 0 24px 60px -24px rgb(0 0 0 / 80%);
+
+  /* The same tile needs more presence against a dark page. */
+  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)' opacity='0.09'/%3E%3C/svg%3E");
 }

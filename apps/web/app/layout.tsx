@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { THEME_SCRIPT } from "@/src/theme/script";
+import { bodyFont, displayFont } from "@/src/fonts/fonts";
 
 import "./globals.css";
 
@@ -12,7 +13,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${bodyFont.variable} ${displayFont.variable}`}
+      suppressHydrationWarning
+    >
       <body>
         {/*
           Synchronous and first in the body: it stamps the theme on <html>

@@ -57,7 +57,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 
 - [x] P2-T01 Tokens, Tailwind mapping, contrast CI script.
 - [x] P2-T02 No-FOUC theme script, cookie mirror, flash test.
-- P2-T03 Self-hosted fonts (`next/font/local`), type scale, paper grain.
+- [x] P2-T03 Self-hosted fonts (`next/font/local`), type scale, paper grain.
 - P2-T04 UI primitives, focus ring, reduced-motion hook.
 - P2-T05 TopBar and theme toggle.
 - P2-T06 Server query builder with self-excluded facet counts + benchmark.

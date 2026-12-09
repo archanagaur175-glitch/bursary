@@ -1,19 +1,20 @@
-# STATUS (last updated: 2026-12-09T11:42:03Z)
+# STATUS (last updated: 2026-12-09T11:46:48Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T02 is done (inline theme bootstrap, cookie mirror, bootstrap tests); P2-T01 is recorded too.
-- Next Action (single concrete step): implement P2-T03 — self-hosted fonts through `next/font/local`, the type scale
-  wired to the token sizes and the paper-grain background.
+- Current task: P2-T03 is done (self-hosted Inter and Fraunces, type scale, inline paper grain).
+- Next Action (single concrete step): implement P2-T04 — the UI primitives with their focus ring and the
+  reduced-motion hook.
 - Resume Snapshot: `apps/web/app/tokens.css` is the single source of truth (light `:root` plus
   `[data-theme="dark"]`); `apps/web/app/globals.css` maps it into Tailwind v4 through `@theme inline` and carries
-  the base layer. `apps/web/src/theme/` holds `color.ts` (WCAG 2.2 ratios), `css-tokens.ts` (block reader),
-  `contrast.ts` (15 pairs × 2 themes) and `script.ts` (`THEME_SCRIPT`, `applyTheme`, `THEME_COOKIE`); the root
-  layout inlines the bootstrap as the first body element so the theme lands before paint. `pnpm check:contrast`
-  runs the audit in CI. `pnpm build` compiles tokens and utilities through `@tailwindcss/postcss` under
-  Turbopack, and the prerendered HTML contains the inlined script. Phase 1 remains at tag `v0.1.1` on `main`.
+  the base layer (type scale on h1–h4, body colours, focus ring, reduced-motion reset). `apps/web/src/theme/` holds
+  `color.ts` (WCAG 2.2 ratios), `css-tokens.ts` (block reader), `contrast.ts` (15 pairs × 2 themes) and `script.ts`
+  (inline theme bootstrap, cookie mirror); `apps/web/src/fonts/` holds the two OFL variable faces and
+  `fonts.ts`. The root layout applies the font variables to `<html>` and inlines the bootstrap first in `<body>`.
+  `pnpm check:contrast` runs the audit in CI; `pnpm build` fingerprints both faces and emits the grain tile from
+  the stylesheet. Phase 1 remains at tag `v0.1.1` on `main`.
 
 ## Completed (newest first)
 
@@ -107,6 +108,20 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 self-hosted fonts and paper grain (2026-12-09):
+
+- Sources → NOTE — `Inter[opsz,wght].ttf` (857 kB) and `Fraunces[SOFT,WONK,opsz,wght].ttf` (352 kB) plus their
+  `OFL.txt` files were fetched from the `google/fonts` OFL directory on 2026-12-09; the sfnt magic bytes and the
+  licence headers were checked after download, and `src/fonts/README.md` records family, upstream URL and licence.
+- `pnpm build` → PASS — Next.js 16.5.0 emits `Inter_var-s.p.*.ttf` and `Fraunces_var-s.p.*.ttf` under
+  `.next/static/media` and defines `--font-body-face` / `--font-heading-face` on the two `<html>` classes; the
+  compiled stylesheet contains both variable names, the heading stack and the SVG grain tile.
+- `pnpm exec vitest run apps/web/src` → PASS — 5 files, 36 tests (7 new): both faces and licences are committed,
+  the config uses `next/font/local`, the layout binds the two classes, the stacks start with the self-hosted
+  families with no remote URL, and the grain is an inline SVG tile that differs by theme.
+- `pnpm test` → PASS — 37 files, 248 tests; `pnpm typecheck` and `pnpm lint` → PASS.
+- `pnpm prepush:check` → PASS — 164 tracked text files scanned.
 
 Phase 2 theme bootstrap (2026-12-09):
 

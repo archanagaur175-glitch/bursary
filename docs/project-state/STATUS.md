@@ -18,6 +18,12 @@
 
 ## Completed (newest first)
 
+- [x] P2-T03 Self-hosted fonts and paper grain — `src/fonts/` commits Inter (857 kB) and Fraunces (352 kB) as
+  variable faces with their OFL licences and a README recording upstream and licence; `fonts.ts` wires them
+  through `next/font/local` and the layout applies both classes to `<html>`. The base layer applies the type scale
+  to h1–h4, code and small text, and `--texture-grain` carries an inline SVG noise tile (5.5% light, 9% dark) on
+  the body. Build fingerprints both faces and emits the tile; 7 unit tests — commit `6b66674`
+
 - [x] P2-T02 Theme bootstrap and cookie mirror — `src/theme/script.ts` exports `THEME_SCRIPT`, `THEME_COOKIE`,
   `applyTheme` and `isTheme`; the root layout inlines the script first in `<body>` so `<html>` carries
   `data-theme` and `color-scheme` before paint, with `suppressHydrationWarning` for the attributes React did not

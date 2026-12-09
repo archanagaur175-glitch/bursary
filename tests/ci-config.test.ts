@@ -32,6 +32,7 @@ describe("CI workflow", () => {
         "pnpm install --frozen-lockfile",
         "pnpm typecheck",
         "pnpm lint",
+        "pnpm check:contrast",
         "pnpm test",
         "pnpm build",
         "pnpm db:ping",

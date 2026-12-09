@@ -1,0 +1,102 @@
+/*
+ * Design tokens.
+ *
+ * CSS is the single source of truth: `globals.css` maps these variables onto
+ * Tailwind's namespaces, and `pnpm check:contrast` parses this file to prove
+ * every text and control pair meets WCAG 2.2 AA in both themes.
+ *
+ * Names are deliberately flat (`--ink`, not `--color-ink`) so the Tailwind
+ * mapping is an explicit, reviewable list rather than a rename.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Colour — light */
+  --paper: #faf6ee;
+  --surface: #ffffff;
+  --surface-sunken: #f1ebdf;
+  --ink: #1b1712;
+  --ink-muted: #574e42;
+  --line: #ded4c3;
+  --line-strong: #6f6556;
+  --accent: #0b5f52;
+  --on-accent: #ffffff;
+  --warn: #8a4a0e;
+  --danger: #992121;
+  --success: #1d6039;
+  --focus: #0b5f52;
+
+  /* Type: size plus the line height Tailwind applies to the utility */
+  --type-2xs: 0.6875rem;
+  --type-2xs--leading: 1.45;
+  --type-xs: 0.75rem;
+  --type-xs--leading: 1.45;
+  --type-sm: 0.875rem;
+  --type-sm--leading: 1.5;
+  --type-base: 1rem;
+  --type-base--leading: 1.6;
+  --type-lg: 1.125rem;
+  --type-lg--leading: 1.5;
+  --type-xl: 1.375rem;
+  --type-xl--leading: 1.35;
+  --type-2xl: 1.75rem;
+  --type-2xl--leading: 1.25;
+  --type-3xl: 2.25rem;
+  --type-3xl--leading: 1.15;
+  --type-display: clamp(2.5rem, 1.9rem + 3vw, 4rem);
+  --type-display--leading: 1.05;
+
+  /* Corners */
+  --corner-xs: 0.25rem;
+  --corner-sm: 0.375rem;
+  --corner-md: 0.625rem;
+  --corner-lg: 1rem;
+  --corner-xl: 1.5rem;
+  --corner-full: 999px;
+
+  /* Elevation */
+  --elevation-card: 0 1px 2px rgb(27 23 18 / 6%), 0 8px 24px -12px rgb(27 23 18 / 18%);
+  --elevation-pop: 0 24px 60px -24px rgb(27 23 18 / 40%);
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Layers */
+  --layer-header: 30;
+  --layer-sheet: 40;
+  --layer-drawer: 50;
+  --layer-palette: 60;
+  --layer-toast: 70;
+
+  /* Type families; P2-T03 replaces the stack with a self-hosted face.
+     `--font-code`, not `--font-mono`, so the @theme mapping cannot cycle. */
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: ui-monospace, "SFMono-Regular", "Cascadia Mono", monospace;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Colour — dark */
+  --paper: #12100d;
+  --surface: #1a1713;
+  --surface-sunken: #0c0a08;
+  --ink: #f4eee1;
+  --ink-muted: #b4a996;
+  --line: #2f2a24;
+  --line-strong: #7d7364;
+  --accent: #63dcc4;
+  --on-accent: #06231d;
+  --warn: #f0b166;
+  --danger: #ff9a94;
+  --success: #7fd6a0;
+  --focus: #63dcc4;
+
+  --elevation-card: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px -12px rgb(0 0 0 / 60%);
+  --elevation-pop: 0 24px 60px -24px rgb(0 0 0 / 80%);
+}

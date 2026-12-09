@@ -49,6 +49,8 @@ jobs:
         run: pnpm typecheck
       - name: Lint
         run: pnpm lint
+      - name: Contrast
+        run: pnpm check:contrast
       - name: Test
         run: pnpm test
       - name: Build

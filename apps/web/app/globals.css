@@ -1,24 +1,111 @@
-:root {
-  color-scheme: light dark;
+@import "tailwindcss";
+@import "./tokens.css";
+
+/*
+ * Token → utility mapping. `inline` keeps the utility pointing at the custom
+ * property, so `[data-theme="dark"]` repaints every surface without the theme
+ * ever being baked into the compiled CSS.
+ */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-focus: var(--focus);
+
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-code);
+
+  --text-2xs: var(--type-2xs);
+  --text-2xs--line-height: var(--type-2xs--leading);
+  --text-xs: var(--type-xs);
+  --text-xs--line-height: var(--type-xs--leading);
+  --text-sm: var(--type-sm);
+  --text-sm--line-height: var(--type-sm--leading);
+  --text-base: var(--type-base);
+  --text-base--line-height: var(--type-base--leading);
+  --text-lg: var(--type-lg);
+  --text-lg--line-height: var(--type-lg--leading);
+  --text-xl: var(--type-xl);
+  --text-xl--line-height: var(--type-xl--leading);
+  --text-2xl: var(--type-2xl);
+  --text-2xl--line-height: var(--type-2xl--leading);
+  --text-3xl: var(--type-3xl);
+  --text-3xl--line-height: var(--type-3xl--leading);
+  --text-display: var(--type-display);
+  --text-display--line-height: var(--type-display--leading);
+
+  --radius-xs: var(--corner-xs);
+  --radius-sm: var(--corner-sm);
+  --radius-md: var(--corner-md);
+  --radius-lg: var(--corner-lg);
+  --radius-xl: var(--corner-xl);
+  --radius-full: var(--corner-full);
+
+  --shadow-card: var(--elevation-card);
+  --shadow-pop: var(--elevation-pop);
+
+  --ease-out: var(--motion-ease-out);
+  --ease-in-out: var(--motion-ease-in-out);
+  --default-transition-duration: var(--motion-base);
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  :root {
+    background-color: var(--paper);
+  }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-}
+  body {
+    margin: 0;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--type-base);
+    line-height: var(--type-base--leading);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
 
-body {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  line-height: 1.5;
-}
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
 
-main {
-  margin: 15vh auto;
-  max-width: 42rem;
-  padding: 0 1.5rem;
+  a {
+    color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

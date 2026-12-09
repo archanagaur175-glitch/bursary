@@ -1,22 +1,19 @@
-# STATUS (last updated: 2026-12-08T17:17:42Z)
+# STATUS (last updated: 2026-12-09T11:38:07Z)
 
 ## Active
 
-- Phase: 1 — Core schema, seed and sourcing pipeline | Gate state: **Phase 1 complete; `v0.1.0` is the phase
-  tag and `v0.1.1` adds the CR-11 CI fix**
-- Current task: the post-release CI fix (CR-11) is merged to `main` and released as `v0.1.1`; the CI run is green.
-- Next Action (single concrete step): **wait for `CONTINUE: PHASE 2`** before any Phase 2 work.
-- Resume Snapshot: `main` carries Phase 1 at tag `v0.1.1` (the CR-11 CI fix on top of the `v0.1.0` phase
-  merge). `pnpm db:ping` PASSES against Neon;
-  `pnpm db:reset` applies 20 tables and 64 indexes; `pnpm db:seed:taxonomy` loads 249 countries, 11 ISCED-F
-  broad fields and 8 ROR institutions; `pnpm db:seed:validate` promotes 22 of 33 drafts and
-  `pnpm db:seed:scholarships` loads 22 scholarships with 159 evidence rows. `pnpm pipeline` exposes `report`,
-  `sources`, `crawl`, `parse`, `verify`, `rollover` and the offline `extract` chain: robots-aware fetches with a
-  1–2 s delay, conditional GET and SHA-256 hashing; JSON-LD/RSS inspection; evidence verification with a 60/40
-  confidence score and a schema-valid verification event; duplicate screening that queues near matches; a status
-  machine that closes passed deadlines and drafts projected cycles without rewriting the stated deadline; and an
-  offline end-to-end run on committed fixtures. Crawl state and cached page text live in the git-ignored
-  `packages/pipeline/var/`.
+- Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
+  work is on `phase/2-design-system` from `v0.1.1`
+- Current task: P2-T01 is done (design tokens, Tailwind v4 mapping, contrast audit in CI).
+- Next Action (single concrete step): implement P2-T02 — the no-FOUC theme bootstrap script, the cookie mirror and
+  the flash test.
+- Resume Snapshot: `apps/web/app/tokens.css` is the single source of truth (light `:root` plus
+  `[data-theme="dark"]`); `apps/web/app/globals.css` maps it into Tailwind v4 through `@theme inline` and carries
+  the base layer (body colours, focus ring, reduced-motion reset). `apps/web/src/theme/` holds `color.ts`
+  (WCAG 2.2 luminance and ratio), `css-tokens.ts` (comment-stripping block reader) and `contrast.ts`
+  (15 interface pairs × 2 themes, text at 4.5:1, control borders and focus rings at 3:1); `pnpm check:contrast`
+  runs that audit over the shipped stylesheet, in `pnpm test` and as its own CI step. `pnpm build` compiles the
+  tokens and utilities through `@tailwindcss/postcss` under Turbopack. Phase 1 remains at tag `v0.1.1` on `main`.
 
 ## Completed (newest first)
 
@@ -96,6 +93,21 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 design tokens (2026-12-09):
+
+- `pnpm check:contrast` → PASS — 4 tests: the shipped `apps/web/app/tokens.css` meets 4.5:1 text and 3:1 control
+  ratios in all 15 pairs in both themes, a deliberately poor fixture fails all 30 pairs with the pair name,
+  colours and ratio in the message, and a patched accent is reported with its honest ratio.
+- `pnpm exec vitest run apps/web/src/theme` → PASS — 3 files, 19 tests. The regression that found the parser bug:
+  `extractBlock` sliced from the selector rather than the opening brace, so the first declaration of a block was
+  silently dropped; the reader now anchors on the brace and covers a `:root` block whose first line is a token.
+- `pnpm typecheck` → PASS — 5 workspace projects, zero errors (Next typegen included).
+- `pnpm lint` → PASS — zero findings; Prettier clean on the new files.
+- `pnpm test` → PASS — 35 files, 231 tests (19 new).
+- `pnpm build` → PASS — Next.js 16.5.0 (Turbopack); the emitted stylesheet contains the light and dark token
+  blocks and `var(--paper)` references, proving Tailwind v4 compiled through `@tailwindcss/postcss`.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 154 tracked text files scanned.
 
 Post-release CI fix (2026-12-08):
 

@@ -2,6 +2,19 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D023 — Design tokens live in CSS, and the contrast audit reads the shipped stylesheet
+
+- Why: a token file plus a TypeScript mirror would drift, and a generated mirror adds a build step that can be
+  skipped. Reading the same bytes the browser ships makes the audit evidence rather than a claim, and keeps
+  `apps/web/app/tokens.css` as the only place a colour is defined.
+- Consequence: `globals.css` maps the tokens into Tailwind v4 with `@theme inline`, so utilities resolve to
+  `var(--paper)` and a `[data-theme="dark"]` switch repaints without a second compiled theme. `src/theme/color.ts`
+  implements the WCAG 2.2 relative-luminance and ratio maths, `css-tokens.ts` strips comments and reads one
+  selector block, and `contrast.ts` lists every text (4.5:1) and control/focus (3:1) pair the interface renders.
+  `pnpm check:contrast` audits the real file in CI. The audit fails loudly on a missing token, which caught the
+  block reader dropping the first declaration of a block. The mono token is named `--font-code` because a
+  `--font-mono: var(--font-mono)` theme mapping would be a CSS cycle.
+
 ## D022 — Build-script approvals live in `allowBuilds`, and esbuild is pinned as a direct devDependency
 
 - Why: pnpm 11 moved the dependency build allowlist to `allowBuilds` and only migrates `onlyBuiltDependencies`,

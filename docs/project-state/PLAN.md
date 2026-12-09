@@ -55,7 +55,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 
 ## Phase 2 — Design system, filter engine, drawer
 
-- P2-T01 Tokens, Tailwind mapping, contrast CI script.
+- [x] P2-T01 Tokens, Tailwind mapping, contrast CI script.
 - P2-T02 No-FOUC theme script, cookie mirror, flash test.
 - P2-T03 Self-hosted fonts (`next/font/local`), type scale, paper grain.
 - P2-T04 UI primitives, focus ring, reduced-motion hook.

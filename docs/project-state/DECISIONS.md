@@ -2,6 +2,19 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D024 — The theme is applied by an inline body script and mirrored in a cookie, not read at SSR
+
+- Why: reading the cookie with `cookies()` in the root layout would make every route dynamic and cost the static
+  shell this phase is built on, while a client-side effect runs after the first paint and flashes. A synchronous
+  inline script satisfies both requirements for the price of one small string.
+- Consequence: `THEME_SCRIPT` is the first element in `<body>`, reads the `bursary-theme` cookie, falls back to
+  `prefers-color-scheme` and stamps `data-theme` plus `color-scheme` on `<html>` before the body is parsed.
+  `applyTheme` writes the same cookie (`path=/; max-age=31536000; samesite=lax`) so the next visit is decided
+  without waiting for JS; P2-T05's toggle is its only caller. `<html>` carries `suppressHydrationWarning` because
+  the script changes attributes React did not render. The script is inlined, so the Phase 4 CSP task must allow
+  it by nonce or hash. The tests execute the shipped string against stubbed `window`/`document`, so they prove the
+  script the browser runs rather than a parallel copy; a real-browser flash check rides with Playwright in P2-T14.
+
 ## D023 — Design tokens live in CSS, and the contrast audit reads the shipped stylesheet
 
 - Why: a token file plus a TypeScript mirror would drift, and a generated mirror adds a build step that can be

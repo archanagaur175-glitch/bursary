@@ -1,19 +1,19 @@
-# STATUS (last updated: 2026-12-09T11:38:07Z)
+# STATUS (last updated: 2026-12-09T11:42:03Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T01 is done (design tokens, Tailwind v4 mapping, contrast audit in CI).
-- Next Action (single concrete step): implement P2-T02 — the no-FOUC theme bootstrap script, the cookie mirror and
-  the flash test.
+- Current task: P2-T02 is done (inline theme bootstrap, cookie mirror, bootstrap tests); P2-T01 is recorded too.
+- Next Action (single concrete step): implement P2-T03 — self-hosted fonts through `next/font/local`, the type scale
+  wired to the token sizes and the paper-grain background.
 - Resume Snapshot: `apps/web/app/tokens.css` is the single source of truth (light `:root` plus
   `[data-theme="dark"]`); `apps/web/app/globals.css` maps it into Tailwind v4 through `@theme inline` and carries
-  the base layer (body colours, focus ring, reduced-motion reset). `apps/web/src/theme/` holds `color.ts`
-  (WCAG 2.2 luminance and ratio), `css-tokens.ts` (comment-stripping block reader) and `contrast.ts`
-  (15 interface pairs × 2 themes, text at 4.5:1, control borders and focus rings at 3:1); `pnpm check:contrast`
-  runs that audit over the shipped stylesheet, in `pnpm test` and as its own CI step. `pnpm build` compiles the
-  tokens and utilities through `@tailwindcss/postcss` under Turbopack. Phase 1 remains at tag `v0.1.1` on `main`.
+  the base layer. `apps/web/src/theme/` holds `color.ts` (WCAG 2.2 ratios), `css-tokens.ts` (block reader),
+  `contrast.ts` (15 pairs × 2 themes) and `script.ts` (`THEME_SCRIPT`, `applyTheme`, `THEME_COOKIE`); the root
+  layout inlines the bootstrap as the first body element so the theme lands before paint. `pnpm check:contrast`
+  runs the audit in CI. `pnpm build` compiles tokens and utilities through `@tailwindcss/postcss` under
+  Turbopack, and the prerendered HTML contains the inlined script. Phase 1 remains at tag `v0.1.1` on `main`.
 
 ## Completed (newest first)
 
@@ -100,6 +100,19 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 theme bootstrap (2026-12-09):
+
+- `pnpm exec vitest run apps/web/src/theme` → PASS — 4 files, 29 tests (10 new). The suite executes the shipped
+  `THEME_SCRIPT` string with stubbed `window`/`document`: a stored `dark` applies dark, a stored `light` beats a
+  dark OS, no cookie follows the OS, a junk value falls back to the OS, a missing `matchMedia` degrades to light
+  rather than throwing, and the cookie is found among other cookies.
+- `pnpm test` → PASS — 36 files, 241 tests.
+- `pnpm build` → PASS — the prerendered `apps/web/.next/server/app/index.html` carries
+  `<script>(function(){try{var m=document.cookie…` before `<main>`, so the bootstrap ships inline on a static route.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (zero findings); `pnpm prepush:check` → PASS (162 tracked text files).
+- Note — the flash test is a boot-order test, not a screenshot: the script string is proven to apply a theme
+  before any body content exists, but the pixel-level check in a real browser lands with Playwright in P2-T14.
 
 Phase 2 design tokens (2026-12-09):
 
@@ -299,6 +312,8 @@ Phase 0 → see `## Archive`.
   `drizzle-kit → tsx`, and vite's optional peer) landed in the lockfile as an empty snapshot. The direct
   devDependency pin works around it; re-check whether a later pnpm release fixes the resolution before
   unpinning, and keep `allowBuilds` in step with new build-script packages.
+- The inline theme bootstrap is a same-origin `<script>`; when P4-T05 adds a CSP it needs a nonce or hash, and a
+  visitor with JavaScript disabled keeps the light theme even when their OS is dark.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new
   repository's first push.
 

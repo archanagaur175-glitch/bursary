@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { THEME_SCRIPT } from "@/src/theme/script";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,8 +12,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        {/*
+          Synchronous and first in the body: it stamps the theme on <html>
+          before anything paints, so a dark preference never flashes light.
+        */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {children}
+      </body>
     </html>
   );
 }

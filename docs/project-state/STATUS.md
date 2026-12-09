@@ -17,6 +17,12 @@
 
 ## Completed (newest first)
 
+- [x] P2-T04 UI primitives — `src/ui/` adds `Button` (primary/secondary/ghost, two sizes, `type="button"` default),
+  `Input`, `Select`, `Checkbox` with a wrapping label, `Badge` (five tones), `Card`, the `cx` joiner and
+  `useReducedMotion` (one module store, server snapshot `false`). Every variant uses an audited colour pair and the
+  global focus ring is preserved. 13 unit tests render static markup; `vitest.config.ts` compiles test JSX with
+  `oxc.jsx.runtime = "automatic"` — commit `6d38115`
+
 - [x] P2-T03 Self-hosted fonts and paper grain — `src/fonts/` commits Inter (857 kB) and Fraunces (352 kB) as
   variable faces with their OFL licences and a README recording upstream and licence; `fonts.ts` wires them
   through `next/font/local` and the layout applies both classes to `<html>`. The base layer applies the type scale

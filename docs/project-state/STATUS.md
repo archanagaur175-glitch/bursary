@@ -1,22 +1,26 @@
-# STATUS (last updated: 2026-12-09T11:55:57Z)
+# STATUS (last updated: 2026-12-09T12:04:24Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T05 is done (TopBar, theme toggle, skip link, first real page copy).
-- Next Action (single concrete step): implement P2-T06 — the server query builder with self-excluded facet counts
-  and its benchmark against the seeded database.
-- Resume Snapshot: `apps/web/app/tokens.css` is the single source of truth (light `:root` plus
-  `[data-theme="dark"]`); `apps/web/app/globals.css` maps it into Tailwind v4 through `@theme inline` and carries
-  the base layer (type scale, body colours, global `:focus-visible` ring, reduced-motion reset). `apps/web/src/theme/`
-  holds the WCAG 2.2 contrast audit and the inline theme bootstrap; `apps/web/src/fonts/` holds the OFL faces;
-  `apps/web/src/ui/` holds the primitives, the shell (`SkipLink`, `TopBar`, `ThemeToggle`, inline icons) and
-  `useReducedMotion`. The root layout renders the theme script, skip link and header before the page. Tests render
-  to static markup (JSX compiled through `oxc.jsx.runtime = "automatic"`). Phase 1 remains at tag `v0.1.1` on
-  `main`.
+- Current task: P2-T06 is done (pure search plan, SQL query builder, self-excluded facets, integration benchmark).
+- Next Action (single concrete step): implement P2-T07 — the FilterRail, URL-synced filter state and the active
+  filter bar.
+- Resume Snapshot: `apps/web/src/search/` holds `plan.ts` (filter → clauses, facet exclusions, amount-without-
+  currency is unsatisfiable) and `query.ts` (`searchScholarships` runs the total, six self-excluded facet counts and
+  the ordered page through Drizzle). `apps/web` now depends on `@bursary/db`, `@bursary/schema` and `drizzle-orm`.
+  `apps/web/src/theme/`, `src/fonts/` and `src/ui/` hold the design system and shell from P2-T01…T05. The
+  integration tests skip when `DATABASE_URL` or the `scholarships` table is absent. Phase 1 remains at tag `v0.1.1`
+  on `main`.
 
 ## Completed (newest first)
+
+- [x] P2-T06 Search plan and query builder — `src/search/plan.ts` is a pure filter → clause translator with facet
+  self-exclusion and an `impossible` clause for an amount range without a currency; `src/search/query.ts` runs the
+  total, six self-excluded facet counts and the ordered page through Drizzle (`arrayOverlaps`/`arrayContains`/
+  `inArray`, `scholarships.id` tiebreak). 15 tests (8 pure, 7 Neon integration with a 184.2 ms average over 5 warm
+  runs) — commit `PENDING`
 
 - [x] P2-T05 Shell and theme toggle — `<SkipLink />`, `<TopBar />` (sticky, `z-(--layer-header)`, blurred
   `bg-paper/95`) and the inline icon set live in `src/ui`; the root layout renders skip link, header and theme
@@ -126,6 +130,22 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 search plan and query builder (2026-12-09):
+
+- `pnpm exec vitest run apps/web/src/search` → PASS — 2 files, 15 tests (8 pure plan, 7 integration). Plan cases:
+  empty filter yields no clauses, each facet owns one clause, `exclude` drops only that facet, `includeUnknown`
+  travels with the array and range clauses, `amountMin` without a currency is `impossible`, bounds pass through with
+  a currency, citizenship is its own clause, search text is trimmed.
+- Integration cases (against Neon, guarded by `DATABASE_URL` plus `to_regclass('public.scholarships')`): facet total
+  equals the row total; the level facet counts itself out (`facets.levels["pg"] === total` and every row has `pg`);
+  an active filter leaves the other facet sums equal to the total; an amount range without a currency matches
+  nothing; `includeUnknown = false` drops null deadlines; page 2 repeats no slug from page 1; and the average
+  over 5 warm runs is **184.2 ms** for the seven queries of one search (total + six facets), asserted under 2000 ms.
+- Two real defects the tests caught: a plain `sql` array parameter rendered as a malformed literal (now
+  `arrayOverlaps`/`arrayContains`/`inArray`), and pagination repeated a row when the sort key tied (now ordered by
+  `scholarships.id` after the sort key).
+- `pnpm test` → PASS — 42 files, 282 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS; `pnpm build` → PASS.
 
 Phase 2 shell and theme toggle (2026-12-09):
 

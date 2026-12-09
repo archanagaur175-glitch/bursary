@@ -2,6 +2,22 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D028 — The filter becomes a pure plan, and facets count themselves out
+
+- Why: the rules that decide what a filter means (when a null still matches, which clause a facet owns, when a
+  combination cannot be answered) are product rules, not SQL. Keeping them in a pure function makes them
+  unit-testable without a database, keeps the SQL builder to a translation role, and puts the "unknown is not
+  failure" rule in one visible place.
+- Consequence: `buildPlan(filter, exclude?)` returns ordered clauses; `exclude` drops only the facet's own clause,
+  which is what gives a facet its self-excluded count while the other filters stay applied. An amount range with no
+  currency is an `impossible` clause rather than an implicit conversion, because a guessed exchange rate is a
+  fabricated number. Empty `citizenship_in` means open to everyone; an empty study-country or discipline list is
+  unknown and matches only when `includeUnknown` is set. Array filters go through Drizzle's `arrayOverlaps` /
+  `arrayContains` / `inArray` helpers, because a bare `sql` array parameter produced malformed literals. Rows are
+  ordered by the chosen sort plus `scholarships.id`, so pagination cannot repeat a row when the sort key ties. The
+  integration suite skips when `DATABASE_URL` or the `scholarships` table is absent, so CI without a seeded database
+  still runs the pure plan tests.
+
 ## D027 — The shell lives in the root layout, and the toggle reads the bootstrap's result
 
 - Why: a header rendered per page would drift, and the skip link only helps if it is the first focusable element

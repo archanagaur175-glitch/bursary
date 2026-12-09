@@ -17,6 +17,13 @@
 
 ## Completed (newest first)
 
+- [x] P2-T01 Design tokens, Tailwind mapping and contrast audit — `apps/web/app/tokens.css` defines light and dark
+  values for colour, type, corners, elevation, motion, layers and font families; `globals.css` maps them into
+  Tailwind v4 with `@theme inline` and adds the base layer (body colours, link colour, focus ring, reduced-motion
+  reset). `src/theme/color.ts` implements WCAG 2.2 luminance and ratio, `css-tokens.ts` parses the shipped
+  stylesheet and `contrast.ts` audits 15 pairs in both themes; `pnpm check:contrast` is a named CI step. 19 unit
+  tests; typecheck, lint, 231 tests and build pass — commit `db2c9e2`
+
 - [x] CI fix (CR-11) — `pnpm install --frozen-lockfile` failed on a fresh checkout: pnpm 11.9.0 no longer reads
   `onlyBuiltDependencies` (build approvals moved to `allowBuilds`), and it recorded vite's optional peer
   `esbuild@0.28.2` as an empty lockfile snapshot, so its postinstall resolved the hoisted `0.25.12` binary and

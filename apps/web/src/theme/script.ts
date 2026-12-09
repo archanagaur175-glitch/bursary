@@ -15,6 +15,10 @@ export function isTheme(value: string | null | undefined): value is Theme {
   return value === "light" || value === "dark";
 }
 
+export function nextTheme(theme: Theme): Theme {
+  return theme === "dark" ? "light" : "dark";
+}
+
 /**
  * Runs before the body is parsed: cookie first, then the OS setting. It is
  * wrapped in `try` so a locked-down browser still shows the light default

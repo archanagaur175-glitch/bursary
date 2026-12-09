@@ -1,19 +1,20 @@
-# STATUS (last updated: 2026-12-09T11:52:13Z)
+# STATUS (last updated: 2026-12-09T11:55:57Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T04 is done (primitives, audited variants, reduced-motion hook).
-- Next Action (single concrete step): implement P2-T05 — the TopBar with the theme toggle that calls `applyTheme`.
+- Current task: P2-T05 is done (TopBar, theme toggle, skip link, first real page copy).
+- Next Action (single concrete step): implement P2-T06 — the server query builder with self-excluded facet counts
+  and its benchmark against the seeded database.
 - Resume Snapshot: `apps/web/app/tokens.css` is the single source of truth (light `:root` plus
   `[data-theme="dark"]`); `apps/web/app/globals.css` maps it into Tailwind v4 through `@theme inline` and carries
-  the base layer (type scale, body colours, global `:focus-visible` ring, reduced-motion reset).
-  `apps/web/src/theme/` holds the WCAG 2.2 contrast audit and the inline theme bootstrap; `apps/web/src/fonts/`
-  holds the OFL faces; `apps/web/src/ui/` holds `Button`, `Input`, `Select`, `Checkbox`, `Badge`, `Card`, `cx` and
-  `useReducedMotion`. Tests render components to static markup, and `vitest.config.ts` compiles JSX through
-  `oxc.jsx.runtime = "automatic"` because the app tsconfig keeps `preserve` for Next. Phase 1 remains at tag
-  `v0.1.1` on `main`.
+  the base layer (type scale, body colours, global `:focus-visible` ring, reduced-motion reset). `apps/web/src/theme/`
+  holds the WCAG 2.2 contrast audit and the inline theme bootstrap; `apps/web/src/fonts/` holds the OFL faces;
+  `apps/web/src/ui/` holds the primitives, the shell (`SkipLink`, `TopBar`, `ThemeToggle`, inline icons) and
+  `useReducedMotion`. The root layout renders the theme script, skip link and header before the page. Tests render
+  to static markup (JSX compiled through `oxc.jsx.runtime = "automatic"`). Phase 1 remains at tag `v0.1.1` on
+  `main`.
 
 ## Completed (newest first)
 
@@ -119,6 +120,18 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 shell and theme toggle (2026-12-09):
+
+- `pnpm build` → PASS — the prerendered `index.html` contains the skip link, `<main id="main">`, the labelled
+  `nav` and the toggle; the compiled stylesheet contains `.font-display`, `.bg-paper\/95`, `.backdrop-blur-sm`,
+  `.sr-only`, `.focus\:not-sr-only` and `z-index:var(--layer-header)`.
+- `pnpm exec vitest run apps/web/src/ui apps/web/src/theme` → PASS — 7 files, 48 tests; the shell tests assert the
+  skip link, header markup, the honest initial toggle label (`Switch to dark theme`), the mount order in the
+  layout and the `main` target, and `nextTheme` flips both ways.
+- `pnpm test` → PASS — 40 files, 267 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS.
+- Note — the toggle adopts the attribute the inline bootstrap wrote in an effect, so the server markup and the
+  first client render match; its rendered state change and focus behaviour are checked with Playwright in P2-T14.
 
 Phase 2 UI primitives (2026-12-09):
 

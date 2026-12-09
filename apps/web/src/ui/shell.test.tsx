@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { describe, expect, it } from "vitest";
+
+import { SkipLink } from "./skip-link";
+import { ThemeToggle } from "./theme-toggle";
+import { TopBar } from "./top-bar";
+
+const read = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
+
+describe("the shell", () => {
+  it("puts the skip link first", () => {
+    const html = renderToStaticMarkup(<SkipLink />);
+    expect(html).toContain('href="#main"');
+    expect(html).toContain("Skip to content");
+  });
+
+  it("renders a branded header with a labelled navigation", () => {
+    const html = renderToStaticMarkup(<TopBar />);
+    expect(html).toContain('href="/"');
+    expect(html).toContain('aria-label="Main"');
+    expect(html).toContain("Bursary");
+  });
+
+  it("renders the theme toggle with an honest initial label", () => {
+    const html = renderToStaticMarkup(<ThemeToggle />);
+    expect(html).toContain('aria-label="Switch to dark theme"');
+    expect(html).toContain("<svg");
+    expect(html).toContain('aria-hidden="true"');
+  });
+
+  it("mounts skip link, header and page in that order", () => {
+    const layout = read("../../app/layout.tsx");
+    expect(layout.indexOf("<SkipLink />")).toBeGreaterThan(-1);
+    expect(layout.indexOf("<SkipLink />")).toBeLessThan(layout.indexOf("<TopBar />"));
+    expect(layout.indexOf("<TopBar />")).toBeLessThan(layout.indexOf("{children}"));
+  });
+
+  it("gives the page the landmark the skip link targets", () => {
+    expect(read("../../app/page.tsx")).toContain('id="main"');
+  });
+});

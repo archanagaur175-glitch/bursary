@@ -59,7 +59,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P2-T02 No-FOUC theme script, cookie mirror, flash test.
 - [x] P2-T03 Self-hosted fonts (`next/font/local`), type scale, paper grain.
 - [x] P2-T04 UI primitives, focus ring, reduced-motion hook.
-- P2-T05 TopBar and theme toggle.
+- [x] P2-T05 TopBar and theme toggle.
 - P2-T06 Server query builder with self-excluded facet counts + benchmark.
 - P2-T07 FilterRail, URL state, active filter bar, save-filter dialog.
 - P2-T08 Command palette and token parser.

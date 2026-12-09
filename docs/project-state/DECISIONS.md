@@ -2,6 +2,18 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D027 — The shell lives in the root layout, and the toggle reads the bootstrap's result
+
+- Why: a header rendered per page would drift, and the skip link only helps if it is the first focusable element
+  in the document. The toggle faces a hydration constraint: the server cannot know the cookie or the OS setting,
+  so any label derived from the theme at render time would either mismatch or lie.
+- Consequence: `<SkipLink />`, `<TopBar />` and the theme script are the first three body elements; every page
+  supplies `<main id="main">`. `ThemeToggle` renders the same markup on the server and on the first client render
+  (`Switch to dark theme`, moon icon), then adopts `data-theme` from `<html>` in an effect and flips it with
+  `applyTheme`, which also rewrites the cookie. The header sits at `z-index: var(--layer-header)` and uses
+  `bg-paper/95` with a backdrop blur, so scrolling content does not bleed through. Iconography is inline SVG with
+  `aria-hidden`, not an icon dependency.
+
 ## D026 — Primitives are class-only, and reduced motion is read through one store
 
 - Why: the contrast audit only describes what the interface actually renders if components paint with the token

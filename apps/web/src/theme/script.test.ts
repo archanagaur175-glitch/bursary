@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { applyTheme, isTheme, THEME_COOKIE, THEME_SCRIPT, type ThemeTarget } from "./script";
+import { applyTheme, isTheme, nextTheme, THEME_COOKIE, THEME_SCRIPT, type ThemeTarget } from "./script";
 
 interface BootstrapOptions {
   readonly cookie?: string;
@@ -81,6 +81,11 @@ describe("the cookie mirror", () => {
     expect(isTheme("light")).toBe(true);
     expect(isTheme("system")).toBe(false);
     expect(isTheme(null)).toBe(false);
+  });
+
+  it("flips to the other theme and back", () => {
+    expect(nextTheme("light")).toBe("dark");
+    expect(nextTheme("dark")).toBe("light");
   });
 
   it("is written by the toggle that the bootstrap will read", () => {

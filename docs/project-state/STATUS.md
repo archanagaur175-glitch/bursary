@@ -20,7 +20,7 @@
   self-exclusion and an `impossible` clause for an amount range without a currency; `src/search/query.ts` runs the
   total, six self-excluded facet counts and the ordered page through Drizzle (`arrayOverlaps`/`arrayContains`/
   `inArray`, `scholarships.id` tiebreak). 15 tests (8 pure, 7 Neon integration with a 184.2 ms average over 5 warm
-  runs) — commit `PENDING`
+  runs) — commit `66e8de5`
 
 - [x] P2-T05 Shell and theme toggle — `<SkipLink />`, `<TopBar />` (sticky, `z-(--layer-header)`, blurred
   `bg-paper/95`) and the inline icon set live in `src/ui`; the root layout renders skip link, header and theme

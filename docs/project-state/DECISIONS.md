@@ -2,6 +2,20 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D026 — Primitives are class-only, and reduced motion is read through one store
+
+- Why: the contrast audit only describes what the interface actually renders if components paint with the token
+  utilities; inline colours would bypass it. And a per-component `matchMedia` read would subscribe once per
+  component, disagree about the server snapshot and re-check after paint.
+- Consequence: `src/ui` holds `Button`, `Input`, `Select`, `Checkbox`, `Badge`, `Card`, the `cx` joiner and
+  `useReducedMotion`. Every variant uses an audited pair (`on-accent` on `accent`, `ink` on `surface` or
+  `surface-sunken`, `accent` on `paper`/`surface`) and the global `:focus-visible` ring in `globals.css` is never
+  removed, so no primitive can opt out of a visible focus state. `useReducedMotion` reads a single module-level
+  store through `useSyncExternalStore` with a server snapshot of `false`; the media-query listener is attached once
+  and unsubscribed on unmount. Component tests render static markup and assert attributes and classes, which
+  required `oxc.jsx.runtime = "automatic"` in `vitest.config.ts` because the app tsconfig keeps `jsx: preserve`
+  for Next. Animation itself starts in P2-T05, and the rendered motion check belongs to P2-T14.
+
 ## D025 — Two self-hosted variable faces, and the paper grain is an inline SVG tile
 
 - Why: `next/font/local` keeps the build deterministic and offline, avoids a third-party request before the first

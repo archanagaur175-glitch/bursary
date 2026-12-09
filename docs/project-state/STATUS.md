@@ -1,20 +1,19 @@
-# STATUS (last updated: 2026-12-09T11:46:48Z)
+# STATUS (last updated: 2026-12-09T11:52:13Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T03 is done (self-hosted Inter and Fraunces, type scale, inline paper grain).
-- Next Action (single concrete step): implement P2-T04 — the UI primitives with their focus ring and the
-  reduced-motion hook.
+- Current task: P2-T04 is done (primitives, audited variants, reduced-motion hook).
+- Next Action (single concrete step): implement P2-T05 — the TopBar with the theme toggle that calls `applyTheme`.
 - Resume Snapshot: `apps/web/app/tokens.css` is the single source of truth (light `:root` plus
   `[data-theme="dark"]`); `apps/web/app/globals.css` maps it into Tailwind v4 through `@theme inline` and carries
-  the base layer (type scale on h1–h4, body colours, focus ring, reduced-motion reset). `apps/web/src/theme/` holds
-  `color.ts` (WCAG 2.2 ratios), `css-tokens.ts` (block reader), `contrast.ts` (15 pairs × 2 themes) and `script.ts`
-  (inline theme bootstrap, cookie mirror); `apps/web/src/fonts/` holds the two OFL variable faces and
-  `fonts.ts`. The root layout applies the font variables to `<html>` and inlines the bootstrap first in `<body>`.
-  `pnpm check:contrast` runs the audit in CI; `pnpm build` fingerprints both faces and emits the grain tile from
-  the stylesheet. Phase 1 remains at tag `v0.1.1` on `main`.
+  the base layer (type scale, body colours, global `:focus-visible` ring, reduced-motion reset).
+  `apps/web/src/theme/` holds the WCAG 2.2 contrast audit and the inline theme bootstrap; `apps/web/src/fonts/`
+  holds the OFL faces; `apps/web/src/ui/` holds `Button`, `Input`, `Select`, `Checkbox`, `Badge`, `Card`, `cx` and
+  `useReducedMotion`. Tests render components to static markup, and `vitest.config.ts` compiles JSX through
+  `oxc.jsx.runtime = "automatic"` because the app tsconfig keeps `preserve` for Next. Phase 1 remains at tag
+  `v0.1.1` on `main`.
 
 ## Completed (newest first)
 
@@ -114,6 +113,20 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 UI primitives (2026-12-09):
+
+- `pnpm exec vitest run apps/web/src/ui` → PASS — 2 files, 13 tests: `cx` joins truthy parts; `Button` defaults to
+  `type="button"`, keeps an explicit `type` and `aria-busy`, uses an audited variant class and accepts a caller
+  class; `Input` keeps its type and exposes `aria-invalid`; `Select` renders its options; `Checkbox` links its
+  label with `for`/`id`; `Card` and `Badge` use `bg-surface`/`text-warn`/`text-on-accent`; the motion store reports
+  the live preference, returns `false` on the server, forwards the change event and unsubscribes.
+- `pnpm build` → PASS — the compiled stylesheet contains `.bg-accent`, `.text-on-accent`, `.border-line-strong`,
+  `.bg-surface-sunken`, `.text-warn`, `.shadow-card` and `.size-4`, so Tailwind resolves the primitive classes
+  from `src/ui` and every colour pair in them is one the audit measures.
+- `pnpm test` → PASS — 39 files, 261 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS.
+- `apps/web/.next` build HTML was not changed by this task (the page still renders the scaffold copy); the primitives
+  first reach the screen in P2-T05, and the rendered focus/motion behaviour is checked in P2-T14.
 
 Phase 2 self-hosted fonts and paper grain (2026-12-09):
 

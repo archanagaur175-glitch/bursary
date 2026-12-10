@@ -2,6 +2,24 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D033 — The drawer and the full page share one loader, and the checklist has three honest states
+
+- Why: an intercepted route that fetched the record its own way would eventually disagree with the page a
+  refresh renders, and a drawer that only exists client-side cannot be linked or read without JavaScript. The
+  eligibility checklist faces the same honesty problem as the seed: a field the provider never stated must not
+  look like a "no", while an explicit exclusion really is one.
+- Consequence: `loadScholarshipDetail` reads the scholarship, its eligibility row and its evidence once, and both
+  `app/@drawer/(.)s/[slug]/page.tsx` and `app/s/[slug]/page.tsx` render the same `ScholarshipDetail`. The
+  intercepted route wraps it in `DrawerShell`, a native `<dialog>` opened with `showModal`, so Escape, focus
+  trapping and the inert background come from the browser; Close, Escape and a backdrop click all call
+  `router.back()`, returning to the filtered URL the reader came from. A direct visit or refresh renders the
+  page, which is also the no-JavaScript path. `notFound()` is called outside the query's `try/catch`, because it
+  throws and would otherwise be swallowed into the outage panel; a database failure shows `DetailUnavailable`,
+  never a false 404. `eligibilityChecklist` returns `yes | no | unknown`: absent arrays and nulls are `unknown`,
+  an explicit `false` is `no`, and an empty `citizenship_in` with no exclusions is the documented "open to all"
+  `yes` (D028). Each row names the evidence field paths that can prove it and folds the first stored verbatim
+  quote; the wording says these are the provider's statements, not a personal match, which lands in P3-T03.
+
 ## D032 — Display choices share the URL, pagination links are canonical, and virtualization is CSS
 
 - Why: sort and page size change how the same result set is shown, not which awards match, so they belong in

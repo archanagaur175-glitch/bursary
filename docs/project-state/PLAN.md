@@ -65,7 +65,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P2-T08 Command palette and token parser.
 - [x] P2-T09 Scholarship card, award meter, effort meter, badges, count ticker.
 - [x] P2-T10 Virtualized results, header, empty states.
-- P2-T11 Detail drawer (intercepting route), eligibility checklist, source trust.
+- [x] P2-T11 Detail drawer (intercepting route), eligibility checklist, source trust.
 - P2-T12 Responsive sheets and reduced-motion audit.
 - P2-T13 SSR scholarship pages, JSON-LD, OG.
 - P2-T14 Playwright e2e, axe, Lighthouse CI.

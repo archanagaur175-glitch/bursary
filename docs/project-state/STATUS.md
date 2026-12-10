@@ -1,24 +1,39 @@
-# STATUS (last updated: 2026-12-10T14:40:17Z)
+# STATUS (last updated: 2026-12-10T15:08:58Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T10 is done (results header, sort and page-size controls, pagination, CSS virtualization,
-  honest empty states).
-- Next Action (single concrete step): implement P2-T11 — the detail drawer through an intercepting route
-  `/s/[slug]`, with the eligibility checklist and source trust.
+- Current task: P2-T11 is done (detail drawer through an intercepting route, tri-state eligibility checklist,
+  source trust on the full page and in the drawer).
+- Next Action (single concrete step): implement P2-T12 — responsive sheets and the reduced-motion audit.
 - Resume Snapshot: `apps/web/app/page.tsx` is the server-rendered Discover surface: it parses the query string
   through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, renders `FilterRail`,
   `ActiveFilterBar`, `ResultsHeader` (count ticker plus `ResultControls` for sort/page size), one
   `ScholarshipCard` per row in a `result-row` list item, `Pagination`, and `EmptyResults` / `ResultsUnavailable`
   for zero rows. Filters live only in the URL (D029); sort and page size are display choices that survive
-  "clear all". `src/scholarship/` also holds the card, the two meters, badges, deadline urgency, the ticker and
-  its arithmetic. The palette is mounted in `app/layout.tsx` (grammar in `src/search/tokens.ts`). `src/theme/`,
-  `src/fonts/` and `src/ui/` carry the design system and shell from P2-T01…T05. The `/` route is dynamic (`ƒ`)
-  and was verified against Neon. Phase 1 remains at tag `v0.1.1` on `main`.
+  "clear all". Each card title links to `/s/[slug]`; a client-side visit renders `app/@drawer/(.)s/[slug]` in a
+  native `<dialog>` (`DrawerShell`), while a direct visit or refresh renders `app/s/[slug]/page.tsx`. Both use
+  `loadScholarshipDetail` and `ScholarshipDetail`, so drawer and page cannot disagree; the checklist is
+  tri-state and folds its verbatim evidence. `src/scholarship/` also holds the card, the two meters, badges,
+  deadline urgency, the ticker and its arithmetic. The palette is mounted in `app/layout.tsx` (grammar in
+  `src/search/tokens.ts`). `src/theme/`, `src/fonts/` and `src/ui/` carry the design system and shell from
+  P2-T01…T05. The `/`, `/s/[slug]` and `/(.)s/[slug]` routes are dynamic (`ƒ`) and were verified against Neon.
+  Phase 1 remains at tag `v0.1.1` on `main`.
 
 ## Completed (newest first)
+
+- [x] P2-T11 Detail drawer, eligibility checklist and source trust — `src/scholarship/detail.ts` defines the
+  `ScholarshipDetail` contract and a pure `eligibilityChecklist` with three honest states (`yes`, `no`,
+  `unknown`); an empty `citizenship_in` means open to all (D028), an explicit `false` is a `no`, and a never-stated
+  field is `unknown`, never `no`. `detail-query.ts` loads the row, its eligibility block and its evidence quotes
+  through Drizzle; `ScholarshipDetail` renders the facts, the checklist with folded verbatim evidence, and
+  `SourceTrust` (provider page, apply link, last-verified date, quote count, confidence). `app/@drawer/(.)s/[slug]`
+  intercepts a client navigation into `DrawerShell`, a native `<dialog>` opened with `showModal`; Close, Escape and
+  a backdrop click all go back through history to the filtered page. A direct visit or refresh renders
+  `app/s/[slug]/page.tsx`, an unknown slug is a 404, and a database failure stays `DetailUnavailable` rather than
+  pretending the record does not exist. 18 new tests (10 checklist/quote pure, 6 markup/route, 2 Neon-guarded
+  loader) and 23 real-browser checks — commit `73511bb`
 
 - [x] P2-T10 Results header, pagination, virtualization and empty states — `ResultsHeader` puts the visible
   `CountTicker` beside `ResultControls`, two client selects that write `sort` and `size` through
@@ -173,6 +188,33 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 detail drawer, eligibility and source trust (2026-12-10):
+
+- `pnpm exec vitest run apps/web/src/scholarship` → PASS — 8 files, 60 tests (18 new): every absent checklist
+  field is `unknown` while an empty citizenship list is "Open to all citizens"; stated levels, countries,
+  disciplines, institution, GPA, age, need and language are named in words; an explicit exclusion gets its own
+  `no` row; `false` stays a `no` and `null` stays `unknown`; open age bounds read "18+" / "Up to 29"; `quoteFor`
+  returns the first matching stored quote and null when none exists; the detail markup carries its title
+  landmark, provider and country, amount range, effort with hours, deadline urgency, award count, the checklist
+  and its folded quotes, the provider/apply links, the quote count, the 80% score and the provider notes; the
+  outage panel never claims "Not found"; the drawer is a named `<dialog>` with a labelled Close; the layout
+  mounts the drawer slot after `children`; both routes load the record and call `notFound()`; and a card title
+  links to `/s/[slug]`.
+- Neon-guarded loader → PASS — `intermaths-erasmus-mundus-joint-master` returns 1400 EUR min/max, `pg`, study
+  countries including IT and DE, and evidence for `eligibility.levels` and `eligibility.study_countries`; an
+  unknown slug returns null.
+- `pnpm test` → PASS — 56 files, 405 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm build`
+  → PASS — `/`, `/(.)s/[slug]` and `/s/[slug]` are all dynamic (`ƒ`).
+- Runtime in Chromium (Playwright 1.65.2 API against the cached 1254 headless shell, `next start` on port 3100)
+  → PASS — 23/23 checks: a direct `/s/intermaths-erasmus-mundus-joint-master` returns 200 with the full page
+  (title, back link, Eligibility, Source and trust, two folded quote disclosures, the provider link and the
+  verification score) and no open dialog; a refresh keeps the full page; the filtered `/?level=pg` page links
+  its card title, and clicking it opens one `dialog[open]` carrying the record while the result rows stay behind
+  it and the URL becomes `/s/…`; Escape returns to `/?level=pg` with the drawer gone; reopening and pressing
+  Close does the same; an unknown slug is HTTP 404 and never shows "Details are unavailable".
+- Compiled stylesheet → PASS — carries `backdrop\:bg-black`, `h-dvh`, `divide-line`, `border-line-strong` and
+  `overflow-y-auto` used by the drawer and checklist.
 
 Phase 2 results header, pagination and empty states (2026-12-10):
 
@@ -477,6 +519,10 @@ Phase 0 → see `## Archive`.
 - Phase 1 additions: D011 taxonomy seeds, D012 null unproven claims, D013 effort from the page only,
   D014 local crawl state, D015 deterministic parsers, D016 verifier boundary, D017 reference-driven normalisers,
   D018 review-band dedupe, D019 confidence formula, D020 projection is not a stated deadline, D021 offline chain.
+- Phase 2 additions: D023 tokens in CSS, D024 inline theme script, D025 self-hosted faces and SVG grain,
+  D026 class-only primitives and one motion store, D027 shell in the root layout, D028 pure plan with facet
+  self-exclusion, D029 URL is the filter state, D030 palette grammar, D031 meters visualise/labels state,
+  D032 display choices in the URL with CSS virtualization, D033 drawer and full page share one loader.
 
 ## Open Questions
 
@@ -529,6 +575,10 @@ Phase 0 → see `## Archive`.
   than deriving one from the other or overwriting either.
 - Saved filters are not persisted: the rail's dialog says so and copies the link instead; persistence lands with
   accounts and alerts in P3-T06.
+- The intercepted drawer needs JavaScript; without it a card title is an ordinary full-page link, which is the
+  supported no-JS path. Per-scholarship metadata, JSON-LD and OG are still generic and land in P2-T13. Personal
+  matching against a profile stays in P3-T03; the checklist explicitly shows what the provider states, not a
+  verdict about the reader.
 - The inline theme bootstrap is a same-origin `<script>`; when P4-T05 adds a CSP it needs a nonce or hash, and a
   visitor with JavaScript disabled keeps the light theme even when their OS is dark.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new

@@ -1,27 +1,39 @@
-# STATUS (last updated: 2026-12-10T15:08:58Z)
+# STATUS (last updated: 2026-12-10T15:17:35Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T11 is done (detail drawer through an intercepting route, tri-state eligibility checklist,
-  source trust on the full page and in the drawer).
-- Next Action (single concrete step): implement P2-T12 — responsive sheets and the reduced-motion audit.
+- Current task: P2-T12 is done (mobile filter sheet, responsive drawer, reduced-motion audit and opt-in dialog
+  entry motion).
+- Next Action (single concrete step): implement P2-T13 — per-scholarship metadata, JSON-LD and OG images.
 - Resume Snapshot: `apps/web/app/page.tsx` is the server-rendered Discover surface: it parses the query string
-  through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, renders `FilterRail`,
-  `ActiveFilterBar`, `ResultsHeader` (count ticker plus `ResultControls` for sort/page size), one
-  `ScholarshipCard` per row in a `result-row` list item, `Pagination`, and `EmptyResults` / `ResultsUnavailable`
-  for zero rows. Filters live only in the URL (D029); sort and page size are display choices that survive
-  "clear all". Each card title links to `/s/[slug]`; a client-side visit renders `app/@drawer/(.)s/[slug]` in a
-  native `<dialog>` (`DrawerShell`), while a direct visit or refresh renders `app/s/[slug]/page.tsx`. Both use
-  `loadScholarshipDetail` and `ScholarshipDetail`, so drawer and page cannot disagree; the checklist is
-  tri-state and folds its verbatim evidence. `src/scholarship/` also holds the card, the two meters, badges,
-  deadline urgency, the ticker and its arithmetic. The palette is mounted in `app/layout.tsx` (grammar in
+  through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, keeps `FilterRail` in a
+  sticky `hidden lg:block` column, and on narrow screens offers `FilterSheet` (a `lg:hidden` trigger opening a
+  native dialog that holds the same rail with `sheet-` prefixed IDs). It also renders `ActiveFilterBar`,
+  `ResultsHeader` (count ticker plus `ResultControls` for sort/page size), one `ScholarshipCard` per row in a
+  `result-row` list item, `Pagination`, and `EmptyResults` / `ResultsUnavailable` for zero rows. Filters live
+  only in the URL (D029); sort and page size are display choices that survive "clear all". Each card title links
+  to `/s/[slug]`; a client-side visit renders `app/@drawer/(.)s/[slug]` in a native `<dialog>` (`DrawerShell`,
+  bottom sheet on phones, right panel from `sm`), while a direct visit or refresh renders
+  `app/s/[slug]/page.tsx`. Both use `loadScholarshipDetail` and `ScholarshipDetail`, so drawer and page cannot
+  disagree; the checklist is tri-state and folds its verbatim evidence. Dialog entry motion is declared only
+  under `prefers-reduced-motion: no-preference` (D034). The palette is mounted in `app/layout.tsx` (grammar in
   `src/search/tokens.ts`). `src/theme/`, `src/fonts/` and `src/ui/` carry the design system and shell from
   P2-T01…T05. The `/`, `/s/[slug]` and `/(.)s/[slug]` routes are dynamic (`ƒ`) and were verified against Neon.
   Phase 1 remains at tag `v0.1.1` on `main`.
 
 ## Completed (newest first)
+
+- [x] P2-T12 Responsive sheets and reduced-motion audit — `src/filter/filter-sheet.tsx` adds a `lg:hidden`
+  trigger that opens a native `<dialog>` bottom sheet holding the same `FilterRail`; `idPrefix="sheet-"` keeps
+  the duplicated checkbox and save-dialog IDs unique, and choosing a facet navigates the URL without closing the
+  sheet so several filters can be set in one visit. The desktop rail now sits in a sticky `hidden lg:block`
+  column. `DrawerShell` is a full-width 92dvh bottom sheet on phones and a right-hand `max-w-xl` panel from
+  `sm`, with `max-h-none` so the UA default cannot clip it. `dialog[open]` and its backdrop animate only inside
+  `@media (prefers-reduced-motion: no-preference)`; the base reset still caps transitions, and a motion audit
+  test reads the shipped stylesheet so an animation added outside that query fails CI. 12 new tests (5 sheet
+  markup, 1 page wiring, 1 drawer classes, 5 motion audit) and 32 real-browser checks — commit `94b4363`
 
 - [x] P2-T11 Detail drawer, eligibility checklist and source trust — `src/scholarship/detail.ts` defines the
   `ScholarshipDetail` contract and a pure `eligibilityChecklist` with three honest states (`yes`, `no`,
@@ -188,6 +200,34 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 responsive sheets and reduced motion (2026-12-10):
+
+- `pnpm exec vitest run apps/web/src/filter apps/web/src/ui/motion-audit.test.ts
+  apps/web/src/scholarship/detail.test.tsx` → PASS — 6 files, 41 tests (12 new): the sheet trigger is
+  `lg:hidden`, starts `aria-expanded="false"`, points at `#filter-sheet`; the dialog is a bottom sheet
+  (`mt-auto`, `85dvh`, rounded top) named by its own heading and close button; its rail uses `sheet-` prefixed
+  IDs (including the save dialog) while the desktop `level-pg` stays unique; the trigger counts active filters
+  and the footer names the real total, singular included; the page keeps a sticky `hidden lg:block` rail and
+  passes the total to the sheet; the drawer carries the bottom-sheet and `sm` side-sheet classes. The motion
+  audit proves the reduce reset caps animation, transition and smooth scrolling; every `animation:` in the
+  shipped `globals.css` sits inside `@media (prefers-reduced-motion: no-preference)`; both keyframes are named;
+  the count ticker still consults `useReducedMotion`; and no component uses an unguarded `animate-*` utility.
+- `pnpm test` → PASS — 58 files, 417 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm build`
+  → PASS — `/`, `/(.)s/[slug]` and `/s/[slug]` remain dynamic.
+- Runtime in Chromium at 390×844 (Playwright 1.65.2 against the cached 1254 headless shell, `next start` on
+  port 3100) → PASS — the trigger is visible while the desktop rail is not; opening gives a 390-wide sheet at
+  the exact bottom, 717 px (85%) tall, animating as `dialog-in`; ticking `#sheet-level-pg` writes `?level=pg`,
+  keeps the sheet open, updates the trigger to "Filters, 1 active" and the footer to "Show 11 scholarships";
+  Close and Escape both dismiss it and 11 rows remain; the drawer is a 390-wide bottom sheet 92% tall. With
+  `reducedMotion: "reduce"` the dialog computes `animation-name: none` and the button transition duration is
+  `1e-05s`.
+- Desktop 1280×900 → PASS — the trigger is hidden and the rail visible; the drawer is a 576-wide right panel
+  flush to the edge and exactly 900 tall. This check caught a real defect: without `max-h-none` the UA dialog
+  `max-height` clipped the panel to 862 px, so the class was added and the build re-verified.
+- Compiled stylesheet → PASS — carries `@keyframes dialog-in`, `@keyframes backdrop-in`, `dialog[open]`,
+  `lg\:hidden`, `85dvh` and `92dvh`.
+- 32/32 browser checks passed.
 
 Phase 2 detail drawer, eligibility and source trust (2026-12-10):
 
@@ -522,7 +562,8 @@ Phase 0 → see `## Archive`.
 - Phase 2 additions: D023 tokens in CSS, D024 inline theme script, D025 self-hosted faces and SVG grain,
   D026 class-only primitives and one motion store, D027 shell in the root layout, D028 pure plan with facet
   self-exclusion, D029 URL is the filter state, D030 palette grammar, D031 meters visualise/labels state,
-  D032 display choices in the URL with CSS virtualization, D033 drawer and full page share one loader.
+  D032 display choices in the URL with CSS virtualization, D033 drawer and full page share one loader,
+  D034 native sheets at both sizes with opt-in motion.
 
 ## Open Questions
 
@@ -579,6 +620,9 @@ Phase 0 → see `## Archive`.
   supported no-JS path. Per-scholarship metadata, JSON-LD and OG are still generic and land in P2-T13. Personal
   matching against a profile stays in P3-T03; the checklist explicitly shows what the provider states, not a
   verdict about the reader.
+- Filters on a phone need JavaScript: the rail is hidden below `lg` and the trigger opens a native dialog. The
+  URL remains the source of truth, so a shared or hand-edited link still filters correctly; only setting a
+  filter on a narrow screen without JS is unavailable.
 - The inline theme bootstrap is a same-origin `<script>`; when P4-T05 adds a CSP it needs a nonce or hash, and a
   visitor with JavaScript disabled keeps the light theme even when their OS is dark.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new

@@ -2,6 +2,23 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D034 — Sheets are native dialogs at both sizes, and motion is opt-in per media query
+
+- Why: the filter rail is a long column, so above the results on a phone it buries the catalogue, while a second
+  rail implementation would drift from the desktop one. The detail drawer already needed a modal frame. A native
+  `<dialog>` supplies Escape, focus containment and the inert background, and a media query is more honest than
+  shortening an animation: reduced motion means no entrance motion at all, not a faster one.
+- Consequence: `FilterSheet` is a `lg:hidden` trigger that opens a native dialog holding the same `FilterRail`;
+  `idPrefix="sheet-"` keeps the duplicated checkbox and save-dialog IDs unique, and choosing a facet navigates
+  the URL without closing the sheet so several filters can be set in one visit. The desktop rail sits in a
+  sticky `hidden lg:block` column. `DrawerShell` is a full-width 92dvh bottom sheet on phones and a right-hand
+  `max-w-xl` panel from `sm`; `max-h-none` is required because the UA dialog `max-height` otherwise clips the
+  panel. `dialog[open]` and `::backdrop` animate only inside `@media (prefers-reduced-motion: no-preference)`,
+  while the base reset still caps every transition. `src/ui/motion-audit.test.ts` reads the shipped
+  `globals.css` and fails if any `animation:` declaration sits outside that query, so a future animation cannot
+  silently ignore the preference. Filtering on a narrow screen without JavaScript is a known gap: the link
+  still filters, but setting one needs the trigger.
+
 ## D033 — The drawer and the full page share one loader, and the checklist has three honest states
 
 - Why: an intercepted route that fetched the record its own way would eventually disagree with the page a

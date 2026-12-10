@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import type { EducationLevel, ScholarshipFilter } from "@bursary/schema";
+import type { ScholarshipFilter } from "@bursary/schema";
 
 import { ActiveFilterBar } from "@/src/filter/active-filter-bar";
 import { FilterRail } from "@/src/filter/filter-rail";
+import { CountTicker } from "@/src/scholarship/count-ticker";
+import { ScholarshipCard } from "@/src/scholarship/scholarship-card";
 import { activeFilterCount } from "@/src/search/active";
-import { formatAmountRange, formatDate, LEVEL_LABELS } from "@/src/search/labels";
 import { searchScholarships, type SearchResult } from "@/src/search/query";
 import { searchDatabase } from "@/src/search/server";
 import { parseFilter, toParams } from "@/src/search/url";
@@ -30,13 +31,10 @@ async function loadResults(filter: ScholarshipFilter): Promise<SearchResult | nu
   }
 }
 
-function levelNames(levels: readonly string[]): string {
-  return levels.map((level) => LEVEL_LABELS[level as EducationLevel] ?? level).join(", ");
-}
-
 export default async function DiscoverPage({ searchParams }: DiscoverPageProps) {
   const filter = parseFilter(toParams(await searchParams));
   const result = await loadResults(filter);
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <main id="main" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
@@ -66,8 +64,8 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
 
             <section aria-label="Results" className="min-w-0">
               <ActiveFilterBar filter={filter} />
-              <p aria-live="polite" className="mt-4 text-sm text-ink-muted">
-                {result.total} {result.total === 1 ? "scholarship" : "scholarships"}
+              <p className="mt-4 text-sm text-ink-muted">
+                <CountTicker value={result.total} />
               </p>
 
               {result.total === 0 ? (
@@ -85,22 +83,10 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
                   )}
                 </div>
               ) : (
-                <ul className="mt-2 divide-y divide-line border-y border-line">
+                <ul className="mt-2 space-y-3">
                   {result.rows.map((row) => (
-                    <li key={row.slug} className="py-5">
-                      <h2 className="text-lg font-semibold text-ink">{row.title}</h2>
-                      <p className="mt-1 text-sm text-ink-muted">
-                        {row.providerName} · {levelNames(row.levels)}
-                      </p>
-                      <p className="mt-2 text-sm text-ink">
-                        {row.amountMin !== null || row.amountMax !== null
-                          ? formatAmountRange(row.amountMin, row.amountMax, row.currency)
-                          : "Amount unknown"}
-                        {" · "}
-                        {row.nextDeadline
-                          ? `Closes ${formatDate(row.nextDeadline)}`
-                          : "Deadline unknown"}
-                      </p>
+                    <li key={row.slug}>
+                      <ScholarshipCard row={row} today={today} />
                     </li>
                   ))}
                 </ul>

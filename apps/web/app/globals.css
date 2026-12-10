@@ -59,6 +59,18 @@
   --default-transition-duration: var(--motion-base);
 }
 
+@layer components {
+  /*
+   * Browser-native virtualization. A row far outside the viewport skips layout
+   * and paint, and `contain-intrinsic-size` reserves its height so the
+   * scrollbar does not jump when it comes back. No JavaScript, no dependency.
+   */
+  .result-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 20rem;
+  }
+}
+
 @layer base {
   :root {
     background-color: var(--paper);

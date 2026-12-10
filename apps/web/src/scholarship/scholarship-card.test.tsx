@@ -115,9 +115,9 @@ describe("the count ticker", () => {
 });
 
 describe("the discover page", () => {
-  it("renders each row through the card and the ticker", () => {
+  it("renders each row through the card and the results header", () => {
     const page = read("../../app/page.tsx");
     expect(page).toContain("<ScholarshipCard row={row} today={today} />");
-    expect(page).toContain("<CountTicker value={result.total} />");
+    expect(page).toContain("<ResultsHeader filter={filter} total={result.total} />");
   });
 });

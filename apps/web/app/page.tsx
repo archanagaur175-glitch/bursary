@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import type { ScholarshipFilter } from "@bursary/schema";
 
 import { ActiveFilterBar } from "@/src/filter/active-filter-bar";
 import { FilterRail } from "@/src/filter/filter-rail";
-import { CountTicker } from "@/src/scholarship/count-ticker";
+import { EmptyResults, ResultsUnavailable } from "@/src/scholarship/empty-results";
+import { Pagination } from "@/src/scholarship/pagination";
+import { ResultsHeader } from "@/src/scholarship/results-header";
 import { ScholarshipCard } from "@/src/scholarship/scholarship-card";
-import { activeFilterCount } from "@/src/search/active";
 import { searchScholarships, type SearchResult } from "@/src/search/query";
 import { searchDatabase } from "@/src/search/server";
 import { parseFilter, toParams } from "@/src/search/url";
@@ -48,15 +48,8 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[19rem_minmax(0,1fr)]">
         {result === null ? (
-          <section
-            aria-label="Results"
-            className="rounded-md border border-line bg-surface p-6 text-ink"
-          >
-            <h2 className="text-lg font-semibold">Search is unavailable</h2>
-            <p className="mt-2 text-sm text-ink-muted">
-              The scholarship database cannot be reached right now. Nothing was guessed; try again
-              once the connection is restored.
-            </p>
+          <section aria-label="Results">
+            <ResultsUnavailable />
           </section>
         ) : (
           <>
@@ -64,32 +57,21 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
 
             <section aria-label="Results" className="min-w-0">
               <ActiveFilterBar filter={filter} />
-              <p className="mt-4 text-sm text-ink-muted">
-                <CountTicker value={result.total} />
-              </p>
+              <ResultsHeader filter={filter} total={result.total} />
 
-              {result.total === 0 ? (
-                <div className="mt-4 rounded-md border border-line bg-surface p-6">
-                  <h2 className="text-lg font-semibold">Nothing matches yet</h2>
-                  <p className="mt-2 text-sm text-ink-muted">
-                    {activeFilterCount(filter) > 0
-                      ? "Try removing a filter, or include awards with unknown details."
-                      : "The catalogue is empty. New awards arrive through the sourcing pipeline."}
-                  </p>
-                  {activeFilterCount(filter) > 0 && (
-                    <Link href="/" className="mt-3 inline-block text-sm font-medium text-accent">
-                      Clear all filters
-                    </Link>
-                  )}
-                </div>
+              {result.total === 0 || result.rows.length === 0 ? (
+                <EmptyResults filter={filter} total={result.total} />
               ) : (
-                <ul className="mt-2 space-y-3">
-                  {result.rows.map((row) => (
-                    <li key={row.slug}>
-                      <ScholarshipCard row={row} today={today} />
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul className="mt-4 space-y-3">
+                    {result.rows.map((row) => (
+                      <li key={row.slug} className="result-row">
+                        <ScholarshipCard row={row} today={today} />
+                      </li>
+                    ))}
+                  </ul>
+                  <Pagination filter={filter} pageCount={result.pageCount} />
+                </>
               )}
             </section>
           </>

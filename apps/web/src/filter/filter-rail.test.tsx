@@ -144,6 +144,6 @@ describe("the discover page", () => {
   });
 
   it("does not render the rail when the database is unreachable", () => {
-    expect(page).toContain("Search is unavailable");
+    expect(page).toContain("<ResultsUnavailable />");
   });
 });

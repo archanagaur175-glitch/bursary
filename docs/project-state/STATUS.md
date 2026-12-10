@@ -23,7 +23,7 @@
   "Updating results…" via `useTransition`), `ActiveFilterBar` (one removable chip per value, clear-all that keeps
   sort) and an honest `SaveFilterDialog` that copies the link instead of pretending to save. `app/page.tsx`
   renders the Discover surface from the URL and a lazily created pool; `/` is now dynamic. 32 new tests
-  (URL/active pure + rail markup) — commit `PENDING`
+  (URL/active pure + rail markup) — commit `bcab51e`
 
 - [x] P2-T06 Search plan and query builder — `src/search/plan.ts` is a pure filter → clause translator with facet
   self-exclusion and an `impossible` clause for an amount range without a currency; `src/search/query.ts` runs the

@@ -2,6 +2,25 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D030 — The palette parses one line into a filter plus its explanation
+
+- Why: a command palette that guesses at a half-understood token would produce a filter nobody asked for and
+  cannot see. Returning the filter together with what was recognised and what was skipped makes the preview and
+  the applied link the same object, and keeps every refusal visible. Because the filter is URL state (D029), the
+  palette must read the current URL when it opens and write the next one when it applies.
+- Consequence: `search/tokens.ts` returns `{ filter, recognised, problems }`. `patchFilter` resets the page and
+  only the fields the line mentions move: list fields add and dedupe, scalar fields replace, free words replace
+  `q`. A currency pass runs before everything else, so `amount:>5000 cur:EUR` and `cur:EUR amount:>5000` agree;
+  an amount without a currency is reported, never converted. Quoted spans keep multi-word values, and a token
+  starting with a quote stays free text even when it contains a colon. A token is applied whole or skipped whole,
+  so `level:pg,bogus` changes nothing; the vocabulary (aliases, enum labels, amount shapes, dates) lives in
+  `token-syntax.ts` and is tested with the parser. The palette is mounted once in the root layout and the header
+  trigger shares a module store with it, so `Cmd/Ctrl+K` works on every page. Opening reads
+  `window.location.search` instead of `useSearchParams`, which keeps the static shell free of a Suspense
+  boundary; applying always navigates to `/` with the canonical query. A native `<dialog>` supplies focus
+  trapping and Escape, and its `close` event keeps the store in step with Enter, Cancel, Escape and a backdrop
+  click.
+
 ## D029 — The URL is the filter state, and the rail reads its own counts
 
 - Why: a filter kept in component state cannot be shared, bookmarked or restored by the back button, and two

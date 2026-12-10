@@ -1,21 +1,33 @@
-# STATUS (last updated: 2026-12-10T14:16:56Z)
+# STATUS (last updated: 2026-12-10T14:28:10Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T07 is done (URL filter grammar, FilterRail, active filter bar, honest save-filter dialog,
-  server-rendered Discover page).
-- Next Action (single concrete step): implement P2-T08 — the `Cmd/Ctrl+K` command palette and its token parser.
+- Current task: P2-T08 is done (command palette, token grammar, header trigger, live preview).
+- Next Action (single concrete step): implement P2-T09 — the scholarship card with award meter, effort meter and
+  verified-status badges.
 - Resume Snapshot: `apps/web/app/page.tsx` is the server-rendered Discover surface: it parses the query string
   through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, and renders `src/filter/`
   (`FilterRail`, `ActiveFilterBar`, `SaveFilterDialog`). Filters live only in the URL (D029); the rail uses the
-  self-excluded counts and disables zero-count options. `src/search/` also holds the pure plan, the labels, the
-  active-filter derivation and a lazily created server pool. `src/theme/`, `src/fonts/` and `src/ui/` carry the
-  design system and shell from P2-T01…T05. The `/` route is now dynamic (`ƒ`) and was verified against Neon.
-  Phase 1 remains at tag `v0.1.1` on `main`.
+  self-excluded counts and disables zero-count options. The palette is mounted once in `app/layout.tsx`; its
+  grammar lives in `src/search/tokens.ts` (vocabulary in `token-syntax.ts`) and its UI in
+  `src/filter/command-palette.tsx` plus `palette-store.ts` and `token-preview.tsx`. `src/search/` also holds the
+  pure plan, the labels, the active-filter derivation and a lazily created server pool. `src/theme/`,
+  `src/fonts/` and `src/ui/` carry the design system and shell from P2-T01…T05. The `/` route is dynamic (`ƒ`)
+  and was verified against Neon. Phase 1 remains at tag `v0.1.1` on `main`.
 
 ## Completed (newest first)
+
+- [x] P2-T08 Command palette and token grammar — `src/search/tokens.ts` parses one line into
+  `{ filter, recognised, problems }`: tokens for level, country, citizenship, field, award, effort, status,
+  recurrence, currency, amount, deadline, unknown and sort; quoted spans, comma lists, enum labels and aliases.
+  A bad token is reported and skipped, never half-applied, and a currency pass runs first so `amount` can follow
+  or precede `cur`. `src/filter/palette-store.ts` shares the open flag between the header trigger and the dialog;
+  `CommandPalette` is mounted once in the root layout, opens on `Cmd/Ctrl+K` or the header button, reads the
+  current filter from the URL, previews resolved labels and skipped tokens, applies through `useFilterNavigation`
+  to `/`, and closes on Enter, Cancel, Escape or a backdrop click. 31 new tests (22 grammar, 2 store, 7 markup)
+  and 13 real-browser checks — commit `1a8aafa`
 
 - [x] P2-T07 Filter rail and URL state — `src/search/url.ts` is the canonical filter ↔ query-string grammar
   (schema-checked, bad values dropped, wrong-way range dropped as a pair, defaults omitted, lists sorted);
@@ -140,15 +152,36 @@ state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
 
+Phase 2 command palette and token grammar (2026-12-10):
+
+- `pnpm exec vitest run apps/web/src/search apps/web/src/filter` → PASS — 8 files, 78 tests (22 grammar, 2 store,
+  7 palette/preview markup, plus the earlier URL/active/rail/plan suites). Grammar cases: free text and quoted
+  free text, enum codes/labels/aliases, comma lists, a list with one bad value rejected whole, quoted field
+  names, currency before or after an amount, commas and operators, amount without a currency refused, reversed
+  or oversized amounts, impossible dates, `unknown`, sorts, unknown keys, empty values, one problem for an
+  unclosed quote, duplicate-free merges, page reset, and base preservation.
+- `pnpm test` → PASS — 48 files, 345 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS; `pnpm build` → PASS.
+- Runtime in Chromium (Playwright 1.65.2 API driving the cached 1254 headless shell against `next start` on port
+  3100) → PASS — 13/13 checks: the dialog starts closed; `Ctrl+K` opens it and focuses `#palette-input`; the
+  preview resolves `level:pg country:DE` to `Level Postgraduate` and `Country Germany`; Enter applies and
+  navigates to the canonical `/?level=pg&country=DE` (4 results); the dialog closes on apply; the shortcut
+  reopens on the filtered page; `amount:>5000` is shown under "Skipped" with the `cur:EUR` reason and is not
+  applied; Escape, Cancel and the header trigger all open/close it correctly; a quoted `field:"computer science"`
+  survives as one value.
+- `pnpm build` HTML → PASS — the served `/` carries the header trigger (`aria-label="Search filters"`,
+  `aria-keyshortcuts="Control+K Meta+K"`, the `Ctrl K` keycap) and the palette dialog with its help text.
+
 Phase 2 filter rail and URL state (2026-12-10):
 
 - `pnpm exec vitest run apps/web/src/search/url.test.ts apps/web/src/search/active.test.ts
   apps/web/src/filter` → PASS — 3 files, 32 new tests (13 URL grammar + 8 active bar + 11 rail markup and page
-  wiring). Cases include a full round trip, sorted
-  list values, unknown/uppercase codes, `page=0&size=5000` clamped, `before=2027-02-30` rejected, `min>max`
-  dropped as a pair, and "removes every chip by following its own clear patch".
+  wiring). Cases include a full round trip, sorted list values, unknown/uppercase codes, `page=0&size=5000`
+  clamped, `before=2027-02-30` rejected, `min>max` dropped as a pair, and "removes every chip by following its
+  own clear patch".
 - Runtime against Neon (`next start` on port 3100, real HTTP) → PASS — `/` returns 200 with 22 results;
-  `/?level=pg` returns 11 with one checked box; `/?level=pg&country=DE` returns 2 with two checked; a hand-edited
+  `/?level=pg` returns 11 with one checked box; `/?country=DE` returns 8; `/?level=pg&country=DE` returns 4 with
+  two checked (this corrects the 2 recorded after P2-T07; the four rows — InterMaths and three DAAD awards —
+  were listed in P2-T08); a hand-edited
   `/?level=bogus&country=de` still applies the valid country filter; `/?min=1000` (range without a currency)
   returns 0 and the empty state; `/?q=daad` returns 4. The level facet shows 11 for `pg`, matching the filter.
 - `pnpm build` → PASS — `/` is `ƒ (Dynamic)`, which is the intended cost of server-rendered results. Turbopack
@@ -418,7 +451,9 @@ Phase 0 → see `## Archive`.
 - Normaliser choices a page can contradict: bare `$` is USD, bare `¥` is JPY, ambiguous numeric dates are
   day-first, and the country short-form list is small. Genuinely ambiguous input returns null.
 - Dedupe trigrams approximate `pg_trgm`; thresholds (`0.9` duplicate, `0.55` review) are provisional.
-- Playwright browsers are not installed locally; Docker is absent, so compose is untested locally.
+- Playwright 1.65.2 expects Chromium 1255 while the local cache holds 1254, so the committed suite cannot run
+  until P2-T14 installs the matching browsers; P2-T08's browser checks drove the 1.65.2 API against the cached
+  headless shell via `executablePath`. Docker is absent, so compose is untested locally.
 - pnpm 11 records a peer-provided package without its optional dependencies: `esbuild@0.28.2` (via
   `drizzle-kit → tsx`, and vite's optional peer) landed in the lockfile as an empty snapshot. The direct
   devDependency pin works around it; re-check whether a later pnpm release fixes the resolution before

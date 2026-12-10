@@ -62,7 +62,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P2-T05 TopBar and theme toggle.
 - [x] P2-T06 Server query builder with self-excluded facet counts + benchmark.
 - [x] P2-T07 FilterRail, URL state, active filter bar, save-filter dialog.
-- P2-T08 Command palette and token parser.
+- [x] P2-T08 Command palette and token parser.
 - P2-T09 Scholarship card, award meter, effort meter, badges, count ticker.
 - P2-T10 Virtualized results, header, empty states.
 - P2-T11 Detail drawer (intercepting route), eligibility checklist, source trust.

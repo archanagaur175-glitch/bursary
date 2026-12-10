@@ -12,10 +12,12 @@ type CopyState = "idle" | "copied" | "failed";
  * working alternative: the filter is already in the URL, so the link is the
  * save.
  */
-export function SaveFilterDialog() {
+export function SaveFilterDialog({ idPrefix = "" }: { readonly idPrefix?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [href, setHref] = useState("");
   const [copyState, setCopyState] = useState<CopyState>("idle");
+  const titleId = `${idPrefix}save-filter-title`;
+  const linkId = `${idPrefix}save-filter-link`;
 
   function open() {
     setHref(window.location.href);
@@ -39,21 +41,21 @@ export function SaveFilterDialog() {
       </Button>
       <dialog
         ref={dialog}
-        aria-labelledby="save-filter-title"
+        aria-labelledby={titleId}
         className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-6 text-ink shadow-pop backdrop:bg-black/40"
       >
-        <h2 id="save-filter-title" className="text-xl font-semibold">
+        <h2 id={titleId} className="text-xl font-semibold">
           Keep this filter
         </h2>
         <p className="mt-3 text-sm text-ink-muted">
           Saved filters arrive with your Bursary account in Phase 3. Until then the filter lives in
           this link, so bookmark it or paste it somewhere safe. Opening it restores every choice.
         </p>
-        <label htmlFor="save-filter-link" className="mt-4 block text-sm font-medium text-ink">
+        <label htmlFor={linkId} className="mt-4 block text-sm font-medium text-ink">
           Filter link
         </label>
         <input
-          id="save-filter-link"
+          id={linkId}
           type="text"
           readOnly
           value={href}

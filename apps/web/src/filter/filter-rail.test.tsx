@@ -143,6 +143,13 @@ describe("the discover page", () => {
     expect(page).toContain("searchScholarships");
   });
 
+  it("keeps the rail in a desktop column and the sheet on narrow screens", () => {
+    expect(page).toContain("hidden lg:block");
+    expect(page).toContain("sticky top-20");
+    expect(page).toContain("<FilterSheet");
+    expect(page).toContain("total={result.total}");
+  });
+
   it("does not render the rail when the database is unreachable", () => {
     expect(page).toContain("<ResultsUnavailable />");
   });

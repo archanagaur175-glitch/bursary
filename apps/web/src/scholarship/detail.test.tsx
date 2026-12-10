@@ -123,6 +123,22 @@ describe("the drawer shell", () => {
     expect(html).toContain("<p>Body</p>");
     expect(html).toContain("Scholarship details");
   });
+
+  it("is a bottom sheet on a phone and a side sheet from the sm breakpoint", () => {
+    const html = renderToStaticMarkup(
+      <DrawerShell>
+        <p>Body</p>
+      </DrawerShell>,
+    );
+    expect(html).toContain("mt-auto");
+    expect(html).toContain("h-[92dvh]");
+    expect(html).toContain("rounded-t-xl");
+    expect(html).toContain("sm:mt-0");
+    expect(html).toContain("sm:ml-auto");
+    expect(html).toContain("sm:h-dvh");
+    expect(html).toContain("sm:max-w-xl");
+    expect(html).toContain("sm:rounded-none");
+  });
 });
 
 describe("the detail routes", () => {

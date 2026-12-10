@@ -136,9 +136,14 @@ function openOptions(
 export interface FilterRailProps {
   readonly filter: ScholarshipFilter;
   readonly facets: FacetCounts;
+  /**
+   * Keeps element IDs unique when the same rail is rendered twice (the desktop
+   * column and the mobile sheet). Defaults to none.
+   */
+  readonly idPrefix?: string;
 }
 
-export function FilterRail({ filter, facets }: FilterRailProps) {
+export function FilterRail({ filter, facets, idPrefix = "" }: FilterRailProps) {
   const { go, pending } = useFilterNavigation();
   const navigate = (patch: Partial<ScholarshipFilter>) => go(patchFilter(filter, patch));
 
@@ -169,14 +174,14 @@ export function FilterRail({ filter, facets }: FilterRailProps) {
       </p>
 
       <FacetSection
-        id="level"
+        id={`${idPrefix}level`}
         title="Study level"
         options={levelOptions}
         selected={filter.levels}
         onToggle={(value) => navigate({ levels: toggleValue(filter.levels, value) })}
       />
       <FacetSection
-        id="country"
+        id={`${idPrefix}country`}
         title="Study country"
         options={openOptions(filter.studyCountries, facets.studyCountries, "studyCountries")}
         selected={filter.studyCountries}
@@ -185,28 +190,28 @@ export function FilterRail({ filter, facets }: FilterRailProps) {
         }
       />
       <FacetSection
-        id="discipline"
+        id={`${idPrefix}discipline`}
         title="Field of study"
         options={openOptions(filter.disciplines, facets.disciplines, "disciplines")}
         selected={filter.disciplines}
         onToggle={(value) => navigate({ disciplines: toggleValue(filter.disciplines, value) })}
       />
       <FacetSection
-        id="award-type"
+        id={`${idPrefix}award-type`}
         title="Award type"
         options={awardOptions}
         selected={filter.awardTypes}
         onToggle={(value) => navigate({ awardTypes: toggleValue(filter.awardTypes, value) })}
       />
       <FacetSection
-        id="effort"
+        id={`${idPrefix}effort`}
         title="Effort"
         options={effortOptions}
         selected={filter.effort}
         onToggle={(value) => navigate({ effort: toggleValue(filter.effort, value) })}
       />
       <FacetSection
-        id="status"
+        id={`${idPrefix}status`}
         title="Status"
         options={statusOptions}
         selected={filter.status}
@@ -214,7 +219,7 @@ export function FilterRail({ filter, facets }: FilterRailProps) {
       />
 
       <div className="border-t border-line pt-4">
-        <SaveFilterDialog />
+        <SaveFilterDialog idPrefix={idPrefix} />
       </div>
     </aside>
   );

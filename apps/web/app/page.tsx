@@ -4,6 +4,7 @@ import type { ScholarshipFilter } from "@bursary/schema";
 
 import { ActiveFilterBar } from "@/src/filter/active-filter-bar";
 import { FilterRail } from "@/src/filter/filter-rail";
+import { FilterSheet } from "@/src/filter/filter-sheet";
 import { EmptyResults, ResultsUnavailable } from "@/src/scholarship/empty-results";
 import { Pagination } from "@/src/scholarship/pagination";
 import { ResultsHeader } from "@/src/scholarship/results-header";
@@ -53,9 +54,14 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
           </section>
         ) : (
           <>
-            <FilterRail filter={filter} facets={result.facets} />
+            <div className="hidden lg:block">
+              <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto">
+                <FilterRail filter={filter} facets={result.facets} />
+              </div>
+            </div>
 
             <section aria-label="Results" className="min-w-0">
+              <FilterSheet filter={filter} facets={result.facets} total={result.total} />
               <ActiveFilterBar filter={filter} />
               <ResultsHeader filter={filter} total={result.total} />
 

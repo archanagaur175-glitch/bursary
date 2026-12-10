@@ -34,7 +34,7 @@ export function DrawerShell({ children }: { readonly children: ReactNode }) {
       onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current?.close();
       }}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-xl border-l border-line bg-paper p-0 text-ink backdrop:bg-black/40"
+      className="m-0 mt-auto h-[92dvh] max-h-none w-full max-w-none rounded-t-xl border-t border-line bg-paper p-0 text-ink backdrop:bg-black/40 sm:mt-0 sm:ml-auto sm:mr-0 sm:h-dvh sm:max-w-xl sm:rounded-none sm:border-l sm:border-t-0"
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">

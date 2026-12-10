@@ -69,6 +69,35 @@
     content-visibility: auto;
     contain-intrinsic-size: auto 20rem;
   }
+
+  /*
+   * Entry motion for the native dialogs (palette, filter sheet, detail drawer).
+   * Declared only inside `no-preference`: a reader who asked for reduced motion
+   * gets an instant dialog rather than a shortened animation, and the base-layer
+   * reset below still caps any stray transition.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: dialog-in var(--motion-base) var(--motion-ease-out);
+    }
+
+    dialog[open]::backdrop {
+      animation: backdrop-in var(--motion-fast) var(--motion-ease-out);
+    }
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @layer base {

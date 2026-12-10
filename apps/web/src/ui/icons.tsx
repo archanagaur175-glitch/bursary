@@ -22,6 +22,14 @@ export function SearchIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function FilterIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M2 3h12l-4.5 5.5V13l-3 1V8.5L2 3Z" />
+    </svg>
+  );
+}
+
 export function MoonIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...base} {...props}>

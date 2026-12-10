@@ -2,6 +2,22 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D032 — Display choices share the URL, pagination links are canonical, and virtualization is CSS
+
+- Why: sort and page size change how the same result set is shown, not which awards match, so they belong in
+  the link but not in the filter chips or "clear all". Building pagination on the server keeps it working
+  without JavaScript, and deriving every href from `serializeFilter` means a page link cannot lose a filter or
+  a page size. A JavaScript list virtualizer would add a dependency and a client render for pages that hold at
+  most 48 rows; the browser already skips off-screen layout when asked.
+- Consequence: `ResultControls` writes `sort` and `size` through `patchFilter`, which returns to page one, and
+  `CLEARED_FILTERS` deliberately leaves both alone. `Pagination` renders only when `pageCount > 1`, clamps a
+  hand-edited page number to the last real page, and uses `rel="prev"`/`rel="next"`; its hrefs carry the whole
+  canonical filter. A page beyond the end is its own empty state rather than a blank list, and an outage stays
+  distinct from an empty catalogue. Result rows carry `.result-row` (`content-visibility: auto`,
+  `contain-intrinsic-size: auto 20rem`) as progressive enhancement: a browser without support renders every
+  row normally. `EmptyResults` diagnoses in order: rows exist on another page, then a search term, then active
+  filters, then an empty catalogue, so the heading never blames the wrong cause.
+
 ## D031 — The meters visualise, the labels state
 
 - Why: awards span several orders of magnitude, so a linear bar would flatten most of the catalogue into a sliver;

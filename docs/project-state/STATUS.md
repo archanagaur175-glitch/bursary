@@ -1,23 +1,35 @@
-# STATUS (last updated: 2026-12-10T14:34:21Z)
+# STATUS (last updated: 2026-12-10T14:40:17Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T09 is done (scholarship card, award meter, effort meter, badges, count ticker, deadline
-  urgency).
-- Next Action (single concrete step): implement P2-T10 — virtualized results, result-count header and empty
-  states.
+- Current task: P2-T10 is done (results header, sort and page-size controls, pagination, CSS virtualization,
+  honest empty states).
+- Next Action (single concrete step): implement P2-T11 — the detail drawer through an intercepting route
+  `/s/[slug]`, with the eligibility checklist and source trust.
 - Resume Snapshot: `apps/web/app/page.tsx` is the server-rendered Discover surface: it parses the query string
   through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, renders `FilterRail`,
-  `ActiveFilterBar` and one `ScholarshipCard` per row, and shows `CountTicker` for the total. `src/scholarship/`
-  holds the card, the two meters (log-scale award span, five effort pips), status/verification badges, deadline
-  urgency, the ticker arithmetic and the client ticker. Filters live only in the URL (D029); the palette is
-  mounted in `app/layout.tsx` (grammar in `src/search/tokens.ts`). `src/theme/`, `src/fonts/` and `src/ui/` carry
-  the design system and shell from P2-T01…T05. The `/` route is dynamic (`ƒ`) and was verified against Neon.
-  Phase 1 remains at tag `v0.1.1` on `main`.
+  `ActiveFilterBar`, `ResultsHeader` (count ticker plus `ResultControls` for sort/page size), one
+  `ScholarshipCard` per row in a `result-row` list item, `Pagination`, and `EmptyResults` / `ResultsUnavailable`
+  for zero rows. Filters live only in the URL (D029); sort and page size are display choices that survive
+  "clear all". `src/scholarship/` also holds the card, the two meters, badges, deadline urgency, the ticker and
+  its arithmetic. The palette is mounted in `app/layout.tsx` (grammar in `src/search/tokens.ts`). `src/theme/`,
+  `src/fonts/` and `src/ui/` carry the design system and shell from P2-T01…T05. The `/` route is dynamic (`ƒ`)
+  and was verified against Neon. Phase 1 remains at tag `v0.1.1` on `main`.
 
 ## Completed (newest first)
+
+- [x] P2-T10 Results header, pagination, virtualization and empty states — `ResultsHeader` puts the visible
+  `CountTicker` beside `ResultControls`, two client selects that write `sort` and `size` through
+  `useFilterNavigation`; neither is a filter, so `CLEARED_FILTERS` leaves them alone. `Pagination` renders
+  previous/next links built from `serializeFilter`, states "Page n of m", clamps an out-of-range page and
+  disappears for a single page. Result `<li>`s carry the `.result-row` class from `globals.css`
+  (`content-visibility: auto` plus `contain-intrinsic-size: auto 20rem`), which is browser-native
+  virtualization with no dependency. `EmptyResults` separates a failed search (names the query, clear search
+  and clear all), a filter that excluded everything, an empty catalogue, and a page past the end;
+  `ResultsUnavailable` keeps a database outage distinct from an empty catalogue. 14 new tests and 27
+  real-browser checks — commit `0651a0d`
 
 - [x] P2-T09 Scholarship card and meters — `src/scholarship/` adds `ScholarshipCard` (title landmark, provider
   and levels, summary, status and verification badges, award and effort meters, award type, deadline urgency,
@@ -161,6 +173,25 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 results header, pagination and empty states (2026-12-10):
+
+- `pnpm exec vitest run apps/web/src/scholarship` → PASS — 5 files, 42 tests (14 new): the header states the
+  count, offers all five sorts and 12/24/48 page sizes, marks the current values selected and keeps a
+  hand-edited size such as 30 in the list; pagination links to both neighbours while keeping the filter,
+  disables the unavailable direction, renders nothing for one page and clamps page 99 of 2 to "Page 2 of 2";
+  the search state names the query and links to clear-search and clear-all with the sort preserved; the
+  filter state, empty catalogue and past-the-end page have their own copy and targets; the outage state never
+  claims an empty catalogue; and the page wires the header, empty states, pagination and `.result-row`.
+- `pnpm test` → PASS — 53 files, 387 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS; `pnpm build` → PASS.
+- Runtime in Chromium (Playwright 1.65.2 API against the cached 1254 headless shell, `next start` on port 3100)
+  → PASS — 27/27 checks: `/` renders 22 cards with the count, sort `deadline` and size 24; choosing 12 writes
+  `/?size=12`, renders 12 cards and "Page 1 of 2" with next `/?page=2&size=12`; page 2 renders the remaining 10
+  and previous `/?size=12`; choosing `amount` returns to page 1; the shipped stylesheet carries
+  `content-visibility` and `contain-intrinsic-size`, and a result row computes `content-visibility: auto`;
+  `/?q=zzzz` names the query and offers Clear search; `/?min=1000` is a filter empty state with Clear all
+  filters; `/?page=99` says the page is past the end and keeps the 22-award total; `/?level=pg` shows 11.
+- `pnpm build` → PASS — `/` remains dynamic (`ƒ`); the compiled stylesheet contains the `.result-row` rule.
 
 Phase 2 scholarship card and meters (2026-12-10):
 
@@ -491,6 +522,8 @@ Phase 0 → see `## Archive`.
   unpinning, and keep `allowBuilds` in step with new build-script packages.
 - The discover page is server-rendered per filter change (`ƒ /`). Result cards in P2-T09 and virtualized results in
   P2-T10 may revisit the fetch/route shape; P4-T02 measures the budget once the surface is complete.
+- CSS virtualization is progressive enhancement: a browser without `content-visibility` renders every row, and
+  the current 48-row maximum makes the saving modest until the catalogue grows. P4-T02 measures the real cost.
 - A seed deadline that has already passed can sit beside its stored `Open now` status on the same card until
   rollover cycles are persisted (Phase 4). The two facts come from different columns; the card shows both rather
   than deriving one from the other or overwriting either.

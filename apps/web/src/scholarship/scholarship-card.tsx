@@ -1,4 +1,5 @@
 import type { AwardType, EducationLevel } from "@bursary/schema";
+import Link from "next/link";
 
 import { AWARD_TYPE_LABELS, countryName, formatDate, LEVEL_LABELS } from "../search/labels";
 import type { ScholarshipRow } from "../search/query";
@@ -36,7 +37,9 @@ export function ScholarshipCard({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id={titleId} className="text-lg font-semibold text-ink">
-              {row.title}
+              <Link href={`/s/${row.slug}`} className="text-ink no-underline hover:underline">
+                {row.title}
+              </Link>
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
               {provider}

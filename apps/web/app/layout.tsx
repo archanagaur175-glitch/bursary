@@ -14,7 +14,10 @@ export const metadata: Metadata = {
   description: "Hyper-tailored scholarship discovery and application tracking.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default function RootLayout({
+  children,
+  drawer,
+}: Readonly<{ children: ReactNode; drawer: ReactNode }>) {
   return (
     <html
       lang="en"
@@ -31,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <TopBar />
         <CommandPalette />
         {children}
+        {drawer}
       </body>
     </html>
   );

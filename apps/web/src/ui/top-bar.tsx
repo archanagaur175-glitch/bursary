@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { PaletteTrigger } from "../filter/palette-trigger";
+
 import { ThemeToggle } from "./theme-toggle";
 
 export function TopBar() {
@@ -13,6 +15,7 @@ export function TopBar() {
           Bursary
         </Link>
         <nav aria-label="Main" className="flex items-center gap-2">
+          <PaletteTrigger />
           <ThemeToggle />
         </nav>
       </div>

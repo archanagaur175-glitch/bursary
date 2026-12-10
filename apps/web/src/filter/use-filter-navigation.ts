@@ -20,10 +20,10 @@ export function useFilterNavigation() {
   const [pending, startTransition] = useTransition();
 
   const go = useCallback(
-    (filter: ScholarshipFilter) => {
+    (filter: ScholarshipFilter, destination: string = pathname) => {
       const query = serializeFilter(filter);
       startTransition(() => {
-        router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+        router.push(query ? `${destination}?${query}` : destination, { scroll: false });
       });
     },
     [pathname, router],

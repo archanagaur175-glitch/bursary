@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { THEME_SCRIPT } from "@/src/theme/script";
 import { bodyFont, displayFont } from "@/src/fonts/fonts";
+import { CommandPalette } from "@/src/filter/command-palette";
 import { SkipLink } from "@/src/ui/skip-link";
 import { TopBar } from "@/src/ui/top-bar";
 
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <SkipLink />
         <TopBar />
+        <CommandPalette />
         {children}
       </body>
     </html>

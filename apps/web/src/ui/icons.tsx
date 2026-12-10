@@ -13,6 +13,15 @@ const base = {
   focusable: "false",
 } as const;
 
+export function SearchIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="m10.5 10.5 3.5 3.5" />
+    </svg>
+  );
+}
+
 export function MoonIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...base} {...props}>

@@ -5,6 +5,8 @@ import { cx } from "./cx";
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   readonly id: string;
   readonly label: ReactNode;
+  /** Classes for the wrapping label, for layouts that need the full row. */
+  readonly labelClassName?: string;
 }
 
 /**
@@ -12,9 +14,9 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
  * association holds without a second id. `id` is still required for callers
  * that reference it from an error message.
  */
-export function Checkbox({ id, label, className, ...rest }: CheckboxProps) {
+export function Checkbox({ id, label, className, labelClassName, ...rest }: CheckboxProps) {
   return (
-    <label htmlFor={id} className="inline-flex items-center gap-2 text-ink">
+    <label htmlFor={id} className={cx("inline-flex items-center gap-2 text-ink", labelClassName)}>
       <input id={id} type="checkbox" className={cx("size-4 accent-accent", className)} {...rest} />
       <span>{label}</span>
     </label>

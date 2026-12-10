@@ -2,6 +2,23 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D029 — The URL is the filter state, and the rail reads its own counts
+
+- Why: a filter kept in component state cannot be shared, bookmarked or restored by the back button, and two
+  copies of the state (client and server) drift. Keeping the filter in the query string makes the server the only
+  place results are computed and makes the link itself the saved filter until accounts exist.
+- Consequence: `search/url.ts` parses every parameter through the shared schema, dropping a bad value without
+  discarding the rest; a range that is the wrong way round is dropped as a pair rather than half-applied.
+  Serialising is canonical (defaults omitted, lists sorted), and `patchFilter` returns to page one whenever a
+  filter changes. The rail renders the self-excluded counts from P2-T06, disables a zero-count option so a click
+  cannot produce an empty result, and folds lists longer than eleven into a `<details>` disclosure. Filter changes
+  push a new URL inside `useTransition`, so the bar and the rail can show "Updating results…" and the back button
+  walks the filter history. "Clear all" resets filters only, not sort or page size. `SaveFilterDialog` does not
+  pretend to persist: it states that saved filters arrive with the account in Phase 3 and offers to copy the
+  current link, which really is the filter. `packages/db/src/client.ts` builds its repository-root URL from parts,
+  because Turbopack treats a literal `new URL("../../../", import.meta.url)` as a module reference and failed the
+  build; the built `/` route is dynamic (`ƒ`), which is the price of server-rendered results.
+
 ## D028 — The filter becomes a pure plan, and facets count themselves out
 
 - Why: the rules that decide what a filter means (when a null still matches, which clause a facet owns, when a

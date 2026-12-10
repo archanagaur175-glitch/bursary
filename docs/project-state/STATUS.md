@@ -1,20 +1,29 @@
-# STATUS (last updated: 2026-12-09T12:04:24Z)
+# STATUS (last updated: 2026-12-10T14:16:56Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T06 is done (pure search plan, SQL query builder, self-excluded facets, integration benchmark).
-- Next Action (single concrete step): implement P2-T07 — the FilterRail, URL-synced filter state and the active
-  filter bar.
-- Resume Snapshot: `apps/web/src/search/` holds `plan.ts` (filter → clauses, facet exclusions, amount-without-
-  currency is unsatisfiable) and `query.ts` (`searchScholarships` runs the total, six self-excluded facet counts and
-  the ordered page through Drizzle). `apps/web` now depends on `@bursary/db`, `@bursary/schema` and `drizzle-orm`.
-  `apps/web/src/theme/`, `src/fonts/` and `src/ui/` hold the design system and shell from P2-T01…T05. The
-  integration tests skip when `DATABASE_URL` or the `scholarships` table is absent. Phase 1 remains at tag `v0.1.1`
-  on `main`.
+- Current task: P2-T07 is done (URL filter grammar, FilterRail, active filter bar, honest save-filter dialog,
+  server-rendered Discover page).
+- Next Action (single concrete step): implement P2-T08 — the `Cmd/Ctrl+K` command palette and its token parser.
+- Resume Snapshot: `apps/web/app/page.tsx` is the server-rendered Discover surface: it parses the query string
+  through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, and renders `src/filter/`
+  (`FilterRail`, `ActiveFilterBar`, `SaveFilterDialog`). Filters live only in the URL (D029); the rail uses the
+  self-excluded counts and disables zero-count options. `src/search/` also holds the pure plan, the labels, the
+  active-filter derivation and a lazily created server pool. `src/theme/`, `src/fonts/` and `src/ui/` carry the
+  design system and shell from P2-T01…T05. The `/` route is now dynamic (`ƒ`) and was verified against Neon.
+  Phase 1 remains at tag `v0.1.1` on `main`.
 
 ## Completed (newest first)
+
+- [x] P2-T07 Filter rail and URL state — `src/search/url.ts` is the canonical filter ↔ query-string grammar
+  (schema-checked, bad values dropped, wrong-way range dropped as a pair, defaults omitted, lists sorted);
+  `src/filter/` adds `FilterRail` (self-excluded counts, zero-count options disabled, long lists in `<details>`,
+  "Updating results…" via `useTransition`), `ActiveFilterBar` (one removable chip per value, clear-all that keeps
+  sort) and an honest `SaveFilterDialog` that copies the link instead of pretending to save. `app/page.tsx`
+  renders the Discover surface from the URL and a lazily created pool; `/` is now dynamic. 32 new tests
+  (URL/active pure + rail markup) — commit `PENDING`
 
 - [x] P2-T06 Search plan and query builder — `src/search/plan.ts` is a pure filter → clause translator with facet
   self-exclusion and an `impossible` clause for an amount range without a currency; `src/search/query.ts` runs the
@@ -130,6 +139,22 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 filter rail and URL state (2026-12-10):
+
+- `pnpm exec vitest run apps/web/src/search/url.test.ts apps/web/src/search/active.test.ts
+  apps/web/src/filter` → PASS — 3 files, 32 new tests (13 URL grammar + 8 active bar + 11 rail markup and page
+  wiring). Cases include a full round trip, sorted
+  list values, unknown/uppercase codes, `page=0&size=5000` clamped, `before=2027-02-30` rejected, `min>max`
+  dropped as a pair, and "removes every chip by following its own clear patch".
+- Runtime against Neon (`next start` on port 3100, real HTTP) → PASS — `/` returns 200 with 22 results;
+  `/?level=pg` returns 11 with one checked box; `/?level=pg&country=DE` returns 2 with two checked; a hand-edited
+  `/?level=bogus&country=de` still applies the valid country filter; `/?min=1000` (range without a currency)
+  returns 0 and the empty state; `/?q=daad` returns 4. The level facet shows 11 for `pg`, matching the filter.
+- `pnpm build` → PASS — `/` is `ƒ (Dynamic)`, which is the intended cost of server-rendered results. Turbopack
+  rejected the literal `new URL("../../../", import.meta.url)` in `packages/db/src/client.js` as a module
+  reference; the root is now assembled from parts with identical runtime resolution, and the build passes.
+- `pnpm test` → PASS — 45 files, 314 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS.
 
 Phase 2 search plan and query builder (2026-12-09):
 
@@ -398,6 +423,10 @@ Phase 0 → see `## Archive`.
   `drizzle-kit → tsx`, and vite's optional peer) landed in the lockfile as an empty snapshot. The direct
   devDependency pin works around it; re-check whether a later pnpm release fixes the resolution before
   unpinning, and keep `allowBuilds` in step with new build-script packages.
+- The discover page is server-rendered per filter change (`ƒ /`). Result cards in P2-T09 and virtualized results in
+  P2-T10 may revisit the fetch/route shape; P4-T02 measures the budget once the surface is complete.
+- Saved filters are not persisted: the rail's dialog says so and copies the link instead; persistence lands with
+  accounts and alerts in P3-T06.
 - The inline theme bootstrap is a same-origin `<script>`; when P4-T05 adds a CSP it needs a nonce or hash, and a
   visitor with JavaScript disabled keeps the light theme even when their OS is dark.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new

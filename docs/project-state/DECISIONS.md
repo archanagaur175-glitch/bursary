@@ -2,6 +2,22 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D031 — The meters visualise, the labels state
+
+- Why: awards span several orders of magnitude, so a linear bar would flatten most of the catalogue into a sliver;
+  and a decorative bar must never be the only place an amount appears, or a screen reader and a black-and-white
+  printout would lose it. The effort enum already has five ordered levels, so pips can show position without a
+  second scale.
+- Consequence: `awardFraction` is logarithmic over a 100,000 ceiling, clamped at both ends; `awardSpan` fills the
+  interval between a known minimum and maximum, uses the whole track for an open maximum and a small marker for
+  an open minimum, and returns null when both are unknown so no bar is drawn. The exact `formatAmountRange` text
+  always sits beside the bar, and the bar is `aria-hidden`. `effortPips` fills one pip per enum position and none
+  for an unknown level, with the level named beside it. Deadline urgency counts UTC days: passed or today is
+  danger, the final week is warn, the rest of the month is a neutral day count, and anything further names the
+  date. `CountTicker` eases the total with `easeValue` over 450 ms, hides the moving number from assistive
+  technology and puts the final `${n} scholarship(s)` in an `sr-only` live region; `useReducedMotion` skips the
+  animation. Cards stay server components; the page passes one `today` so every card on a page agrees.
+
 ## D030 — The palette parses one line into a filter plus its explanation
 
 - Why: a command palette that guesses at a half-understood token would produce a filter nobody asked for and

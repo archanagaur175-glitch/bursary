@@ -1,23 +1,33 @@
-# STATUS (last updated: 2026-12-10T14:28:10Z)
+# STATUS (last updated: 2026-12-10T14:34:21Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T08 is done (command palette, token grammar, header trigger, live preview).
-- Next Action (single concrete step): implement P2-T09 — the scholarship card with award meter, effort meter and
-  verified-status badges.
+- Current task: P2-T09 is done (scholarship card, award meter, effort meter, badges, count ticker, deadline
+  urgency).
+- Next Action (single concrete step): implement P2-T10 — virtualized results, result-count header and empty
+  states.
 - Resume Snapshot: `apps/web/app/page.tsx` is the server-rendered Discover surface: it parses the query string
-  through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, and renders `src/filter/`
-  (`FilterRail`, `ActiveFilterBar`, `SaveFilterDialog`). Filters live only in the URL (D029); the rail uses the
-  self-excluded counts and disables zero-count options. The palette is mounted once in `app/layout.tsx`; its
-  grammar lives in `src/search/tokens.ts` (vocabulary in `token-syntax.ts`) and its UI in
-  `src/filter/command-palette.tsx` plus `palette-store.ts` and `token-preview.tsx`. `src/search/` also holds the
-  pure plan, the labels, the active-filter derivation and a lazily created server pool. `src/theme/`,
-  `src/fonts/` and `src/ui/` carry the design system and shell from P2-T01…T05. The `/` route is dynamic (`ƒ`)
-  and was verified against Neon. Phase 1 remains at tag `v0.1.1` on `main`.
+  through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, renders `FilterRail`,
+  `ActiveFilterBar` and one `ScholarshipCard` per row, and shows `CountTicker` for the total. `src/scholarship/`
+  holds the card, the two meters (log-scale award span, five effort pips), status/verification badges, deadline
+  urgency, the ticker arithmetic and the client ticker. Filters live only in the URL (D029); the palette is
+  mounted in `app/layout.tsx` (grammar in `src/search/tokens.ts`). `src/theme/`, `src/fonts/` and `src/ui/` carry
+  the design system and shell from P2-T01…T05. The `/` route is dynamic (`ƒ`) and was verified against Neon.
+  Phase 1 remains at tag `v0.1.1` on `main`.
 
 ## Completed (newest first)
+
+- [x] P2-T09 Scholarship card and meters — `src/scholarship/` adds `ScholarshipCard` (title landmark, provider
+  and levels, summary, status and verification badges, award and effort meters, award type, deadline urgency,
+  source-check date) rendered for every row on the Discover page. `meters.ts` maps an amount to a logarithmic
+  track (`awardSpan`: interval for a range, marker for a one-sided value) and an effort level to five pips;
+  `deadline.ts` counts UTC days (passed/today danger, ≤7 warn, ≤30 neutral, beyond that the named date);
+  `badges.tsx` maps each stored status to a tone. `CountTicker` eases the total when a filter changes, hides the
+  animated number from assistive technology and announces the final count once; reduced motion skips the easing.
+  28 new tests (meters, deadline, ticker arithmetic, card/badge/ticker markup) and 12 real-browser checks —
+  commit `35614de`
 
 - [x] P2-T08 Command palette and token grammar — `src/search/tokens.ts` parses one line into
   `{ filter, recognised, problems }`: tokens for level, country, citizenship, field, award, effort, status,
@@ -151,6 +161,27 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 scholarship card and meters (2026-12-10):
+
+- `pnpm exec vitest run apps/web/src/scholarship` → PASS — 4 files, 28 tests: the award fraction is monotonic,
+  clamped and logarithmic; a two-sided range fills its interval, an open maximum fills from zero and an open
+  minimum is a marker; an unknown amount has no bar; effort fills 1–5 pips and none for an unknown level; UTC
+  day counting covers passed, today, 1 day, 7 days, 8 days, a distant named date, leap day and invalid input;
+  ticker easing starts at the old value, ends exactly at the new one, is partway mid-flight, clamps negatives
+  and finishes at zero duration; the card markup carries its title landmark, provider/levels, summary, badges,
+  both meter labels, five pips, source-check date, passed/unknown deadline states; the ticker announces the
+  final count once and uses the singular for one; and the page renders rows through the card and ticker.
+- `pnpm test` → PASS — 52 files, 373 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS; `pnpm build` → PASS.
+- Runtime in Chromium (Playwright 1.65.2 API against the cached 1254 headless shell, `next start` on port 3100)
+  → PASS — 12/12 checks: `/` renders 22 cards; the first card carries the provider and level line, status and
+  verification badges, AWARD and EFFORT meters, five pips and a source-check date; 8 cards say "Amount unknown"
+  and 18 say "Deadline unknown", matching the Phase 1 completeness counts (14 of 22 amounts, 4 of 22 deadlines);
+  a known award draws a bar; applying `level:pg` through the palette settles the ticker on 11, with the sr-only
+  live region reading "11 scholarships"; the filtered page renders 11 cards; `/?level=pg&country=DE` renders 4
+  cards, including InterMaths.
+- `pnpm build` → PASS — `/` remains dynamic (`ƒ`); the compiled stylesheet carries `bg-surface-sunken`,
+  `bg-accent`, `tabular-nums` and `sr-only` used by the new components.
 
 Phase 2 command palette and token grammar (2026-12-10):
 
@@ -460,6 +491,9 @@ Phase 0 → see `## Archive`.
   unpinning, and keep `allowBuilds` in step with new build-script packages.
 - The discover page is server-rendered per filter change (`ƒ /`). Result cards in P2-T09 and virtualized results in
   P2-T10 may revisit the fetch/route shape; P4-T02 measures the budget once the surface is complete.
+- A seed deadline that has already passed can sit beside its stored `Open now` status on the same card until
+  rollover cycles are persisted (Phase 4). The two facts come from different columns; the card shows both rather
+  than deriving one from the other or overwriting either.
 - Saved filters are not persisted: the rail's dialog says so and copies the link instead; persistence lands with
   accounts and alerts in P3-T06.
 - The inline theme bootstrap is a same-origin `<script>`; when P4-T05 adds a CSP it needs a nonce or hash, and a

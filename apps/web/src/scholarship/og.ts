@@ -41,8 +41,7 @@ export function truncateTitle(title: string, max = MAX_TITLE): string {
 
 export function ogCopy(detail: ScholarshipDetail, today: string): OgCopy {
   const award = formatAmountRange(detail.amountMin, detail.amountMax, detail.currency);
-  const urgency =
-    detail.nextDeadline !== null ? deadlineUrgency(detail.nextDeadline, today) : null;
+  const urgency = detail.nextDeadline !== null ? deadlineUrgency(detail.nextDeadline, today) : null;
   return {
     title: truncateTitle(detail.title),
     provider: [detail.providerName, countryName(detail.providerCountry)]

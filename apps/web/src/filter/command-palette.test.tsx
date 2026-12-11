@@ -79,6 +79,9 @@ describe("the palette trigger", () => {
     expect(html).toContain('aria-label="Search filters"');
     expect(html).toContain('aria-keyshortcuts="Control+K Meta+K"');
     expect(html).toContain('aria-haspopup="dialog"');
-    expect(html).toContain("Ctrl K");
+    // The keycap is generated content, so WCAG 2.5.3 (label in name) holds:
+    // the visible text the button shows is "Search", which the name contains.
+    expect(html).toContain("before:content-[&#x27;Ctrl_K&#x27;]");
+    expect(html).not.toContain(">Ctrl K<");
   });
 });

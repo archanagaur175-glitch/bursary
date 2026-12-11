@@ -8,16 +8,23 @@ const linkClass = "break-words text-accent underline-offset-2 hover:underline";
  * is the source of record, the apply link is the provider's own, and the quote
  * count says how much of the record a reader can check.
  */
-export function SourceTrust({ detail }: { readonly detail: ScholarshipDetail }) {
+export function SourceTrust({
+  detail,
+  headingLevel = "dialog",
+}: {
+  readonly detail: ScholarshipDetail;
+  readonly headingLevel?: "page" | "dialog";
+}) {
   const verified = detail.lastVerifiedAt ? formatDate(detail.lastVerifiedAt) : null;
   const quotes = detail.evidence.length;
   const score = Math.round(detail.confidence * 100);
+  const Heading = headingLevel === "page" ? "h2" : "h3";
 
   return (
     <section aria-labelledby="source-title">
-      <h3 id="source-title" className="text-lg font-semibold text-ink">
+      <Heading id="source-title" className="text-lg font-semibold text-ink">
         Source and trust
-      </h3>
+      </Heading>
       <dl className="mt-3 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
         <dt className="text-ink-muted">Provider page</dt>
         <dd>

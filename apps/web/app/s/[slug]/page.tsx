@@ -20,9 +20,7 @@ interface ScholarshipPageProps {
  */
 const loadDetail = cache((slug: string) => loadScholarshipDetail(searchDatabase(), slug));
 
-export async function generateMetadata({
-  params,
-}: ScholarshipPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: ScholarshipPageProps): Promise<Metadata> {
   const { slug } = await params;
   try {
     const detail = await loadDetail(slug);
@@ -53,7 +51,7 @@ export default async function ScholarshipPage({ params }: ScholarshipPageProps) 
           ← Back to scholarships
         </Link>
         <div className="mt-6">
-          <DetailUnavailable />
+          <DetailUnavailable headingLevel="page" />
         </div>
       </main>
     );
@@ -61,21 +59,16 @@ export default async function ScholarshipPage({ params }: ScholarshipPageProps) 
 
   if (!detail) notFound();
 
-  const jsonLd = serializeJsonLd(
-    scholarshipJsonLd(detail, `${siteUrl()}/s/${detail.slug}`),
-  );
+  const jsonLd = serializeJsonLd(scholarshipJsonLd(detail, `${siteUrl()}/s/${detail.slug}`));
 
   return (
     <main id="main" className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <Link href="/" className="text-sm text-accent">
         ← Back to scholarships
       </Link>
       <div className="mt-6">
-        <ScholarshipDetail detail={detail} today={today} />
+        <ScholarshipDetail detail={detail} today={today} headingLevel="page" />
       </div>
     </main>
   );

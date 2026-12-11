@@ -39,15 +39,21 @@ function levelNames(levels: readonly EducationLevel[]): string {
  *
  * The facts come straight from the record; the eligibility checklist says what
  * the page states and what it never said; the source section names the page
- * and the quotes behind the record.
+ * and the quotes behind the record. The heading level follows the host: the
+ * full page owns the document's `h1`, while the drawer sits under its own
+ * heading and keeps the title and sections one level down.
  */
 export function ScholarshipDetail({
   detail,
   today,
+  headingLevel = "dialog",
 }: {
   readonly detail: ScholarshipDetailData;
   readonly today: string;
+  readonly headingLevel?: "page" | "dialog";
 }) {
+  const Title = headingLevel === "page" ? "h1" : "h2";
+  const sectionLevel = headingLevel === "page" ? "page" : "dialog";
   const provider = [detail.providerName, countryName(detail.providerCountry)]
     .filter(Boolean)
     .join(" · ");
@@ -63,9 +69,9 @@ export function ScholarshipDetail({
         <Badge tone="neutral">{AWARD_TYPE_LABELS[detail.awardType] ?? detail.awardType}</Badge>
       </div>
 
-      <h2 id="detail-title" className="mt-3 text-2xl font-semibold text-ink">
+      <Title id="detail-title" className="mt-3 text-2xl font-semibold text-ink">
         {detail.title}
-      </h2>
+      </Title>
       <p className="mt-1 text-sm text-ink-muted">{provider}</p>
       <p className="mt-4 text-sm text-ink">{detail.summary}</p>
 
@@ -85,24 +91,29 @@ export function ScholarshipDetail({
       </dl>
 
       <div className="mt-6">
-        <EligibilityChecklist detail={detail} />
+        <EligibilityChecklist detail={detail} headingLevel={sectionLevel} />
       </div>
 
       <div className="mt-6">
-        <SourceTrust detail={detail} />
+        <SourceTrust detail={detail} headingLevel={sectionLevel} />
       </div>
     </article>
   );
 }
 
 /** Shown when the detail query itself fails; a database outage is not a 404. */
-export function DetailUnavailable() {
+export function DetailUnavailable({
+  headingLevel = "dialog",
+}: {
+  headingLevel?: "page" | "dialog";
+}) {
+  const Heading = headingLevel === "page" ? "h1" : "h2";
   return (
     <section
       aria-label="Scholarship details"
       className="rounded-md border border-line bg-surface p-6 text-ink"
     >
-      <h2 className="text-lg font-semibold">Details are unavailable</h2>
+      <Heading className="text-lg font-semibold">Details are unavailable</Heading>
       <p className="mt-2 text-sm text-ink-muted">
         The scholarship database cannot be reached right now. Nothing was guessed; try again once
         the connection is restored.

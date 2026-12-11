@@ -76,6 +76,22 @@ describe("the scholarship detail", () => {
     expect(html).toContain("A fully funded award for postgraduate study.");
   });
 
+  it("keeps the drawer one heading level below its host", () => {
+    const html = render();
+    expect(html).toContain('<h2 id="detail-title"');
+    expect(html).toContain('<h3 id="eligibility-title"');
+    expect(html).toContain('<h3 id="source-title"');
+  });
+
+  it("gives the full page the document h1 and h2 sections", () => {
+    const html = renderToStaticMarkup(
+      <ScholarshipDetail detail={detail} today="2026-12-10" headingLevel="page" />,
+    );
+    expect(html).toContain('<h1 id="detail-title"');
+    expect(html).toContain('<h2 id="eligibility-title"');
+    expect(html).toContain('<h2 id="source-title"');
+  });
+
   it("states the facts with their units", () => {
     const html = render();
     expect(html).toContain("5,000");

@@ -24,12 +24,19 @@ const stateLabel: Record<ChecklistState, string> = {
  * folded away under each row so a reader can check the quote without leaving
  * the drawer.
  */
-export function EligibilityChecklist({ detail }: { readonly detail: ScholarshipDetail }) {
+export function EligibilityChecklist({
+  detail,
+  headingLevel = "dialog",
+}: {
+  readonly detail: ScholarshipDetail;
+  readonly headingLevel?: "page" | "dialog";
+}) {
+  const Heading = headingLevel === "page" ? "h2" : "h3";
   return (
     <section aria-labelledby="eligibility-title">
-      <h3 id="eligibility-title" className="text-lg font-semibold text-ink">
+      <Heading id="eligibility-title" className="text-lg font-semibold text-ink">
         Eligibility
-      </h3>
+      </Heading>
       <p className="mt-1 text-sm text-ink-muted">
         This is what the provider&rsquo;s page states, not a personal match against your profile.
         Anything the page did not say is shown as unknown.

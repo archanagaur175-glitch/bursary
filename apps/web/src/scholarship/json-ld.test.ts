@@ -77,12 +77,10 @@ describe("the scholarship JSON-LD record", () => {
       scholarshipJsonLd(detail({ amountMin: 5000, amountMax: 9000 }), PAGE).amount,
     ).toBeUndefined();
     expect(
-      scholarshipJsonLd(detail({ amountMin: null, amountMax: null, currency: null }), PAGE)
-        .amount,
+      scholarshipJsonLd(detail({ amountMin: null, amountMax: null, currency: null }), PAGE).amount,
     ).toBeUndefined();
     expect(
-      scholarshipJsonLd(detail({ amountMin: 1400, amountMax: 1400, currency: null }), PAGE)
-        .amount,
+      scholarshipJsonLd(detail({ amountMin: 1400, amountMax: 1400, currency: null }), PAGE).amount,
     ).toBeUndefined();
   });
 
@@ -91,15 +89,14 @@ describe("the scholarship JSON-LD record", () => {
       { "@type": "Country", name: "Italy" },
       { "@type": "Country", name: "Germany" },
     ]);
-    expect(
-      scholarshipJsonLd(detail({ studyCountries: [] }), PAGE).eligibleRegion,
-    ).toBeUndefined();
+    expect(scholarshipJsonLd(detail({ studyCountries: [] }), PAGE).eligibleRegion).toBeUndefined();
   });
 
   it("omits the provider URL when the record has none", () => {
-    expect(
-      scholarshipJsonLd(detail({ providerUrl: "" }), PAGE).funder,
-    ).toEqual({ "@type": "Organization", name: "Example Foundation" });
+    expect(scholarshipJsonLd(detail({ providerUrl: "" }), PAGE).funder).toEqual({
+      "@type": "Organization",
+      name: "Example Foundation",
+    });
   });
 });
 

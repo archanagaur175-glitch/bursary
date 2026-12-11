@@ -61,3 +61,57 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  browser:
+    name: Browser
+    needs: ci
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: bursary
+          POSTGRES_PASSWORD: bursary
+          POSTGRES_DB: bursary
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bursary -d bursary"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://bursary:bursary@localhost:5432/bursary
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      # The journeys read the real catalogue, so the database is migrated and
+      # seeded from the committed, evidence-checked dataset before the build.
+      - name: Build workspace packages
+        run: pnpm build:packages
+      - name: Migrate
+        run: pnpm --filter @bursary/db db:migrate
+      - name: Seed taxonomy
+        run: pnpm db:seed:taxonomy
+      - name: Seed scholarships
+        run: pnpm --filter @bursary/db seed:scholarships
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build the app
+        run: pnpm --filter @bursary/web build
+      - name: End-to-end and axe
+        run: pnpm exec playwright test
+      - name: Lighthouse
+        run: node scripts/lighthouse.mjs

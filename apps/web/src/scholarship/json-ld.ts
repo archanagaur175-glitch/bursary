@@ -12,10 +12,7 @@ import type { ScholarshipDetail } from "./detail";
 
 export type JsonLdRecord = Record<string, unknown>;
 
-export function scholarshipJsonLd(
-  detail: ScholarshipDetail,
-  pageUrl: string,
-): JsonLdRecord {
+export function scholarshipJsonLd(detail: ScholarshipDetail, pageUrl: string): JsonLdRecord {
   const funder: JsonLdRecord = {
     "@type": "Organization",
     name: detail.providerName,

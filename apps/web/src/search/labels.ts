@@ -15,6 +15,8 @@ import type {
 
 import type { FacetName } from "./plan";
 
+import { COUNTRY_NAMES } from "./country-names";
+
 export const LEVEL_LABELS: Record<EducationLevel, string> = {
   hs: "High school",
   ug: "Undergraduate",
@@ -65,17 +67,13 @@ export const RECURRENCE_LABELS: Record<Recurrence, string> = {
   unknown: "Unknown",
 };
 
-const regionNames =
-  typeof Intl.DisplayNames === "function"
-    ? new Intl.DisplayNames(["en"], { type: "region" })
-    : null;
-
+/**
+ * The committed ISO name, not `Intl.DisplayNames`: Node and the browser ship
+ * different ICU data, and a server/client difference here breaks hydration.
+ * An unknown code falls back to itself rather than disappearing.
+ */
 export function countryName(code: string): string {
-  try {
-    return regionNames?.of(code) ?? code;
-  } catch {
-    return code;
-  }
+  return COUNTRY_NAMES[code.toUpperCase()] ?? code;
 }
 
 export function facetValueLabel(facet: FacetName, value: string): string {

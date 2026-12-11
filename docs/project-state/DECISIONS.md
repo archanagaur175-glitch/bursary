@@ -2,6 +2,37 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D037 — Country labels come from a committed ISO map, never from `Intl.DisplayNames`
+
+- Why: the first Playwright run exposed React error #418 on every page — a text mismatch in the server HTML
+  ("Hong Kong SAR China") against the client render ("Hong Kong"). Node and Chromium ship different CLDR
+  versions, so `Intl.DisplayNames` is not a deterministic renderer. React repaired the tree by re-rendering the
+  document, which discarded the `data-theme` attribute the inline bootstrap had written, so the chosen theme
+  vanished on reload. A label must be one fixed string on both sides.
+- Consequence: `scripts/generate-country-names.mjs` writes `apps/web/src/search/country-names.ts` from
+  `packages/db/seeds/countries.json`, and `countryName` is a plain map lookup that falls back to the code itself.
+  `labels.test.ts` fails when the map and the seed drift, so a new country cannot arrive without both. Names are
+  raw ISO 3166 names ("Korea, Republic of"), which is the honest catalogue value rather than a prettified one;
+  the facet, the card, the detail page, the JSON-LD and the OG card read the same function.
+
+## D036 — The browser gate measures the production build, and its budgets are mostly errors
+
+- Why: hydration, streaming and the intercepted routes behave differently in `next dev`, and a gate that only
+  passes in development mode proves nothing about what ships. Axe and Lighthouse are the two checks the plan
+  named, and accessibility is part of "done", so a regression must fail the build rather than warn.
+- Consequence: `pnpm e2e` builds first and `playwright.config.ts` starts `next start` on `127.0.0.1:3000`; a CI
+  run is serialised to two workers with retries and a GitHub reporter, while locally the server is reused if one
+  is already up. `e2e/a11y.ts` audits with the WCAG 2.0/2.1/2.2 A and AA tags plus `best-practice`, so the suite
+  catches things a strict WCAG filter misses (and it caught a real WCAG 2.5.3 failure: the palette trigger's
+  visible "Ctrl K" keycap was absent from its accessible name, so the keycap is now generated content next to
+  `aria-keyshortcuts`). `lighthouserc.cjs` makes accessibility, best practices and SEO errors, performance and
+  the LCP/TBT budgets warnings, and CLS an error, because a shared CI runner makes timing noisy while layout
+  stability is not a machine-speed measurement. `scripts/lighthouse.mjs` sets `CHROME_PATH` to Playwright's own
+  Chromium, so the laptop and the runner measure the same browser; LCP is 0.2 s and CLS 0 on both surfaces today.
+  The Lighthouse run found `/favicon.ico` 404ing (best practices 0.96), fixed by `app/icon.svg`. The CI
+  `browser` job migrates and seeds a `pgvector/pgvector:pg16` service before the build, so the journeys read the
+  committed dataset rather than a mock.
+
 ## D035 — Metadata and JSON-LD derive from the record, and the card draws the same facts
 
 - Why: the document a crawler reads and the page a reader sees must not diverge, so both come from the one

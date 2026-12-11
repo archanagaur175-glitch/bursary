@@ -68,7 +68,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P2-T11 Detail drawer (intercepting route), eligibility checklist, source trust.
 - [x] P2-T12 Responsive sheets and reduced-motion audit.
 - [x] P2-T13 SSR scholarship pages, JSON-LD, OG.
-- P2-T14 Playwright e2e, axe, Lighthouse CI.
+- [x] P2-T14 Playwright e2e, axe, Lighthouse CI.
 - P2-T15 Merge and tag `v0.2.0`.
 
 ## Phase 3 — Matching, tracker, alerts

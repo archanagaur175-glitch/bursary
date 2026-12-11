@@ -1,12 +1,11 @@
-# STATUS (last updated: 2026-12-10T15:17:35Z)
+# STATUS (last updated: 2026-12-11T15:27:01Z)
 
 ## Active
 
 - Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
   work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T12 is done (mobile filter sheet, responsive drawer, reduced-motion audit and opt-in dialog
-  entry motion).
-- Next Action (single concrete step): implement P2-T13 — per-scholarship metadata, JSON-LD and OG images.
+- Current task: P2-T13 is done (per-scholarship metadata, `MonetaryGrant` JSON-LD and the 1200×630 OG card).
+- Next Action (single concrete step): implement P2-T14 — Playwright e2e, axe and Lighthouse CI.
 - Resume Snapshot: `apps/web/app/page.tsx` is the server-rendered Discover surface: it parses the query string
   through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, keeps `FilterRail` in a
   sticky `hidden lg:block` column, and on narrow screens offers `FilterSheet` (a `lg:hidden` trigger opening a
@@ -18,12 +17,29 @@
   bottom sheet on phones, right panel from `sm`), while a direct visit or refresh renders
   `app/s/[slug]/page.tsx`. Both use `loadScholarshipDetail` and `ScholarshipDetail`, so drawer and page cannot
   disagree; the checklist is tri-state and folds its verbatim evidence. Dialog entry motion is declared only
-  under `prefers-reduced-motion: no-preference` (D034). The palette is mounted in `app/layout.tsx` (grammar in
-  `src/search/tokens.ts`). `src/theme/`, `src/fonts/` and `src/ui/` carry the design system and shell from
-  P2-T01…T05. The `/`, `/s/[slug]` and `/(.)s/[slug]` routes are dynamic (`ƒ`) and were verified against Neon.
-  Phase 1 remains at tag `v0.1.1` on `main`.
+  under `prefers-reduced-motion: no-preference` (D034). Only the full page calls `generateMetadata` (from the
+  same cached loader) and embeds the JSON-LD; `app/s/[slug]/opengraph-image.tsx` renders the card. The palette is
+  mounted in `app/layout.tsx` (grammar in `src/search/tokens.ts`). `src/theme/`, `src/fonts/` and `src/ui/` carry
+  the design system and shell from P2-T01…T05. The `/`, `/s/[slug]`, `/(.)s/[slug]` and
+  `/s/[slug]/opengraph-image` routes are dynamic (`ƒ`) and were verified against Neon. Phase 1 remains at tag
+  `v0.1.1` on `main`.
 
 ## Completed (newest first)
+
+- [x] P2-T13 Per-scholarship metadata, JSON-LD and OG card — `src/site.ts` reads `NEXT_PUBLIC_SITE_URL` (origin
+  only, localhost fallback, malformed value ignored) and `app/layout.tsx` adds `metadataBase` plus the
+  `%s | Bursary` title template. `src/scholarship/metadata.ts` turns one record into title, description, a
+  slug-canonical and matching Open Graph/Twitter tags; `app/s/[slug]/page.tsx` generates them from the same
+  rewrapped `cache`d loader the page body uses. `src/scholarship/json-ld.ts` emits schema.org `MonetaryGrant`
+  with the funder, the provider source as `sameAs`, `dateModified` from `lastVerifiedAt`, an amount only when
+  minimum and maximum are one stated figure, and `eligibleRegion` only from stated study countries;
+  `serializeJsonLd` escapes `<`, `>` and `&`. `src/scholarship/og.ts` derives the card copy (unknown values said
+  plainly) and `app/s/[slug]/opengraph-image.tsx` renders a 1200×630 PNG with the self-hosted faces, falling back
+  to Satori's built-in font if the files cannot be read. `src/fonts/static.ts` flattens a variable font to its
+  default instance, because this Satori build never loads the `name` table and crashes on any `fvar`. The runtime
+  pass also exposed `formatAmountRange` printing an exact amount as `€1,400–€1,400`; equal bounds now render
+  once. 30 new tests across the flattening, JSON-LD, metadata, card copy and site suites, plus 33 real-browser
+  checks — commit `d7bfb53`
 
 - [x] P2-T12 Responsive sheets and reduced-motion audit — `src/filter/filter-sheet.tsx` adds a `lg:hidden`
   trigger that opens a native `<dialog>` bottom sheet holding the same `FilterRail`; `idPrefix="sheet-"` keeps
@@ -200,6 +216,40 @@ discovery still needs the link-following extractor or the DAAD data file; events
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
 ## Verification Log
+
+Phase 2 per-scholarship metadata, JSON-LD and OG card (2026-12-11):
+
+- `pnpm exec vitest run apps/web/src/fonts apps/web/src/scholarship/og.test.ts
+  apps/web/src/scholarship/json-ld.test.ts apps/web/src/scholarship/metadata.test.ts apps/web/src/site.test.ts`
+  → PASS — 6 files, 36 tests; the whole suite grew from 417 to 447, so 30 tests are new in this task: the JSON-LD record names a `MonetaryGrant` with its funder and
+  `sameAs`, states `amount` only for one exact figure with a currency (never a range, never without a unit), lists
+  `eligibleRegion` only from stated countries, omits the provider URL when absent, and escapes `<`, `>` and `&`
+  while remaining parseable JSON; metadata titles/describes the page from the record, makes the slug the canonical,
+  and mirrors title/summary into Open Graph and Twitter; the card copy states provider, amount and deadline, says
+  "Amount not stated"/"Deadline not stated" instead of guessing, truncates on a word boundary and renders at
+  1200×630; the route uses the shared loader, `flattenVariableFont`, a process-level cache and the no-font
+  fallback; the site origin keeps only a configured origin, ignores a malformed value and falls back to
+  localhost.
+- `pnpm test` → PASS — 63 files, 447 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm build` (with `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3100`) → PASS — adds `ƒ /s/[slug]/opengraph-image`
+  beside the existing dynamic routes; `pnpm build` again with the unset variable → PASS.
+- Runtime in Chromium (Playwright 1.65.2 against the cached 1254 headless shell, `next start` on port 3100) →
+  PASS — 33/33 checks: the detail page returns 200 with the title `InterMaths … | Bursary`, a description from the
+  summary, an absolute canonical and `og:url` on the configured origin, `og:type=article`, `og:site_name=Bursary`,
+  an `og:image` under `/s/<slug>/opengraph-image`, a `summary_large_image` Twitter card whose image matches; one
+  JSON-LD script carries `MonetaryGrant`, the page URL, the provider source as `sameAs`, the provider funder, the
+  exact `1400 EUR` amount, Italy/Germany/Austria as stated study countries and a `dateModified`; the page states
+  `€1,400` once; the Nsouli record (no amount, no study countries) has neither `amount` nor `eligibleRegion` and
+  still gets its own metadata; both cards are real 1200×630 PNGs (78,085 and ~56k bytes) and the Nsouli card says
+  "Amount not stated"/"Deadline not stated"; the intercepted drawer adds no second JSON-LD; an unknown slug is a
+  404 for the page while its card endpoint still returns a branded 1200×630 PNG; no unexpected console errors.
+- Two real defects the runtime pass caught: this `@vercel/og` build throws `Cannot read properties of undefined
+  (reading '256')` for **any** variable font because its fontkit never loads the `name` table (reproduced for both
+  committed faces, and rendering succeeds without fonts), fixed by flattening each face to its default instance;
+  and `formatAmountRange` printed an exact award as `€1,400–€1,400`, now collapsed to one value with unit tests
+  for the exact, open-minimum and open-maximum shapes.
+- Visual check of both generated PNGs → PASS — the brand faces, title, provider line and both fact cards render
+  without clipping or overflow.
 
 Phase 2 responsive sheets and reduced motion (2026-12-10):
 
@@ -563,7 +613,8 @@ Phase 0 → see `## Archive`.
   D026 class-only primitives and one motion store, D027 shell in the root layout, D028 pure plan with facet
   self-exclusion, D029 URL is the filter state, D030 palette grammar, D031 meters visualise/labels state,
   D032 display choices in the URL with CSS virtualization, D033 drawer and full page share one loader,
-  D034 native sheets at both sizes with opt-in motion.
+  D034 native sheets at both sizes with opt-in motion, D035 metadata, JSON-LD and the OG card derive from the
+  record.
 
 ## Open Questions
 
@@ -616,10 +667,20 @@ Phase 0 → see `## Archive`.
   than deriving one from the other or overwriting either.
 - Saved filters are not persisted: the rail's dialog says so and copies the link instead; persistence lands with
   accounts and alerts in P3-T06.
+- Canonical links, `og:url` and the JSON-LD `url` come from `NEXT_PUBLIC_SITE_URL`; unset, they fall back to
+  `http://localhost:3000` (honest for local builds, wrong for a public deployment). The deployment task P4-T08 must
+  set it, and `pnpm build` inlines it, so changing it needs a rebuild rather than a restart.
+- `next/og`'s Satori build in Next 16.5 cannot parse a variable font: its fontkit never populates `font.names`, so
+  every `fvar` table throws. The card route therefore flattens each committed face to its default instance
+  (`src/fonts/static.ts`), which draws the default weight only. Once the renderer reads `fvar` correctly, the
+  flattening step can be dropped and the weights requested directly.
+- The OG card is rendered per request (no `Cache-Control` decided yet) and reads the database for every slug,
+  including unknown ones. P4-T02 measures it and P4-T03 can add caching headers once the sitemap defines the
+  noindex/404 behaviour for missing slugs.
 - The intercepted drawer needs JavaScript; without it a card title is an ordinary full-page link, which is the
-  supported no-JS path. Per-scholarship metadata, JSON-LD and OG are still generic and land in P2-T13. Personal
-  matching against a profile stays in P3-T03; the checklist explicitly shows what the provider states, not a
-  verdict about the reader.
+  supported no-JS path. Per-scholarship metadata, JSON-LD and the OG card are served only by the full page, so the
+  drawer adds no second record. Personal matching against a profile stays in P3-T03; the checklist explicitly
+  shows what the provider states, not a verdict about the reader.
 - Filters on a phone need JavaScript: the rail is hidden below `lg` and the trigger opens a native dialog. The
   URL remains the source of truth, so a shared or hand-edited link still filters correctly; only setting a
   filter on a narrow screen without JS is unavailable.

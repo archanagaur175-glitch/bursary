@@ -2,6 +2,26 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D035 — Metadata and JSON-LD derive from the record, and the card draws the same facts
+
+- Why: the document a crawler reads and the page a reader sees must not diverge, so both come from the one
+  `loadScholarshipDetail` call (React `cache` scopes it to the request). Structured data is a claim about the
+  record, so it repeats only what the record proves: an amount exists only when minimum and maximum are the same
+  stated figure with a currency, and `eligibleRegion` only when the provider named study countries. The reader
+  also needs a shareable card that does not invent an award or a deadline.
+- Consequence: `src/scholarship/metadata.ts` builds title, description, a slug canonical and matching
+  Open Graph/Twitter tags, and `app/layout.tsx` supplies `metadataBase` plus the `%s | Bursary` template from
+  `siteUrl()` (`NEXT_PUBLIC_SITE_URL`, origin only, localhost fallback, malformed value ignored). The full page
+  emits a schema.org `MonetaryGrant` — funder, `sameAs` as the provider source, `dateModified` from
+  `lastVerifiedAt` — serialised with `<`, `>` and `&` escaped, so a title cannot close the script element; the
+  intercepted drawer emits nothing, because a second document record inside a dialog would describe a page that
+  does not exist. `src/scholarship/og.ts` derives the card copy, saying "Amount not stated" or "Deadline not
+  stated" where the record is silent, and `app/s/[slug]/opengraph-image.tsx` renders 1200×630 with the
+  self-hosted faces, a process-level font cache and a fallback to the built-in face. This Satori build cannot parse
+  a variable font (its fontkit never loads `name`, so `fvar` throws), so `src/fonts/static.ts` drops the variation
+  tables and keeps the default instance rather than committing a second copy of each font. `formatAmountRange`
+  collapses equal bounds, so an exact award reads `€1,400` once instead of as a one-value range.
+
 ## D034 — Sheets are native dialogs at both sizes, and motion is opt-in per media query
 
 - Why: the filter rail is a long column, so above the results on a phone it buries the catalogue, while a second

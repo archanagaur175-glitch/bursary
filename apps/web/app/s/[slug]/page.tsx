@@ -1,32 +1,50 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { searchDatabase } from "@/src/search/server";
+import { siteUrl } from "@/src/site";
 import { loadScholarshipDetail } from "@/src/scholarship/detail-query";
+import { scholarshipJsonLd, serializeJsonLd } from "@/src/scholarship/json-ld";
+import { scholarshipMetadata } from "@/src/scholarship/metadata";
 import { DetailUnavailable, ScholarshipDetail } from "@/src/scholarship/scholarship-detail";
-
-export const metadata: Metadata = {
-  title: "Scholarship details",
-  description: "The verified facts, eligibility and source behind one scholarship.",
-};
 
 interface ScholarshipPageProps {
   params: Promise<{ slug: string }>;
 }
 
 /**
+ * Metadata and the page both need the record. React's `cache` scopes the read
+ * to one request, so the shared loader runs once instead of twice.
+ */
+const loadDetail = cache((slug: string) => loadScholarshipDetail(searchDatabase(), slug));
+
+export async function generateMetadata({
+  params,
+}: ScholarshipPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const detail = await loadDetail(slug);
+    return detail ? scholarshipMetadata(detail) : { title: "Scholarship details" };
+  } catch (error) {
+    console.error("scholarship metadata failed:", error instanceof Error ? error.name : "unknown");
+    return { title: "Scholarship details" };
+  }
+}
+
+/**
  * The full page for a direct visit or a refresh. The intercepted drawer shows
- * this same component; per-scholarship metadata and JSON-LD arrive with
- * P2-T13.
+ * the same `ScholarshipDetail` component; only this page carries the document
+ * metadata and the JSON-LD record, so the drawer never duplicates them.
  */
 export default async function ScholarshipPage({ params }: ScholarshipPageProps) {
   const { slug } = await params;
   const today = new Date().toISOString().slice(0, 10);
 
-  let detail: Awaited<ReturnType<typeof loadScholarshipDetail>>;
+  let detail: Awaited<ReturnType<typeof loadDetail>>;
   try {
-    detail = await loadScholarshipDetail(searchDatabase(), slug);
+    detail = await loadDetail(slug);
   } catch (error) {
     console.error("scholarship detail failed:", error instanceof Error ? error.name : "unknown");
     return (
@@ -43,8 +61,16 @@ export default async function ScholarshipPage({ params }: ScholarshipPageProps) 
 
   if (!detail) notFound();
 
+  const jsonLd = serializeJsonLd(
+    scholarshipJsonLd(detail, `${siteUrl()}/s/${detail.slug}`),
+  );
+
   return (
     <main id="main" className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       <Link href="/" className="text-sm text-accent">
         ← Back to scholarships
       </Link>

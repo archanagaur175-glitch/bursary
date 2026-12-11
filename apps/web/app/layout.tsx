@@ -4,13 +4,15 @@ import type { ReactNode } from "react";
 import { THEME_SCRIPT } from "@/src/theme/script";
 import { bodyFont, displayFont } from "@/src/fonts/fonts";
 import { CommandPalette } from "@/src/filter/command-palette";
+import { siteUrl } from "@/src/site";
 import { SkipLink } from "@/src/ui/skip-link";
 import { TopBar } from "@/src/ui/top-bar";
 
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Bursary",
+  metadataBase: new URL(siteUrl()),
+  title: { default: "Bursary", template: "%s | Bursary" },
   description: "Hyper-tailored scholarship discovery and application tracking.",
 };
 

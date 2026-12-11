@@ -120,7 +120,7 @@ function formatMoney(amount: number, currency: string): string {
   }
 }
 
-/** `5,000–9,000 EUR`, `5,000+ EUR` or `up to 9,000 EUR`. */
+/** `5,000 EUR`, `5,000–9,000 EUR`, `5,000+ EUR` or `up to 9,000 EUR`. */
 export function formatAmountRange(
   min: number | null,
   max: number | null,
@@ -131,7 +131,9 @@ export function formatAmountRange(
       ? formatMoney(amount, currency)
       : new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(amount);
 
-  if (min !== null && max !== null) return `${money(min)}–${money(max)}`;
+  if (min !== null && max !== null) {
+    return min === max ? money(min) : `${money(min)}–${money(max)}`;
+  }
   if (min !== null) return `${money(min)}+`;
   if (max !== null) return `up to ${money(max)}`;
   return currency ?? "";

@@ -82,15 +82,21 @@ describe.skipIf(!ready)("the search query", () => {
     expect(overlap).toEqual([]);
   });
 
-  it("stays inside the latency budget", async () => {
-    await search();
-    const runs = 5;
-    const started = performance.now();
-    for (let index = 0; index < runs; index += 1) await search();
-    const average = (performance.now() - started) / runs;
-    console.log(`search average ${average.toFixed(1)} ms over ${runs} runs`);
-    expect(average).toBeLessThan(2000);
-  });
+  // Six round-trips to a hosted database, so the harness needs more than the 5 s default:
+  // the budget below is the assertion, and a cold connection is not a slow query.
+  it(
+    "stays inside the latency budget",
+    async () => {
+      await search();
+      const runs = 5;
+      const started = performance.now();
+      for (let index = 0; index < runs; index += 1) await search();
+      const average = (performance.now() - started) / runs;
+      console.log(`search average ${average.toFixed(1)} ms over ${runs} runs`);
+      expect(average).toBeLessThan(2000);
+    },
+    30_000,
+  );
 });
 
 function sumCounts(counts: Record<string, number>): number {

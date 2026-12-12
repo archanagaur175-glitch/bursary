@@ -28,7 +28,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P0-T03 pnpm workspace scaffold: root config, strict TS base, `apps/web` Next app, package stubs.
 - [x] P0-T04 ESLint flat config, Prettier, Vitest smoke tests, Playwright config.
 - [x] P0-T05 Postgres paths: optional `docker-compose.yml` (pgvector/pgvector:pg16) + `db:ping`; `.env` is user-owned.
-      *(Implemented; `db:ping` now passes against Neon.)*
+      _(Implemented; `db:ping` now passes against Neon.)_
 - [x] P0-T06 CI workflow (Postgres service, gitleaks) + YAML-parse test + pre-push safety check.
 - [x] P0-T07 README, setup guide, verification sweep, tag `v0.0.0`.
 
@@ -39,10 +39,10 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P1-T03 Migrations with up/down reset.
 - [x] P1-T04 Taxonomy seeds: ISO 3166, ISCED-F subset, ROR institution subset.
 - P1-T05 Hand-verified scholarship seed dataset (60 target; only in-session fetched sources).
-      *(22 records verified and loaded after the CR-10 growth pass; 60 target still open.)*
+  _(22 records verified and loaded after the CR-10 growth pass; 60 target still open.)_
 - [x] P1-T06 Pipeline CLI skeleton and `report`.
 - [x] P1-T07 Source registry and `sources.seed.yaml`.
-      *(Three approved sources registered; human sign-off recorded 2026-12-07 and all enabled.)*
+      _(Three approved sources registered; human sign-off recorded 2026-12-07 and all enabled.)_
 - [x] P1-T08 Fetcher: robots, rate limits, conditional GET, content hashing.
 - [x] P1-T09 Deterministic JSON-LD and RSS parsers.
 - [x] P1-T10 Extractor interface, `MockExtractor`, evidence verifier.
@@ -76,7 +76,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P3-T01 Better Auth wiring and profile model.
 - [x] P3-T02 60-second onboarding.
 - [x] P3-T03 Tri-state evaluator, ranker, weights, "why matched".
-- P3-T04 Save/apply flows and applications API.
+- [x] P3-T04 Save/apply flows and applications API.
 - P3-T05 Kanban tracker with keyboard DnD, checklist, notes, reminders, views.
 - P3-T06 Saved filters, alert digests, Resend interface, console transport.
 - P3-T07 Reminder job and ICS export.

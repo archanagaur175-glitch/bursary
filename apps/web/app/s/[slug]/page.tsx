@@ -5,6 +5,7 @@ import { cache } from "react";
 
 import { serverDatabase } from "@/src/db/server";
 import { siteUrl } from "@/src/site";
+import { loadDetailApplicationState, type ApplicationState } from "@/src/applications/state";
 import { loadScholarshipDetail } from "@/src/scholarship/detail-query";
 import { scholarshipJsonLd, serializeJsonLd } from "@/src/scholarship/json-ld";
 import { scholarshipMetadata } from "@/src/scholarship/metadata";
@@ -59,6 +60,14 @@ export default async function ScholarshipPage({ params }: ScholarshipPageProps) 
 
   if (!detail) notFound();
 
+  let application: ApplicationState;
+  try {
+    application = await loadDetailApplicationState(serverDatabase(), slug);
+  } catch (error) {
+    console.error("application state failed:", error instanceof Error ? error.name : "unknown");
+    application = { status: "unavailable" };
+  }
+
   const jsonLd = serializeJsonLd(scholarshipJsonLd(detail, `${siteUrl()}/s/${detail.slug}`));
 
   return (
@@ -68,7 +77,12 @@ export default async function ScholarshipPage({ params }: ScholarshipPageProps) 
         ← Back to scholarships
       </Link>
       <div className="mt-6">
-        <ScholarshipDetail detail={detail} today={today} headingLevel="page" />
+        <ScholarshipDetail
+          detail={detail}
+          today={today}
+          application={application}
+          headingLevel="page"
+        />
       </div>
     </main>
   );

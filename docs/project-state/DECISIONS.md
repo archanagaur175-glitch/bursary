@@ -2,6 +2,23 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D041 — Saving is the first tracker stage, and the API is the only writer
+
+- Why: `saved_scholarships` and `applications` would be two truths for one intention, and a bookmark that never
+  appears on the board is a dead end. One row per user and award, whose stage starts at `saved`, gives the Kanban
+  tracker its first column for free and keeps the detail control, the API and the future board on one record. The
+  provider's deadline is a fact at a moment in time, so saving copies it; a later rollover must not move a goal
+  the applicant set (D020).
+- Consequence: `packages/schema/src/application.ts` holds `saveApplicationInputSchema` (slug plus an optional
+  stage, default `saved`), `applicationStagePatchSchema` and the camelCase `applicationSchema` row.
+  `apps/web/src/applications/query.ts` is the only writer: every statement filters `user_id`, save is
+  insert-or-return-existing, and the deadline snapshot is written once. `GET/POST /api/applications` and
+  `PATCH/DELETE /api/applications/[id]` re-validate bodies, answer 401 without a session, 400 for a bad body, and
+  404 for an id that is missing or owned by someone else — the same answer, so existence cannot be probed.
+  Responses carry `Cache-Control: no-store`. `ApplicationControl` posts to those endpoints and adopts only a
+  response it can parse; the server-rendered first state avoids a Save flash, and a failed read shows
+  `unavailable`, never `none`. `saved_scholarships` stays unused rather than duplicating the truth.
+
 ## D040 — Matching is a tri-state score where stated hard requirements exclude and every point is explained
 
 - Why: a personal match is a claim about the applicant, so it must not turn a missing answer into a veto or a
@@ -340,9 +357,9 @@ Newest first. Each decision records what, why, and any consequence.
 - Why: a record that proves every claim on its page is more trustworthy than one that proves none, but the
   extractor's own confidence still carries information the coverage number cannot see. Keeping the two parts
   separate makes the score explainable and keeps ranking out of it.
-- Consequence: `verifyAndScore` runs `verifyExtraction`, then scores `0.6 × proven-claim coverage + 0.4 ×
-  extractor confidence`. A rejected candidate scores `0`. The score maps to `verified` (no claims removed),
-  `extracted` (some claims nulled) or `rejected`, and is written into the record and its
+- Consequence: `verifyAndScore` runs `verifyExtraction`, then scores the proven-claim coverage at 60% and the
+  extractor's confidence at 40%. A rejected candidate scores `0`. The score maps to `verified` (no claims
+  removed), `extracted` (some claims nulled) or `rejected`, and is written into the record and its
   `verificationEventSchema` event with the source, timestamp, HTTP status, content hash and actor
   `pipeline`. The event is constructed and validated but not persisted; `review_queue` and
   `verification_events` writes land with the end-to-end task.

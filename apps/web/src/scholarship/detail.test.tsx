@@ -64,7 +64,10 @@ const detail: ScholarshipDetailData = {
   ],
 };
 
-const render = () => renderToStaticMarkup(<ScholarshipDetail detail={detail} today="2026-12-10" />);
+const render = () =>
+  renderToStaticMarkup(
+    <ScholarshipDetail detail={detail} today="2026-12-10" application={{ status: "signed-out" }} />,
+  );
 
 describe("the scholarship detail", () => {
   it("names the record and its provider", () => {
@@ -76,6 +79,13 @@ describe("the scholarship detail", () => {
     expect(html).toContain("A fully funded award for postgraduate study.");
   });
 
+  it("offers the tracker to a signed-out visitor without inventing a state", () => {
+    const html = render();
+    expect(html).toContain('aria-label="Your tracker"');
+    expect(html).toContain("Sign in to save this award");
+    expect(html).not.toContain("Save to tracker");
+  });
+
   it("keeps the drawer one heading level below its host", () => {
     const html = render();
     expect(html).toContain('<h2 id="detail-title"');
@@ -85,7 +95,12 @@ describe("the scholarship detail", () => {
 
   it("gives the full page the document h1 and h2 sections", () => {
     const html = renderToStaticMarkup(
-      <ScholarshipDetail detail={detail} today="2026-12-10" headingLevel="page" />,
+      <ScholarshipDetail
+        detail={detail}
+        today="2026-12-10"
+        application={{ status: "signed-out" }}
+        headingLevel="page"
+      />,
     );
     expect(html).toContain('<h1 id="detail-title"');
     expect(html).toContain('<h2 id="eligibility-title"');

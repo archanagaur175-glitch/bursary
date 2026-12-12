@@ -16,9 +16,20 @@ export function Input({
   return <input type={type} className={cx(field, "h-10", className)} {...rest} />;
 }
 
-export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+export function Select({
+  className,
+  children,
+  multiple,
+  ...rest
+}: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cx(field, "h-10", className)} {...rest}>
+    <select
+      multiple={multiple}
+      // A fixed row height belongs to a closed select; a multiple list needs
+      // its own height to show the rows it was given.
+      className={cx(field, multiple ? "h-auto py-2" : "h-10", className)}
+      {...rest}
+    >
       {children}
     </select>
   );

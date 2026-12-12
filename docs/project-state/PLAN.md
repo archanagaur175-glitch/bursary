@@ -74,7 +74,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 ## Phase 3 — Matching, tracker, alerts
 
 - [x] P3-T01 Better Auth wiring and profile model.
-- P3-T02 60-second onboarding.
+- [x] P3-T02 60-second onboarding.
 - P3-T03 Tri-state evaluator, ranker, weights, "why matched".
 - P3-T04 Save/apply flows and applications API.
 - P3-T05 Kanban tracker with keyboard DnD, checklist, notes, reminders, views.

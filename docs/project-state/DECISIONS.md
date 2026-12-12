@@ -2,6 +2,24 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D039 — Onboarding shares the profile contract, and the browser journey runs on the trusted origin with a self-cleaning account
+
+- Why: a form and a server action that each decide what a blank field means will eventually disagree, and a
+  blank GPA must stay unknown rather than become `0`. The onboarding pages are private, so they must not be
+  indexed and must not render an empty form over a failed read — saving that would erase the stored answers. The
+  browser gate also needs a real account, so it must create and remove one honestly instead of leaving rows in
+  the development database.
+- Consequence: `src/profile/form.ts` is the only string ↔ contract conversion (`toProfileInput`), and the same
+  `profileInputSchema` validates again inside `saveProfileAction`, which re-reads the session because a server
+  action is a public endpoint. `/sign-in` is one form that switches between creating an account and signing in;
+  `/onboarding` is `noindex`, redirects to `/sign-in` when signed out, and shows an outage panel instead of a
+  blank form when the read fails. The header's `Account` link is static, so the root layout still reads no
+  cookies and a signed-in visitor is redirected server-side. `ProfileForm` keeps `languageTests` from the stored
+  row through a save even though no control renders it yet. The Playwright journey uses a timestamped
+  `playwright-*@example.org` account, and `e2e/global-teardown.ts` runs `packages/db/scripts/cleanup-e2e.mjs`,
+  which deletes the profile row explicitly (no FK yet) before the user. Better Auth trusts only `siteUrl()`, so
+  the suite moved from `127.0.0.1:3000` to `localhost:3000`; any other origin needs `NEXT_PUBLIC_SITE_URL`.
+
 ## D038 — Auth is Better Auth on our own Postgres, generated schema, and an instance created on first request
 
 - Why: D001 chose Better Auth so sessions live in the database we already operate, with the same behaviour

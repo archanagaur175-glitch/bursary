@@ -67,6 +67,18 @@ describe("form controls", () => {
     expect(html).toContain("Postgraduate");
   });
 
+  it("lets a multiple select size itself instead of clipping its rows", () => {
+    const html = renderToStaticMarkup(
+      <Select aria-label="Destinations" multiple size={8}>
+        <option value="DE">Germany</option>
+      </Select>,
+    );
+
+    expect(html).toContain('multiple=""');
+    expect(html).not.toContain("h-10");
+    expect(html).toContain("h-auto");
+  });
+
   it("associates the checkbox label with the control", () => {
     const html = renderToStaticMarkup(<Checkbox id="remote" label="Remote" />);
     expect(html).toContain('for="remote"');

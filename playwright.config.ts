@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:3000";
+// Matches the default `siteUrl()` origin, which is the one Better Auth trusts.
+const baseURL = "http://localhost:3000";
 
 /**
  * The suite runs against the production build, not `next dev`: hydration
@@ -10,6 +11,8 @@ const baseURL = "http://127.0.0.1:3000";
  */
 export default defineConfig({
   testDir: "./e2e",
+  // The onboarding journey creates a real account; teardown removes it.
+  globalTeardown: "./e2e/global-teardown.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,

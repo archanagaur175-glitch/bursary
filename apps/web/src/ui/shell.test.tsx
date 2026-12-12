@@ -22,6 +22,9 @@ describe("the shell", () => {
     expect(html).toContain('href="/"');
     expect(html).toContain('aria-label="Main"');
     expect(html).toContain("Bursary");
+    // The header stays static: the account link is a plain route, and the page
+    // behind it redirects a signed-in visitor to onboarding.
+    expect(html).toContain('href="/sign-in"');
   });
 
   it("renders the theme toggle with an honest initial label", () => {

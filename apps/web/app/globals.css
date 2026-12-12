@@ -1,24 +1,199 @@
-:root {
-  color-scheme: light dark;
+@import "tailwindcss";
+@import "./tokens.css";
+
+/*
+ * Token → utility mapping. `inline` keeps the utility pointing at the custom
+ * property, so `[data-theme="dark"]` repaints every surface without the theme
+ * ever being baked into the compiled CSS.
+ */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-focus: var(--focus);
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --font-mono: var(--font-code);
+
+  --text-2xs: var(--type-2xs);
+  --text-2xs--line-height: var(--type-2xs--leading);
+  --text-xs: var(--type-xs);
+  --text-xs--line-height: var(--type-xs--leading);
+  --text-sm: var(--type-sm);
+  --text-sm--line-height: var(--type-sm--leading);
+  --text-base: var(--type-base);
+  --text-base--line-height: var(--type-base--leading);
+  --text-lg: var(--type-lg);
+  --text-lg--line-height: var(--type-lg--leading);
+  --text-xl: var(--type-xl);
+  --text-xl--line-height: var(--type-xl--leading);
+  --text-2xl: var(--type-2xl);
+  --text-2xl--line-height: var(--type-2xl--leading);
+  --text-3xl: var(--type-3xl);
+  --text-3xl--line-height: var(--type-3xl--leading);
+  --text-display: var(--type-display);
+  --text-display--line-height: var(--type-display--leading);
+
+  --radius-xs: var(--corner-xs);
+  --radius-sm: var(--corner-sm);
+  --radius-md: var(--corner-md);
+  --radius-lg: var(--corner-lg);
+  --radius-xl: var(--corner-xl);
+  --radius-full: var(--corner-full);
+
+  --shadow-card: var(--elevation-card);
+  --shadow-pop: var(--elevation-pop);
+
+  --ease-out: var(--motion-ease-out);
+  --ease-in-out: var(--motion-ease-in-out);
+  --default-transition-duration: var(--motion-base);
 }
 
-* {
-  box-sizing: border-box;
+@layer components {
+  /*
+   * Browser-native virtualization. A row far outside the viewport skips layout
+   * and paint, and `contain-intrinsic-size` reserves its height so the
+   * scrollbar does not jump when it comes back. No JavaScript, no dependency.
+   */
+  .result-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 20rem;
+  }
+
+  /*
+   * Entry motion for the native dialogs (palette, filter sheet, detail drawer).
+   * Declared only inside `no-preference`: a reader who asked for reduced motion
+   * gets an instant dialog rather than a shortened animation, and the base-layer
+   * reset below still caps any stray transition.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: dialog-in var(--motion-base) var(--motion-ease-out);
+    }
+
+    dialog[open]::backdrop {
+      animation: backdrop-in var(--motion-fast) var(--motion-ease-out);
+    }
+  }
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
 }
 
-body {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  line-height: 1.5;
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
 }
 
-main {
-  margin: 15vh auto;
-  max-width: 42rem;
-  padding: 0 1.5rem;
+@layer base {
+  :root {
+    background-color: var(--paper);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--paper);
+    background-image: var(--texture-grain);
+    background-repeat: repeat;
+    background-size: 200px 200px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--type-base);
+    line-height: var(--type-base--leading);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--type-display);
+    line-height: var(--type-display--leading);
+  }
+
+  h2 {
+    font-size: var(--type-3xl);
+    line-height: var(--type-3xl--leading);
+  }
+
+  h3 {
+    font-size: var(--type-xl);
+    line-height: var(--type-xl--leading);
+  }
+
+  h4 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--type-lg);
+    font-weight: 600;
+    line-height: var(--type-lg--leading);
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-code);
+    font-size: 0.9em;
+  }
+
+  small {
+    font-size: var(--type-sm);
+    line-height: var(--type-sm--leading);
+  }
+
+  a {
+    color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

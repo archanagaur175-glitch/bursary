@@ -2,19 +2,29 @@ import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = "http://127.0.0.1:3000";
 
+/**
+ * The suite runs against the production build, not `next dev`: hydration
+ * errors, streaming and the intercepted routes all behave differently there,
+ * and `pnpm e2e` builds first. The server (and its seeded database) is the same
+ * one Lighthouse measures.
+ */
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  reporter: [["list"], ["html", { open: "never" }]],
+  workers: process.env.CI ? 2 : undefined,
+  reporter: process.env.CI
+    ? [["github"], ["list"], ["html", { open: "never" }]]
+    : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
     trace: "on-first-retry",
+    screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "pnpm --filter @bursary/web dev",
+    command: "pnpm --filter @bursary/web start",
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -55,21 +55,21 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 
 ## Phase 2 — Design system, filter engine, drawer
 
-- P2-T01 Tokens, Tailwind mapping, contrast CI script.
-- P2-T02 No-FOUC theme script, cookie mirror, flash test.
-- P2-T03 Self-hosted fonts (`next/font/local`), type scale, paper grain.
-- P2-T04 UI primitives, focus ring, reduced-motion hook.
-- P2-T05 TopBar and theme toggle.
-- P2-T06 Server query builder with self-excluded facet counts + benchmark.
-- P2-T07 FilterRail, URL state, active filter bar, save-filter dialog.
-- P2-T08 Command palette and token parser.
-- P2-T09 Scholarship card, award meter, effort meter, badges, count ticker.
-- P2-T10 Virtualized results, header, empty states.
-- P2-T11 Detail drawer (intercepting route), eligibility checklist, source trust.
-- P2-T12 Responsive sheets and reduced-motion audit.
-- P2-T13 SSR scholarship pages, JSON-LD, OG.
-- P2-T14 Playwright e2e, axe, Lighthouse CI.
-- P2-T15 Merge and tag `v0.2.0`.
+- [x] P2-T01 Tokens, Tailwind mapping, contrast CI script.
+- [x] P2-T02 No-FOUC theme script, cookie mirror, flash test.
+- [x] P2-T03 Self-hosted fonts (`next/font/local`), type scale, paper grain.
+- [x] P2-T04 UI primitives, focus ring, reduced-motion hook.
+- [x] P2-T05 TopBar and theme toggle.
+- [x] P2-T06 Server query builder with self-excluded facet counts + benchmark.
+- [x] P2-T07 FilterRail, URL state, active filter bar, save-filter dialog.
+- [x] P2-T08 Command palette and token parser.
+- [x] P2-T09 Scholarship card, award meter, effort meter, badges, count ticker.
+- [x] P2-T10 Virtualized results, header, empty states.
+- [x] P2-T11 Detail drawer (intercepting route), eligibility checklist, source trust.
+- [x] P2-T12 Responsive sheets and reduced-motion audit.
+- [x] P2-T13 SSR scholarship pages, JSON-LD, OG.
+- [x] P2-T14 Playwright e2e, axe, Lighthouse CI.
+- [x] P2-T15 Merge and tag `v0.2.0`.
 
 ## Phase 3 — Matching, tracker, alerts
 

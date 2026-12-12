@@ -12,7 +12,9 @@ import postgres from "postgres";
 
 import * as schema from "./schema/index.js";
 
-const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
+// Assembled from parts: a literal relative URL here is scanned by Turbopack as
+// an asset/import reference and fails the web app's build.
+const repoRoot = fileURLToPath(new URL(["..", "..", "..", ""].join("/"), import.meta.url));
 const envPath = `${repoRoot}.env`;
 
 let envLoaded = false;

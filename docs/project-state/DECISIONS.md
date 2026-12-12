@@ -2,6 +2,242 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D037 — Country labels come from a committed ISO map, never from `Intl.DisplayNames`
+
+- Why: the first Playwright run exposed React error #418 on every page — a text mismatch in the server HTML
+  ("Hong Kong SAR China") against the client render ("Hong Kong"). Node and Chromium ship different CLDR
+  versions, so `Intl.DisplayNames` is not a deterministic renderer. React repaired the tree by re-rendering the
+  document, which discarded the `data-theme` attribute the inline bootstrap had written, so the chosen theme
+  vanished on reload. A label must be one fixed string on both sides.
+- Consequence: `scripts/generate-country-names.mjs` writes `apps/web/src/search/country-names.ts` from
+  `packages/db/seeds/countries.json`, and `countryName` is a plain map lookup that falls back to the code itself.
+  `labels.test.ts` fails when the map and the seed drift, so a new country cannot arrive without both. Names are
+  raw ISO 3166 names ("Korea, Republic of"), which is the honest catalogue value rather than a prettified one;
+  the facet, the card, the detail page, the JSON-LD and the OG card read the same function.
+
+## D036 — The browser gate measures the production build, and its budgets are mostly errors
+
+- Why: hydration, streaming and the intercepted routes behave differently in `next dev`, and a gate that only
+  passes in development mode proves nothing about what ships. Axe and Lighthouse are the two checks the plan
+  named, and accessibility is part of "done", so a regression must fail the build rather than warn.
+- Consequence: `pnpm e2e` builds first and `playwright.config.ts` starts `next start` on `127.0.0.1:3000`; a CI
+  run is serialised to two workers with retries and a GitHub reporter, while locally the server is reused if one
+  is already up. `e2e/a11y.ts` audits with the WCAG 2.0/2.1/2.2 A and AA tags plus `best-practice`, so the suite
+  catches things a strict WCAG filter misses (and it caught a real WCAG 2.5.3 failure: the palette trigger's
+  visible "Ctrl K" keycap was absent from its accessible name, so the keycap is now generated content next to
+  `aria-keyshortcuts`). `lighthouserc.cjs` makes accessibility, best practices and SEO errors, performance and
+  the LCP/TBT budgets warnings, and CLS an error, because a shared CI runner makes timing noisy while layout
+  stability is not a machine-speed measurement. `scripts/lighthouse.mjs` sets `CHROME_PATH` to Playwright's own
+  Chromium, so the laptop and the runner measure the same browser; LCP is 0.2 s and CLS 0 on both surfaces today.
+  The Lighthouse run found `/favicon.ico` 404ing (best practices 0.96), fixed by `app/icon.svg`. The CI
+  `browser` job migrates and seeds a `pgvector/pgvector:pg16` service before the build, so the journeys read the
+  committed dataset rather than a mock.
+
+## D035 — Metadata and JSON-LD derive from the record, and the card draws the same facts
+
+- Why: the document a crawler reads and the page a reader sees must not diverge, so both come from the one
+  `loadScholarshipDetail` call (React `cache` scopes it to the request). Structured data is a claim about the
+  record, so it repeats only what the record proves: an amount exists only when minimum and maximum are the same
+  stated figure with a currency, and `eligibleRegion` only when the provider named study countries. The reader
+  also needs a shareable card that does not invent an award or a deadline.
+- Consequence: `src/scholarship/metadata.ts` builds title, description, a slug canonical and matching
+  Open Graph/Twitter tags, and `app/layout.tsx` supplies `metadataBase` plus the `%s | Bursary` template from
+  `siteUrl()` (`NEXT_PUBLIC_SITE_URL`, origin only, localhost fallback, malformed value ignored). The full page
+  emits a schema.org `MonetaryGrant` — funder, `sameAs` as the provider source, `dateModified` from
+  `lastVerifiedAt` — serialised with `<`, `>` and `&` escaped, so a title cannot close the script element; the
+  intercepted drawer emits nothing, because a second document record inside a dialog would describe a page that
+  does not exist. `src/scholarship/og.ts` derives the card copy, saying "Amount not stated" or "Deadline not
+  stated" where the record is silent, and `app/s/[slug]/opengraph-image.tsx` renders 1200×630 with the
+  self-hosted faces, a process-level font cache and a fallback to the built-in face. This Satori build cannot parse
+  a variable font (its fontkit never loads `name`, so `fvar` throws), so `src/fonts/static.ts` drops the variation
+  tables and keeps the default instance rather than committing a second copy of each font. `formatAmountRange`
+  collapses equal bounds, so an exact award reads `€1,400` once instead of as a one-value range.
+
+## D034 — Sheets are native dialogs at both sizes, and motion is opt-in per media query
+
+- Why: the filter rail is a long column, so above the results on a phone it buries the catalogue, while a second
+  rail implementation would drift from the desktop one. The detail drawer already needed a modal frame. A native
+  `<dialog>` supplies Escape, focus containment and the inert background, and a media query is more honest than
+  shortening an animation: reduced motion means no entrance motion at all, not a faster one.
+- Consequence: `FilterSheet` is a `lg:hidden` trigger that opens a native dialog holding the same `FilterRail`;
+  `idPrefix="sheet-"` keeps the duplicated checkbox and save-dialog IDs unique, and choosing a facet navigates
+  the URL without closing the sheet so several filters can be set in one visit. The desktop rail sits in a
+  sticky `hidden lg:block` column. `DrawerShell` is a full-width 92dvh bottom sheet on phones and a right-hand
+  `max-w-xl` panel from `sm`; `max-h-none` is required because the UA dialog `max-height` otherwise clips the
+  panel. `dialog[open]` and `::backdrop` animate only inside `@media (prefers-reduced-motion: no-preference)`,
+  while the base reset still caps every transition. `src/ui/motion-audit.test.ts` reads the shipped
+  `globals.css` and fails if any `animation:` declaration sits outside that query, so a future animation cannot
+  silently ignore the preference. Filtering on a narrow screen without JavaScript is a known gap: the link
+  still filters, but setting one needs the trigger.
+
+## D033 — The drawer and the full page share one loader, and the checklist has three honest states
+
+- Why: an intercepted route that fetched the record its own way would eventually disagree with the page a
+  refresh renders, and a drawer that only exists client-side cannot be linked or read without JavaScript. The
+  eligibility checklist faces the same honesty problem as the seed: a field the provider never stated must not
+  look like a "no", while an explicit exclusion really is one.
+- Consequence: `loadScholarshipDetail` reads the scholarship, its eligibility row and its evidence once, and both
+  `app/@drawer/(.)s/[slug]/page.tsx` and `app/s/[slug]/page.tsx` render the same `ScholarshipDetail`. The
+  intercepted route wraps it in `DrawerShell`, a native `<dialog>` opened with `showModal`, so Escape, focus
+  trapping and the inert background come from the browser; Close, Escape and a backdrop click all call
+  `router.back()`, returning to the filtered URL the reader came from. A direct visit or refresh renders the
+  page, which is also the no-JavaScript path. `notFound()` is called outside the query's `try/catch`, because it
+  throws and would otherwise be swallowed into the outage panel; a database failure shows `DetailUnavailable`,
+  never a false 404. `eligibilityChecklist` returns `yes | no | unknown`: absent arrays and nulls are `unknown`,
+  an explicit `false` is `no`, and an empty `citizenship_in` with no exclusions is the documented "open to all"
+  `yes` (D028). Each row names the evidence field paths that can prove it and folds the first stored verbatim
+  quote; the wording says these are the provider's statements, not a personal match, which lands in P3-T03.
+
+## D032 — Display choices share the URL, pagination links are canonical, and virtualization is CSS
+
+- Why: sort and page size change how the same result set is shown, not which awards match, so they belong in
+  the link but not in the filter chips or "clear all". Building pagination on the server keeps it working
+  without JavaScript, and deriving every href from `serializeFilter` means a page link cannot lose a filter or
+  a page size. A JavaScript list virtualizer would add a dependency and a client render for pages that hold at
+  most 48 rows; the browser already skips off-screen layout when asked.
+- Consequence: `ResultControls` writes `sort` and `size` through `patchFilter`, which returns to page one, and
+  `CLEARED_FILTERS` deliberately leaves both alone. `Pagination` renders only when `pageCount > 1`, clamps a
+  hand-edited page number to the last real page, and uses `rel="prev"`/`rel="next"`; its hrefs carry the whole
+  canonical filter. A page beyond the end is its own empty state rather than a blank list, and an outage stays
+  distinct from an empty catalogue. Result rows carry `.result-row` (`content-visibility: auto`,
+  `contain-intrinsic-size: auto 20rem`) as progressive enhancement: a browser without support renders every
+  row normally. `EmptyResults` diagnoses in order: rows exist on another page, then a search term, then active
+  filters, then an empty catalogue, so the heading never blames the wrong cause.
+
+## D031 — The meters visualise, the labels state
+
+- Why: awards span several orders of magnitude, so a linear bar would flatten most of the catalogue into a sliver;
+  and a decorative bar must never be the only place an amount appears, or a screen reader and a black-and-white
+  printout would lose it. The effort enum already has five ordered levels, so pips can show position without a
+  second scale.
+- Consequence: `awardFraction` is logarithmic over a 100,000 ceiling, clamped at both ends; `awardSpan` fills the
+  interval between a known minimum and maximum, uses the whole track for an open maximum and a small marker for
+  an open minimum, and returns null when both are unknown so no bar is drawn. The exact `formatAmountRange` text
+  always sits beside the bar, and the bar is `aria-hidden`. `effortPips` fills one pip per enum position and none
+  for an unknown level, with the level named beside it. Deadline urgency counts UTC days: passed or today is
+  danger, the final week is warn, the rest of the month is a neutral day count, and anything further names the
+  date. `CountTicker` eases the total with `easeValue` over 450 ms, hides the moving number from assistive
+  technology and puts the final `${n} scholarship(s)` in an `sr-only` live region; `useReducedMotion` skips the
+  animation. Cards stay server components; the page passes one `today` so every card on a page agrees.
+
+## D030 — The palette parses one line into a filter plus its explanation
+
+- Why: a command palette that guesses at a half-understood token would produce a filter nobody asked for and
+  cannot see. Returning the filter together with what was recognised and what was skipped makes the preview and
+  the applied link the same object, and keeps every refusal visible. Because the filter is URL state (D029), the
+  palette must read the current URL when it opens and write the next one when it applies.
+- Consequence: `search/tokens.ts` returns `{ filter, recognised, problems }`. `patchFilter` resets the page and
+  only the fields the line mentions move: list fields add and dedupe, scalar fields replace, free words replace
+  `q`. A currency pass runs before everything else, so `amount:>5000 cur:EUR` and `cur:EUR amount:>5000` agree;
+  an amount without a currency is reported, never converted. Quoted spans keep multi-word values, and a token
+  starting with a quote stays free text even when it contains a colon. A token is applied whole or skipped whole,
+  so `level:pg,bogus` changes nothing; the vocabulary (aliases, enum labels, amount shapes, dates) lives in
+  `token-syntax.ts` and is tested with the parser. The palette is mounted once in the root layout and the header
+  trigger shares a module store with it, so `Cmd/Ctrl+K` works on every page. Opening reads
+  `window.location.search` instead of `useSearchParams`, which keeps the static shell free of a Suspense
+  boundary; applying always navigates to `/` with the canonical query. A native `<dialog>` supplies focus
+  trapping and Escape, and its `close` event keeps the store in step with Enter, Cancel, Escape and a backdrop
+  click.
+
+## D029 — The URL is the filter state, and the rail reads its own counts
+
+- Why: a filter kept in component state cannot be shared, bookmarked or restored by the back button, and two
+  copies of the state (client and server) drift. Keeping the filter in the query string makes the server the only
+  place results are computed and makes the link itself the saved filter until accounts exist.
+- Consequence: `search/url.ts` parses every parameter through the shared schema, dropping a bad value without
+  discarding the rest; a range that is the wrong way round is dropped as a pair rather than half-applied.
+  Serialising is canonical (defaults omitted, lists sorted), and `patchFilter` returns to page one whenever a
+  filter changes. The rail renders the self-excluded counts from P2-T06, disables a zero-count option so a click
+  cannot produce an empty result, and folds lists longer than eleven into a `<details>` disclosure. Filter changes
+  push a new URL inside `useTransition`, so the bar and the rail can show "Updating results…" and the back button
+  walks the filter history. "Clear all" resets filters only, not sort or page size. `SaveFilterDialog` does not
+  pretend to persist: it states that saved filters arrive with the account in Phase 3 and offers to copy the
+  current link, which really is the filter. `packages/db/src/client.ts` builds its repository-root URL from parts,
+  because Turbopack treats a literal `new URL("../../../", import.meta.url)` as a module reference and failed the
+  build; the built `/` route is dynamic (`ƒ`), which is the price of server-rendered results.
+
+## D028 — The filter becomes a pure plan, and facets count themselves out
+
+- Why: the rules that decide what a filter means (when a null still matches, which clause a facet owns, when a
+  combination cannot be answered) are product rules, not SQL. Keeping them in a pure function makes them
+  unit-testable without a database, keeps the SQL builder to a translation role, and puts the "unknown is not
+  failure" rule in one visible place.
+- Consequence: `buildPlan(filter, exclude?)` returns ordered clauses; `exclude` drops only the facet's own clause,
+  which is what gives a facet its self-excluded count while the other filters stay applied. An amount range with no
+  currency is an `impossible` clause rather than an implicit conversion, because a guessed exchange rate is a
+  fabricated number. Empty `citizenship_in` means open to everyone; an empty study-country or discipline list is
+  unknown and matches only when `includeUnknown` is set. Array filters go through Drizzle's `arrayOverlaps` /
+  `arrayContains` / `inArray` helpers, because a bare `sql` array parameter produced malformed literals. Rows are
+  ordered by the chosen sort plus `scholarships.id`, so pagination cannot repeat a row when the sort key ties. The
+  integration suite skips when `DATABASE_URL` or the `scholarships` table is absent, so CI without a seeded database
+  still runs the pure plan tests.
+
+## D027 — The shell lives in the root layout, and the toggle reads the bootstrap's result
+
+- Why: a header rendered per page would drift, and the skip link only helps if it is the first focusable element
+  in the document. The toggle faces a hydration constraint: the server cannot know the cookie or the OS setting,
+  so any label derived from the theme at render time would either mismatch or lie.
+- Consequence: `<SkipLink />`, `<TopBar />` and the theme script are the first three body elements; every page
+  supplies `<main id="main">`. `ThemeToggle` renders the same markup on the server and on the first client render
+  (`Switch to dark theme`, moon icon), then adopts `data-theme` from `<html>` in an effect and flips it with
+  `applyTheme`, which also rewrites the cookie. The header sits at `z-index: var(--layer-header)` and uses
+  `bg-paper/95` with a backdrop blur, so scrolling content does not bleed through. Iconography is inline SVG with
+  `aria-hidden`, not an icon dependency.
+
+## D026 — Primitives are class-only, and reduced motion is read through one store
+
+- Why: the contrast audit only describes what the interface actually renders if components paint with the token
+  utilities; inline colours would bypass it. And a per-component `matchMedia` read would subscribe once per
+  component, disagree about the server snapshot and re-check after paint.
+- Consequence: `src/ui` holds `Button`, `Input`, `Select`, `Checkbox`, `Badge`, `Card`, the `cx` joiner and
+  `useReducedMotion`. Every variant uses an audited pair (`on-accent` on `accent`, `ink` on `surface` or
+  `surface-sunken`, `accent` on `paper`/`surface`) and the global `:focus-visible` ring in `globals.css` is never
+  removed, so no primitive can opt out of a visible focus state. `useReducedMotion` reads a single module-level
+  store through `useSyncExternalStore` with a server snapshot of `false`; the media-query listener is attached once
+  and unsubscribed on unmount. Component tests render static markup and assert attributes and classes, which
+  required `oxc.jsx.runtime = "automatic"` in `vitest.config.ts` because the app tsconfig keeps `jsx: preserve`
+  for Next. Animation itself starts in P2-T05, and the rendered motion check belongs to P2-T14.
+
+## D025 — Two self-hosted variable faces, and the paper grain is an inline SVG tile
+
+- Why: `next/font/local` keeps the build deterministic and offline, avoids a third-party request before the first
+  paint, and removes the privacy and availability questions a font CDN brings. Variable faces cover the whole
+  weight range in one file per family, and a serif display face against the warm paper palette carries the
+  editorial tone the product wants.
+- Consequence: `Inter` (body) and `Fraunces` (headings) are committed under `apps/web/src/fonts` with their OFL
+  licences, wired in `fonts.ts` and applied as the two classes on `<html>`; `tokens.css` keeps the fallback stacks
+  behind the injected `--font-body-face` / `--font-heading-face`. The tokens are named `--font-body` and
+  `--font-heading` because a `--font-display` token would collide with Tailwind's `--font-display` mapping. The
+  grain is an SVG `feTurbulence` data URI (`--texture-grain`, 5.5% light / 9% dark), so no texture request and no
+  image asset; its opacity stays low enough that the audited background ratios still describe what users see.
+  Swapping a family means replacing the file, its licence and the README row, not editing a CDN URL.
+
+## D024 — The theme is applied by an inline body script and mirrored in a cookie, not read at SSR
+
+- Why: reading the cookie with `cookies()` in the root layout would make every route dynamic and cost the static
+  shell this phase is built on, while a client-side effect runs after the first paint and flashes. A synchronous
+  inline script satisfies both requirements for the price of one small string.
+- Consequence: `THEME_SCRIPT` is the first element in `<body>`, reads the `bursary-theme` cookie, falls back to
+  `prefers-color-scheme` and stamps `data-theme` plus `color-scheme` on `<html>` before the body is parsed.
+  `applyTheme` writes the same cookie (`path=/; max-age=31536000; samesite=lax`) so the next visit is decided
+  without waiting for JS; P2-T05's toggle is its only caller. `<html>` carries `suppressHydrationWarning` because
+  the script changes attributes React did not render. The script is inlined, so the Phase 4 CSP task must allow
+  it by nonce or hash. The tests execute the shipped string against stubbed `window`/`document`, so they prove the
+  script the browser runs rather than a parallel copy; a real-browser flash check rides with Playwright in P2-T14.
+
+## D023 — Design tokens live in CSS, and the contrast audit reads the shipped stylesheet
+
+- Why: a token file plus a TypeScript mirror would drift, and a generated mirror adds a build step that can be
+  skipped. Reading the same bytes the browser ships makes the audit evidence rather than a claim, and keeps
+  `apps/web/app/tokens.css` as the only place a colour is defined.
+- Consequence: `globals.css` maps the tokens into Tailwind v4 with `@theme inline`, so utilities resolve to
+  `var(--paper)` and a `[data-theme="dark"]` switch repaints without a second compiled theme. `src/theme/color.ts`
+  implements the WCAG 2.2 relative-luminance and ratio maths, `css-tokens.ts` strips comments and reads one
+  selector block, and `contrast.ts` lists every text (4.5:1) and control/focus (3:1) pair the interface renders.
+  `pnpm check:contrast` audits the real file in CI. The audit fails loudly on a missing token, which caught the
+  block reader dropping the first declaration of a block. The mono token is named `--font-code` because a
+  `--font-mono: var(--font-mono)` theme mapping would be a CSS cycle.
+
 ## D022 — Build-script approvals live in `allowBuilds`, and esbuild is pinned as a direct devDependency
 
 - Why: pnpm 11 moved the dependency build allowlist to `allowBuilds` and only migrates `onlyBuiltDependencies`,

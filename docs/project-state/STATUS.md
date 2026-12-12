@@ -1,12 +1,12 @@
-# STATUS (last updated: 2026-12-11T16:40:00Z)
+# STATUS (last updated: 2026-12-11T17:05:00Z)
 
 ## Active
 
-- Phase: 2 — Design system, filter engine, drawer | Gate state: **`CONTINUE: PHASE 2` granted 2026-12-09**;
-  work is on `phase/2-design-system` from `v0.1.1`
-- Current task: P2-T14 is done (Playwright e2e, axe and Lighthouse CI).
-- Next Action (single concrete step): implement P2-T15 — phase-end verification, then merge
-  `phase/2-design-system` to `main` and tag `v0.2.0`.
+- Phase: 2 — Design system, filter engine, drawer | **complete, merged to `main` and tagged `v0.2.0`** on
+  2026-12-11. Gate state: `CONTINUE: PHASE 2` (2026-12-09) is spent; Phase 3 needs `CONTINUE: PHASE 3`.
+- Current task: P2-T15 is done (phase-end gate, merge and release).
+- Next Action (single concrete step): stop. On `CONTINUE: PHASE 3`, start P3-T01 (Better Auth wiring and the
+  profile model) from tag `v0.2.0`.
 - Resume Snapshot: `apps/web/app/page.tsx` is the server-rendered Discover surface: it parses the query string
   through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, keeps `FilterRail` in a
   sticky `hidden lg:block` column, and on narrow screens offers `FilterSheet` (a `lg:hidden` trigger opening a
@@ -23,12 +23,21 @@
   mounted in `app/layout.tsx` (grammar in `src/search/tokens.ts`). `src/theme/`, `src/fonts/` and `src/ui/` carry
   the design system and shell from P2-T01…T05. The `/`, `/s/[slug]`, `/(.)s/[slug]` and
   `/s/[slug]/opengraph-image` routes are dynamic (`ƒ`) and were verified against Neon. Phase 1 remains at tag
-  `v0.1.1` on `main`. `e2e/` holds the 19-check Playwright suite (shell, discover, accessibility/axe, metadata);
-  `lighthouserc.cjs` carries the budgets and `scripts/lighthouse.mjs` runs it with Playwright's Chromium. Both
-  need a built app and a migrated, seeded database, so `pnpm e2e` and `pnpm lighthouse` build first and
-  `playwright.config.ts` starts `next start` on `127.0.0.1:3000`.
+  `v0.1.1`; Phase 2 is `v0.2.0`. `e2e/` holds the 19-check Playwright suite (shell, discover, accessibility/axe,
+  metadata); `lighthouserc.cjs` carries the budgets and `scripts/lighthouse.mjs` runs it with Playwright's
+  Chromium. Both need a built app and a migrated, seeded database, so `pnpm e2e` and `pnpm lighthouse` build first
+  and `playwright.config.ts` starts `next start` on `127.0.0.1:3000`.
 
 ## Completed (newest first)
+
+- [x] P2-T15 Phase-end gate, merge and tag `v0.2.0` — the full definition-of-done gate re-ran green on the
+  final tree: `pnpm typecheck`, `pnpm lint` (exit 0), `pnpm test` (64 files, 455 tests), `pnpm check:contrast`
+  (4), `pnpm build` (`/`, `/(.)s/[slug]`, `/s/[slug]`, `/s/[slug]/opengraph-image` dynamic; `/icon.svg` static),
+  `pnpm exec playwright test` (19/19), `node scripts/lighthouse.mjs` (exit 0, no failed assertions) and
+  `pnpm prepush:check`. The gate caught one real defect: the P2-T06 latency benchmark — six round-trips to the
+  hosted database — exceeded vitest's default 5 s test timeout in one of five full-suite runs, so it now carries
+  an explicit 30 s timeout while its 2000 ms average assertion is unchanged. `phase/2-design-system` merged to
+  `main` (no fast-forward) and tagged `v0.2.0` — commits `febc805`, `417726a`, `bcab1f3` plus this state commit
 
 - [x] P2-T14 Playwright e2e, axe and Lighthouse CI — `e2e/` runs against the production build
   (`playwright.config.ts` starts `next start` on `127.0.0.1:3000`; `pnpm e2e` builds first): the shell and
@@ -139,7 +148,54 @@ Risks: the dataset is 22 against a 60 target (CR-10); there is no real extractor
 discovery still needs the link-following extractor or the DAAD data file; events, review items, cycles and crawl
 state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
 
+## Phase 2 summary
+
+| Area | Evidence |
+|---|---|
+| Tokens | `app/tokens.css` as the only colour source, mapped with `@theme inline`; `pnpm check:contrast` audits 15 pairs in both themes |
+| Theme | inline body script reads the cookie before paint, mirrors it on toggle; no FOUC, `data-theme` survives a reload (e2e) |
+| Type | Inter and Fraunces self-hosted through `next/font/local` with their OFL licences; paper grain is an inline SVG tile |
+| Shell | skip link, sticky header, theme toggle, one palette mounted in the root layout |
+| Filter engine | pure `buildPlan` with self-excluded facet counts; the URL is the only filter state; 22/11/8/4/4/0 row readings on Neon |
+| Palette | token grammar (`level`, `country`, `amount`, `cur`, `q`, …) with an explanation of every skipped token; `Cmd/Ctrl+K` |
+| Cards | award and effort meters, status/verification badges, UTC deadline urgency, count ticker that respects reduced motion |
+| Results | header, sort and page size in the URL, canonical pagination links, four distinct empty states and an outage state |
+| Detail | intercepted drawer and full page share one loader; tri-state checklist with folded verbatim evidence; source trust |
+| Responsive | native `<dialog>` filter sheet below `lg`, drawer as a phone sheet and a `sm` side panel; motion only under `no-preference` |
+| Metadata | per-record title/description/canonical, one `MonetaryGrant` JSON-LD record, 1200×630 OG card from the same loader |
+| Gate | typecheck, lint, 64 files / 455 tests, contrast, build, 19/19 Playwright, axe on six surfaces, Lighthouse budgets |
+
+Feature commits: `db2c9e2` · `559df9f` · `6b66674` · `6d38115` · `90a3f29` · `66e8de5` · `bcab51e` · `1a8aafa` ·
+`35614de` · `0651a0d` · `73511bb` · `94b4363` · `d7bfb53` · `febc805` · `bcab1f3`, one state commit per task.
+Tag: `v0.2.0` on the merge commit.
+
+Risks: the catalogue is still 22 rows (CR-10), so the filters, the virtualization and the OG card are proven on a
+small set; `NEXT_PUBLIC_SITE_URL` is unset, so canonical and `og:url` fall back to `localhost:3000` until P4-T08;
+the `browser` CI job had not run on a runner when this was written; Lighthouse scores are one sample each and
+performance ranged 0.91–0.98 across runs on the same build (Speed Index is the noisy metric; LCP stayed 0.2 s,
+CLS 0). Saved filters do not persist yet (P3-T06). Blocked: nothing.
+
 ## Verification Log
+
+Phase 2 phase-end gate, merge and release (2026-12-11):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4 tests).
+- `pnpm test` → PASS — 64 files, 455 tests, re-run **four** consecutive times green after the fix below. The
+  first gate run failed once: `apps/web/src/search/query.test.ts > stays inside the latency budget` hit
+  vitest's 5 s default while performing six round-trips to the hosted database. The assertion (2000 ms
+  average) was untouched; the test now declares a 30 s harness timeout so a cold connection cannot look like a
+  slow query. Four further full-suite runs and four runs of the two Neon-guarded files alone were green.
+- `pnpm build` → PASS — `ƒ /`, `ƒ /(.)s/[slug]`, `ƒ /s/[slug]`, `ƒ /s/[slug]/opengraph-image`, `○ /icon.svg`,
+  `○ /_not-found`.
+- `pnpm exec playwright test` → PASS — **19/19** in 19.3 s against `next start` on `127.0.0.1:3000`.
+- `node scripts/lighthouse.mjs` → PASS (exit 0), `assertion-results.json` empty across two runs. First run: `/`
+  performance 0.91 (Speed Index 4.2 s while FCP and LCP were both 0.2 s), accessibility 1, best practices 1,
+  SEO 1, TBT 0 ms, CLS 0.0001; the detail page 1/1/1/1, LCP 202 ms, TBT 2 ms. Second run on the same build: `/`
+  performance 0.97 (Speed Index 1.9 s), detail 1. Every error-level assertion held in both. The 0.91 is one
+  screenshot-timing sample, not a code change — nothing but docs and a test timeout moved between runs — and is
+  recorded here rather than hidden.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 258 tracked text files scanned.
+- Merge and tag: `phase/2-design-system` into `main` with `--no-ff`, annotated tag `v0.2.0` on the merge commit.
 
 Phase 2 Playwright e2e, axe and Lighthouse CI (2026-12-11):
 

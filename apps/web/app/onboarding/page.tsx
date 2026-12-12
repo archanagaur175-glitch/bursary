@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getSession } from "@/src/auth/session";
 import { serverDatabase } from "@/src/db/server";
+import { isMatchProfileBlank } from "@/src/match/evaluate";
 import { profileToForm } from "@/src/profile/form";
 import { ProfileForm } from "@/src/profile/profile-form";
 import { loadProfile } from "@/src/profile/query";
@@ -46,6 +47,11 @@ export default async function OnboardingPage() {
         </p>
         <p className="mt-4 flex flex-wrap items-center gap-3 text-sm text-ink-muted">
           <span>Signed in as {session.user.email}</span>
+          {profile && !isMatchProfileBlank(profile) ? (
+            <Link href="/matches" className="text-accent">
+              See your matches
+            </Link>
+          ) : null}
           <SignOutButton />
         </p>
       </header>

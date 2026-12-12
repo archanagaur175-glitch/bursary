@@ -22,7 +22,7 @@ describe("the onboarding form", () => {
     expect(html).toContain("About you");
     expect(html).toContain("What you want to study");
     expect(html).toContain("Funding situation");
-    expect(html).toContain("Save and browse");
+    expect(html).toContain("Save and see matches");
     expect(html).toContain('href="/"');
     expect(html).toContain("Skip for now");
     // No field starts invalid, because nothing has been submitted yet.

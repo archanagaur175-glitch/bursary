@@ -2,6 +2,26 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D040 — Matching is a tri-state score where stated hard requirements exclude and every point is explained
+
+- Why: a personal match is a claim about the applicant, so it must not turn a missing answer into a veto or a
+  guess. An award that states a level, citizenship, residency or minimum grade the applicant cannot meet is not
+  a lower-ranked option — it is not an option; a destination or field the applicant did not choose is a
+  preference, not a bar. And a score nobody can inspect is a black box, so the same object must carry its
+  reasons.
+- Consequence: `src/match/reasons.ts` holds one check per criterion and `src/match/evaluate.ts` tallies eight
+  weights: level and citizenship 20, residency and GPA 10, age 5 (hard — a stated mismatch excludes), study
+  destination 15, field 10 and need 10 (soft — a mismatch only lowers the score). `unknown` adds no weight and
+  never excludes, and the score is `round(100 × earned / possible)`, so an award that states little is not
+  penalised for its silence. GPA is compared as a fraction of each scale, so 88/100 can meet 3.5/4. An empty
+  `citizenship_in` with no exclusions still means open to all (D028). `loadMatchCandidates` reads every live
+  award with its full eligibility row; `rankMatches` drops hard mismatches and orders by score, nearest deadline
+  (unknown last), title and slug. `/matches` is private and `noindex`, shows an onboarding prompt for a blank
+  profile rather than a scoreless list, an outage panel rather than an empty catalogue, and at most 50 cards;
+  each card carries a `Fit N/100` badge and a native `<details>` panel naming every match, gap and unknown.
+  Ruled-out awards are counted, never silently hidden. The public catalogue still passes no `match`, because a
+  visitor without a profile has nothing to compare.
+
 ## D039 — Onboarding shares the profile contract, and the browser journey runs on the trusted origin with a self-cleaning account
 
 - Why: a form and a server action that each decide what a blank field means will eventually disagree, and a

@@ -16,6 +16,12 @@ export function TopBar() {
         </Link>
         <nav aria-label="Main" className="flex items-center gap-2">
           <Link
+            href="/matches"
+            className="rounded-sm px-2 py-1 text-sm text-ink-muted no-underline hover:text-ink"
+          >
+            Matches
+          </Link>
+          <Link
             href="/sign-in"
             className="rounded-sm px-2 py-1 text-sm text-ink-muted no-underline hover:text-ink"
           >

@@ -78,7 +78,7 @@ export function ProfileForm({ initial }: ProfileFormProps) {
       return;
     }
 
-    router.push("/");
+    router.push("/matches");
     router.refresh();
   }
 
@@ -206,7 +206,7 @@ export function ProfileForm({ initial }: ProfileFormProps) {
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
         <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save and browse"}
+          {saving ? "Saving…" : "Save and see matches"}
         </Button>
         <Link href="/" className="text-sm text-accent">
           Skip for now

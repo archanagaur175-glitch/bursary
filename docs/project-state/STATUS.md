@@ -1,48 +1,44 @@
-# STATUS (last updated: 2026-12-12T17:50:00Z)
+# STATUS (last updated: 2026-12-12T23:40:00Z)
 
 ## Active
 
 - Phase: 3 — Matching, tracker, alerts | in progress on `phase/3-matching-tracker`, branched from `v0.2.0`
   after `CONTINUE: PHASE 3` (2026-12-12). Phase 2 stays released at tag `v0.2.0`.
-- Current task: P3-T02 is done (sign-up/sign-in and the 60-second onboarding form).
-- Next Action (single concrete step): P3-T03 (tri-state evaluator, ranker, weights, "why matched") — start with
-  the pure evaluator over `profileSchema` and `scholarship_eligibility`, then feed it the ranked list.
-- Resume Snapshot: `app/sign-in/page.tsx` sends a signed-in visitor to `/onboarding`; `app/onboarding/page.tsx`
-  sends a signed-out one to `/sign-in`, loads the row with `loadProfile` and renders `ProfileForm` from
-  `profileToForm(profile)`, or an honest outage panel that never renders a blank form. `src/profile/form.ts`
-  converts strings ↔ `profileInputSchema` (blank is null; a comma decimal is reported, not rounded), and
-  `src/profile/actions.ts` (`saveProfileAction`) re-checks the session and re-parses the payload. Controls live in
-  `profile-fields.tsx`, options in `options.ts` (11 ISCED-F fields, 249 countries sorted by code unit). The
-  header's static `Account` link keeps the root layout cookie-free. `e2e/auth.spec.ts` runs the journey on
-  `http://localhost:3000` (Better Auth trusts only `siteUrl()`); `e2e/global-teardown.ts` deletes its
-  `playwright-*@example.org` users through `packages/db/scripts/cleanup-e2e.mjs`. No schema change in P3-T02.
+- Current task: P3-T03 is done (tri-state evaluator, ranker, weights, "why this matches").
+- Next Action (single concrete step): P3-T04 (save/apply flows and applications API) — design the
+  saved/planned/applied states and their ownership rules on top of the existing match and profile code.
+- Resume Snapshot: `/matches` requires a session, is `noindex`, and shows an onboarding prompt for a blank
+  profile and an outage panel when either read fails. `src/match/reasons.ts` holds one check per criterion and
+  `evaluate.ts` tallies eight weights (level/citizenship 20, residency/GPA 10, age 5; study country 15,
+  discipline/need 10) where unknown scores nothing and never excludes; `rank.ts` drops hard mismatches and
+  orders by score, nearest deadline (unknown last), title and slug. `match-summary.tsx` renders the `Fit N/100`
+  badge and a native `<details>` "Why this matches"; `ScholarshipCard` takes an optional `match`. Onboarding
+  saves to `/matches`, the header has a static `Matches` link, and `e2e/auth.spec.ts` checks the signed-out
+  redirect, axe on `/matches` and a real fit panel. No schema change in P3-T03.
 
 ## Completed (newest first)
 
-- [x] P3-T02 60-second onboarding — `/sign-in` is one form for creating an account and signing in (Better Auth
-  owns validation and its message is shown verbatim); `/onboarding` is private and noindex, redirecting to
-  `/sign-in` without a session and rendering an outage panel rather than a blank form when the profile read
-  fails. `src/profile/form.ts` converts form strings to `profileInputSchema` (blank stays `null`, a comma decimal
-  is reported instead of saved as an integer) and `src/profile/actions.ts` re-checks the session and re-parses
-  the payload server-side. The fields are education level, age, citizenship, residence, the 11 ISCED-F fields,
-  up to 50 study destinations (native multi-select), GPA and its scale, and a tri-state need-based answer;
-  language tests have no control but survive a save. `src/ui/field-controls.tsx` now lets a multiple select size
-  itself instead of inheriting the closed select's `h-10`. The header gained a static `Account` link; the root
-  layout still reads no cookies. `e2e/auth.spec.ts` runs the whole journey with axe on both new pages, and
-  `e2e/global-teardown.ts` → `packages/db/scripts/cleanup-e2e.mjs` removes the account it created
+- [x] P3-T03 tri-state matcher, ranker and "why this matches" — `evaluateMatch` compares the profile with
+  `scholarship_eligibility` across eight criteria: level, citizenship, residency, GPA (as a fraction of each
+  scale), age, study destination, field and need. Level, citizenship, residency, GPA and age are hard, so a
+  stated mismatch rules an award out; destination, field and need only lower the score. Unknown earns no weight
+  and never excludes, and the score is earned over applicable points. `loadMatchCandidates` reads every live
+  award with its full eligibility row, `rankMatches` orders the survivors by score, nearest deadline, title and
+  slug, and `/matches` renders at most 50 cards with an `Fit N/100` badge and a native `<details>` why panel;
+  ruled-out awards are counted, never silently hidden
+
+- [x] P3-T02 60-second onboarding — one `/sign-in` form creates an account or signs in, `/onboarding` is private
+  and `noindex` with an outage panel rather than a blank form, and `profileInputSchema` validates in the form and
+  again in `saveProfileAction`. The fields are level, age, citizenship, residence, the 11 ISCED-F fields, up to
+  50 destinations, GPA and scale, and a tri-state need answer. The header gained a static `Account` link, and
+  `e2e/auth.spec.ts` runs the journey with axe and a self-cleaning `playwright-*@example.org` account — commit
+  `ea30672`
 
 - [x] P3-T01 Better Auth wiring and the profile model — `better-auth@1.7.30` with its Drizzle adapter on the one
-  shared `serverDatabase()` pool (the four `searchDatabase()` call sites and the old `src/search/server.ts` are
-  gone), email + password only, lazy instance so `next build` still needs no database, `nextCookies` last.
-  `app/api/auth/[...all]/route.ts`, `src/auth/client.ts` and `src/auth/session.ts` (`getSession`,
-  `requireUser` → 401 `UnauthenticatedError`) complete the wiring. The four auth tables were generated by
-  `pnpm dlx auth@1.7.30 generate` into `packages/db/src/schema/auth.ts` and committed, not hand-written;
-  `0001_equal_mulholland_black.sql` created them and `0002_thin_ezekiel.sql` widened `profiles.gpa`/`gpa_scale`
-  to `real` under CR-12. `packages/schema/src/profile.ts` defines `profileInputSchema` (defaults, ISO codes,
-  fractional GPA within its scale, strict keys), `profileSchema` (stored row) and `DEFAULT_PROFILE_INPUT`;
-  `apps/web/src/profile/query.ts` adds `loadProfile` and a full-replace `saveProfile` upsert. 18 new tests over
-  67 files/473 green, and a real HTTP pass ran sign-up → get-session → sign-out → sign-in → wrong password
-  against `next start`, deleting its test user — commit `f3dd917`
+  shared `serverDatabase()` pool, email + password only, lazy instance, `nextCookies` last. The four auth tables
+  were generated into `packages/db/src/schema/auth.ts`; `0001` created them and `0002` widened the profile GPA
+  to `real` under CR-12. `profileInputSchema`/`profileSchema`, `loadProfile` and a full-replace `saveProfile`
+  complete the model — commit `f3dd917`
 
 - [x] P2-T01…T15 design system, filter engine and drawer — released as `v0.2.0` on 2026-12-12. The per-task
   detail, commits and gate numbers are in the Phase 2 summary below and
@@ -63,24 +59,13 @@ CR-11); the full table is in `git log -- docs/project-state/STATUS.md`.
 
 ## Phase 2 summary
 
-| Area | Evidence |
-|---|---|
-| Tokens | `app/tokens.css` as the only colour source, mapped with `@theme inline`; `pnpm check:contrast` audits 15 pairs in both themes |
-| Theme | inline body script reads the cookie before paint, mirrors it on toggle; no FOUC, `data-theme` survives a reload (e2e) |
-| Type | Inter and Fraunces self-hosted through `next/font/local` with their OFL licences; paper grain is an inline SVG tile |
-| Shell | skip link, sticky header, theme toggle, one palette mounted in the root layout |
-| Filter engine | pure `buildPlan` with self-excluded facet counts; the URL is the only filter state; 22/11/8/4/4/0 row readings on Neon |
-| Palette | token grammar (`level`, `country`, `amount`, `cur`, `q`, …) with an explanation of every skipped token; `Cmd/Ctrl+K` |
-| Cards | award and effort meters, status/verification badges, UTC deadline urgency, count ticker that respects reduced motion |
-| Results | header, sort and page size in the URL, canonical pagination links, four distinct empty states and an outage state |
-| Detail | intercepted drawer and full page share one loader; tri-state checklist with folded verbatim evidence; source trust |
-| Responsive | native `<dialog>` filter sheet below `lg`, drawer as a phone sheet and a `sm` side panel; motion only under `no-preference` |
-| Metadata | per-record title/description/canonical, one `MonetaryGrant` JSON-LD record, 1200×630 OG card from the same loader |
-| Gate | typecheck, lint, 64 files / 455 tests, contrast, build, 19/19 Playwright, axe on six surfaces, Lighthouse budgets |
-
-Feature commits: `db2c9e2` · `559df9f` · `6b66674` · `6d38115` · `90a3f29` · `66e8de5` · `bcab51e` · `1a8aafa` ·
-`35614de` · `0651a0d` · `73511bb` · `94b4363` · `d7bfb53` · `febc805` · `bcab1f3`, one state commit per task.
-Tag: `v0.2.0` on the merge commit.
+Tokens in `app/tokens.css` (15 audited pairs, both themes) with an inline no-FOUC theme script; Inter and
+Fraunces self-hosted; class-only primitives and one motion store; a pure `buildPlan` with self-excluded facet
+counts where the URL is the only filter state; the token-grammar palette on `Cmd/Ctrl+K`; award and effort
+meters with honest unknowns; URL-owned sort/page size and canonical pagination; an intercepted drawer and full
+page sharing one loader with a tri-state, evidence-folded checklist; native sheets at both sizes; per-record
+metadata, JSON-LD and OG card. Gate: typecheck, lint, 64 files/455 tests, contrast, build, 19/19 Playwright,
+axe on six surfaces, Lighthouse budgets; feature commits `db2c9e2`…`bcab1f3`; tag `v0.2.0` on merge `9b7662b`.
 
 Risks: the catalogue is still 22 rows (CR-10), so the filters, the virtualization and the OG card are proven on a
 small set; `NEXT_PUBLIC_SITE_URL` is unset, so canonical and `og:url` fall back to `localhost:3000` until P4-T08;
@@ -90,21 +75,24 @@ each and performance ranged 0.91–0.98 across runs on the same build (Speed Ind
 
 ## Verification Log
 
+Phase 3 P3-T03 matcher and the matches page (2026-12-12):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4, no new pair).
+- `pnpm test` → PASS — **76 files, 542 tests** (44 new: 29 evaluator cases, 5 ranker, 3 Neon-guarded query,
+  6 summary, 1 card integration).
+- `pnpm build` → PASS — adds `ƒ /matches`; `/`, the drawer, detail, auth and onboarding routes unchanged.
+- `pnpm exec playwright test` → PASS — **22/22** in 20.1 s on `http://localhost:3000`: saving a profile lands on
+  `/matches` with a fit badge and a why panel, axe is clean there, and onboarding shows "See your matches". The
+  first run failed axe on a repeated `Personal fit` landmark, fixed by using a plain container; teardown left
+  **0** accounts and **0** profile rows (counted directly against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 299 tracked text files.
+
 Phase 3 P3-T02 onboarding (2026-12-12):
 
-- `pnpm typecheck` → PASS (packages and web); `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
-- `pnpm test` → PASS — **72 files, 498 tests** (25 new: form conversion, option/contract drift, the server
-  action's session/validation/failure paths, the sign-in surface and the multiple-select height).
-- `pnpm build` → PASS — adds `ƒ /onboarding` and `ƒ /sign-in`; `/`, the intercepted route, the detail page, the
-  card and `/api/auth/[...all]` are unchanged.
-- `pnpm exec playwright test` → PASS — **21/21** in 17.5–21.3 s across two runs on `http://localhost:3000`:
-  signed-out `/onboarding` → `/sign-in`, then sign-up → onboarding (axe on both pages) → save → reload shows the
-  stored answers → sign out → `/onboarding` redirects again. `globalTeardown` then left **0**
-  `playwright-*@example.org` users (counted directly against Neon after the final run).
-- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 272 tracked text files scanned.
-- Two defects found by the first browser runs: Better Auth rejected the suite's `127.0.0.1` origin because it
-  trusts exactly `siteUrl()` — the suite now runs on `localhost:3000`; and a radio locator matched "No" inside
-  "Prefer not to say", fixed with an exact-name match (a test defect, not a product one).
+- typecheck, lint, contrast (4) PASS; `pnpm test` 72 files/498 tests (25 new); `pnpm build` adds
+  `ƒ /onboarding` and `ƒ /sign-in`; `pnpm exec playwright test` 21/21 with axe on both pages and 0 test users
+  left; `pnpm prepush:check` PASS (272 files). Two browser-run defects: Better Auth trusts exactly `siteUrl()`,
+  so the suite moved from `127.0.0.1` to `localhost:3000`, and a radio locator needed an exact-name match.
 
 Phase 3 P3-T01 auth wiring and the profile model (2026-12-12):
 
@@ -138,7 +126,8 @@ Phase 2 phase-end gate, merge and release (2026-12-12):
   record, D036 the browser gate and its error-level budgets, D037 committed country labels.
 - Phase 3 additions: D038 Better Auth on our own Postgres, a CLI-generated schema and an instance created on
   first request; D039 one shared profile contract for form and action, private noindex onboarding, and a
-  self-cleaning e2e account on the trusted origin.
+  self-cleaning e2e account on the trusted origin; D040 a tri-state weighted match where a stated hard
+  requirement excludes, unknown never does, and every point is explained.
 
 ## Open Questions
 
@@ -179,13 +168,23 @@ Phase 2 phase-end gate, merge and release (2026-12-12):
   any other origin — including `127.0.0.1` — must set `NEXT_PUBLIC_SITE_URL` before sign-in works; the e2e suite
   moved to `localhost:3000` for this reason.
 - The onboarding form does not render language tests: a stored `languageTests` value is carried through a save,
-  but there is no control to enter it yet. Need-based is one tri-state answer; per-award need rules are P3-T03's.
+  but there is no control to enter it yet. The matcher reads need from the single tri-state answer and ignores
+  language tests entirely.
 - `BETTER_AUTH_SECRET` lives only in the untracked `.env`. Without it Better Auth derives a per-process secret,
   so sessions end when the process restarts; a deployment must set it, and `BETTER_AUTH_URL`/`baseURL` follows
   `NEXT_PUBLIC_SITE_URL` (still localhost until P4-T08).
 - `profiles.user_id` is a plain text column with no foreign key to `user.id`: deleting an account leaves its
   profile row behind. The e2e teardown deletes the profile explicitly; add the FK (with a cleanup) before
   accounts can be closed by a user.
+- `/matches` scores every live award in process and shows the best 50. That is fine at 22 rows, but P4-T02 must
+  measure it before the catalogue grows; a hard mismatch removes an award, while a soft preference only moves it
+  down.
+- No committed award names a field in `eligibility.disciplines`, so the field-of-study criterion is `unknown` for
+  every current row and the profile's field choices change no score yet. The criterion stays because the pipeline
+  can populate it; the seed is the gap.
+- The matcher reads level, citizenship, residency, GPA, age, destination, field and need. It ignores
+  `institutions`, `tags_required`/`tags_any`, `language` and the applicant's language tests, because the profile
+  has no institution or tag field and the award's `language` list names languages, not scores.
 - The dataset is 22 against the 60 target; growth depends on new in-session verified fetches.
 - The only extractor is `MockExtractor` (CR-5), so the offline chain proves wiring, not extraction quality.
 - Verification events, review items, cycles and crawl state are built and validated but not persisted; the
@@ -226,8 +225,8 @@ Phase 2 phase-end gate, merge and release (2026-12-12):
   noindex/404 behaviour for missing slugs.
 - The intercepted drawer needs JavaScript; without it a card title is an ordinary full-page link, which is the
   supported no-JS path. Per-scholarship metadata, JSON-LD and the OG card are served only by the full page, so the
-  drawer adds no second record. Personal matching against a profile stays in P3-T03; the checklist explicitly
-  shows what the provider states, not a verdict about the reader.
+  drawer adds no second record. Personal matching now lives on `/matches` (P3-T03); the drawer checklist
+  deliberately still shows what the provider states, not a verdict about the reader.
 - Filters on a phone need JavaScript: the rail is hidden below `lg` and the trigger opens a native dialog. The
   URL remains the source of truth, so a shared or hand-edited link still filters correctly; only setting a
   filter on a narrow screen without JS is unavailable.

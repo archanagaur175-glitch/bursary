@@ -22,6 +22,13 @@ test.describe("account onboarding", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/keep track of what fits/i);
   });
 
+  test("sends a signed-out visitor from matches to sign in", async ({ page }) => {
+    await page.goto("/matches");
+
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/keep track of what fits/i);
+  });
+
   test("creates an account, saves a profile and reads it back", async ({ page }) => {
     const email = `playwright-${stamp}@example.org`;
 
@@ -49,11 +56,17 @@ test.describe("account onboarding", () => {
     await page.getByLabel("GPA scale").fill("4");
     await page.getByRole("radio", { name: "No", exact: true }).check();
 
-    await page.getByRole("button", { name: "Save and browse" }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(/find a scholarship/i);
+    await page.getByRole("button", { name: "Save and see matches" }).click();
+    await expect(page).toHaveURL(/\/matches$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      /awards that fit your answers/i,
+    );
+    await expectNoA11yViolations(page, "matches");
+    await expect(page.getByText("Why this matches").first()).toBeVisible();
+    await expect(page.getByText(/Fit \d+\/100/).first()).toBeVisible();
 
     await page.goto("/onboarding");
+    await expect(page.getByRole("link", { name: "See your matches" })).toBeVisible();
     await expect(page.getByLabel("Education level")).toHaveValue("pg");
     await expect(page.getByLabel("GPA", { exact: true })).toHaveValue("3.55");
     await expect(page.getByLabel("GPA scale")).toHaveValue("4");

@@ -75,7 +75,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 
 - [x] P3-T01 Better Auth wiring and profile model.
 - [x] P3-T02 60-second onboarding.
-- P3-T03 Tri-state evaluator, ranker, weights, "why matched".
+- [x] P3-T03 Tri-state evaluator, ranker, weights, "why matched".
 - P3-T04 Save/apply flows and applications API.
 - P3-T05 Kanban tracker with keyboard DnD, checklist, notes, reminders, views.
 - P3-T06 Saved filters, alert digests, Resend interface, console transport.

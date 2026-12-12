@@ -1,4 +1,8 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes } from "react";
+import type {
+  InputHTMLAttributes,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 
 import { cx } from "./cx";
 
@@ -14,6 +18,14 @@ export function Input({
   ...rest
 }: InputHTMLAttributes<HTMLInputElement>) {
   return <input type={type} className={cx(field, "h-10", className)} {...rest} />;
+}
+
+export function Textarea({
+  className,
+  rows = 3,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea rows={rows} className={cx(field, "py-2", className)} {...rest} />;
 }
 
 export function Select({

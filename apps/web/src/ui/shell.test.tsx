@@ -27,6 +27,14 @@ describe("the shell", () => {
     expect(html).toContain('href="/sign-in"');
   });
 
+  it("wraps rather than overflowing a phone-width header", () => {
+    const html = renderToStaticMarkup(<TopBar />);
+    // A header that cannot wrap widens the layout viewport at 390px and drags
+    // the page sideways; both the bar and its list of links must wrap.
+    expect(html).toContain("flex-wrap");
+    expect(html).toContain('href="/tracker"');
+  });
+
   it("renders the theme toggle with an honest initial label", () => {
     const html = renderToStaticMarkup(<ThemeToggle />);
     expect(html).toContain('aria-label="Switch to dark theme"');

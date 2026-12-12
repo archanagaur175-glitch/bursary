@@ -2,6 +2,33 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D042 — The board is seven columns over the applications API, reminders are derived once, and the header wraps
+
+- Why: the tracker's promise is a handful of awards each at a different stage, so a card that cannot be moved is a
+  list with extra steps; and a second store for checklists would drift from the application row the same way
+  `saved_scholarships` would have (D041). A reminder is a lead time in an applicant's head, not a timestamp, and
+  the timestamp it becomes must not move when the catalogue rolls forward — so the client names 7, 3 or 1 days
+  and the server derives the instant from the deadline it saved. The five header controls no longer fit a 390 px
+  row; a header that overflows widens the mobile layout viewport, which pushed the filter sheet's footer outside
+  the visible screen, so the bar wraps instead of scrolling sideways.
+- Consequence: `packages/schema/src/tracker.ts` holds the task, note, reminder and `trackerEntrySchema` contracts;
+  `src/applications/tracker-query.ts` reads a board in four queries (`loadApplications` plus one batched query per
+  child table) and is the only writer for the children. Every child write resolves the application with
+  `user_id` in its `where` clause first, and a missing or foreign application and a foreign child answer the same
+  404, so existence cannot be probed. Six routes (`POST /tasks`, `PATCH`/`DELETE /tasks/[taskId]`, `POST /notes`,
+  `DELETE /notes/[noteId]`, `POST /reminders`, `DELETE /reminders/[reminderId]`) re-parse their bodies with the
+  shared contracts and answer 401 without a session and 400 for a body they cannot accept.
+  `reminderSendAt` puts the reminder at 09:00 UTC on the derived day rather than midnight, and silence or a lead
+  time already past is refused with a message instead of being moved. `groupByStage` is pure and unit-tested: a
+  column is nearest stated deadline first, a silent deadline last, then title and slug, so a reload never
+  reshuffles rows. A card moves by pointer drag or by Move + arrow keys + Enter, with Escape to cancel and
+  clamping at both ends; both paths call one `PATCH` and adopt only the row the server returned, and focus returns
+  to the moved card's button. `?view=list` is a display choice in the URL (D029) and reads the same order. The page
+  is private and `noindex`, redirects a signed-out visitor and shows an outage panel rather than an empty board.
+  Reminders are stored but not delivered yet, and the page says so; P3-T07 sends them. The header uses
+  `flex-wrap` below `sm` (`min-h-16`, `sm:h-16`), and the phone e2e checks the document is no wider than the
+  layout viewport.
+
 ## D041 — Saving is the first tracker stage, and the API is the only writer
 
 - Why: `saved_scholarships` and `applications` would be two truths for one intention, and a bookmark that never

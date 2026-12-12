@@ -1,21 +1,32 @@
-# STATUS (last updated: 2026-12-13T00:05:00Z)
+# STATUS (last updated: 2026-12-13T00:45:00Z)
 
 ## Active
 
 - Phase: 3 — Matching, tracker, alerts | in progress on `phase/3-matching-tracker`, branched from `v0.2.0`
   after `CONTINUE: PHASE 3` (2026-12-12). Phase 2 stays released at tag `v0.2.0`.
-- Current task: P3-T04 is done (save/apply flows, the applications API and the detail tracker control).
-- Next Action (single concrete step): P3-T05 (Kanban tracker) — lay out the seven application stages as a
-  board over the P3-T04 API, with keyboard drag-and-drop, tasks, notes and reminders.
-- Resume Snapshot: `/matches` requires a session and ranks the live catalogue against the profile (D040).
-  Detail surfaces read the session and render `ApplicationControl`: signed-out → a `/sign-in` link,
-  signed-in → Save, a stage select and Remove. `src/applications/query.ts` is the only writer and every query
-  filters `user_id`; `GET/POST /api/applications` and `PATCH/DELETE /api/applications/[id]` answer 401, 400
-  and 404 for a row the caller does not own. Saving copies the provider's stated deadline once (D041).
-  `e2e/auth.spec.ts` saves, moves a stage, reloads the full page, removes, and checks a signed-out 401;
-  teardown deletes applications before profiles and users. No schema change in P3-T04.
+- Current task: P3-T05 is done (the Kanban tracker and its checklist, notes and reminders).
+- Next Action (single concrete step): P3-T06 (saved filters, alert digests, a Resend interface with a console
+  transport) — persist the rail's filter per account and turn the stored reminders into a digest.
+- Resume Snapshot: `/tracker` requires a session, redirects a signed-out visitor to `/sign-in`, is `noindex`
+  and has two views chosen by `?view=list` (`board` is canonical). Seven stage columns come from
+  `groupByStage`; a card moves by pointer drag or by Move + arrow keys + Enter (Escape cancels), both through
+  one `PATCH /api/applications/[id]`. Checklist, note and reminder writes go to six child routes under
+  `/api/applications/[id]/*`, each resolving the application by `user_id` first, so a foreign or missing child
+  is the same 404. A reminder stores 09:00 UTC on (saved deadline − 7, 3 or 1 days); nothing is delivered yet
+  (P3-T07). The header wraps below `sm` so five controls do not widen the mobile layout viewport (D042).
+  `e2e/auth.spec.ts` signs up, saves, moves through the board, adds a step/note/reminder, reads the list view,
+  removes the row, and a signed-out `/tracker` visit redirects.
 
 ## Completed (newest first)
+
+- [x] P3-T05 Kanban tracker — seven stage columns over the P3-T04 API, with two move paths and honest children.
+      `packages/schema/src/tracker.ts` holds the task, note, reminder and tracker-entry contracts;
+      `src/applications/tracker-query.ts` reads a board in four queries and is the only writer for the children;
+      six routes under `/api/applications/[id]/*` re-validate and answer 401/400/404. `groupByStage` orders a
+      column by nearest deadline (silent last) and the keyboard lift clamps at both ends with focus returning to
+      the moved card. A reminder body names a lead time only, so the stored instant cannot be a time the
+      interface never offered, and a silent or passed deadline is refused, not moved. The card's panels keep the
+      previous list when a write fails. The header wraps rather than overflowing 390 px (D042).
 
 - [x] P3-T04 save/apply flows and the applications API — one `applications` row per user and award, with
       `saved` as the bookmark stage, so `saved_scholarships` stays unused and there is one truth. A shared
@@ -70,6 +81,21 @@ P3-T06. Blocked: nothing.
 
 ## Verification Log
 
+Phase 3 P3-T05 Kanban tracker (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **86 files, 595 tests** (33 new: 9 tracker contract, 5 reminder timing, 4 column and
+  view arithmetic, 2 board/list render, 6 Neon-guarded store, 1 header wrap, plus the reminder-time edge cases).
+- `pnpm build` → PASS — adds `ƒ /tracker` and the six child routes under `ƒ /api/applications/[id]/*`.
+- `pnpm exec playwright test` → PASS — **24/24** in 44.5 s. The account journey saves in the drawer, moves a
+  stage, opens the board, adds a checklist step, ticks it, saves a note, derives a reminder (or states why one
+  cannot exist), moves the card with the keyboard to Submitted, reads the same row in the list view, reloads the
+  full page and removes it; a signed-out `/tracker` redirects; the phone filter-sheet test now also asserts the
+  document is no wider than the layout viewport. Teardown left **0** users, profiles, applications, tasks, notes
+  and reminders (counted against Neon). The journey hit the default 30 s budget once the tracker steps were
+  added, so that one test carries a 120 s budget and the write assertions wait 20 s for the remote round-trip.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 311 tracked text files.
+
 Phase 3 P3-T04 tracker and applications API (2026-12-13):
 
 - `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
@@ -120,7 +146,8 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   first request; D039 one shared profile contract for form and action, private noindex onboarding, and a
   self-cleaning e2e account on the trusted origin; D040 a tri-state weighted match where a stated hard
   requirement excludes, unknown never does, and every point is explained; D041 saving is the first tracker
-  stage, the API is the only writer, and the deadline is copied once.
+  stage, the API is the only writer, and the deadline is copied once; D042 seven stage columns over that API,
+  with child rows behind the owned application and a reminder stored as 09:00 UTC on (deadline − 7/3/1 days).
 
 ## Open Questions
 
@@ -166,6 +193,15 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   before accounts can be closed by a user.
 - The applications API has no CSRF token: writes rely on Better Auth's SameSite cookie and a JSON content type.
   P4-T05 must add an origin check or token and rate limits; until then a same-site page could attempt a write.
+  The six tracker child routes inherit the same gap.
+- Reminders are stored, not delivered: nothing sends mail until P3-T07's reminder job, and the tracker page says
+  so rather than implying a message is on its way. A reminder keeps the instant derived from the saved deadline;
+  a later catalogue rollover does not move it (D041).
+- `/tracker` reads four queries (the applications, their tasks, notes and reminders) on every request and is
+  dynamic. That is fine at this size; P4-T02 should measure it before the catalogue and the boards grow.
+- A checklist item has a `due_at` column but no control sets it: the board orders by the award's deadline, not by
+  task due dates. Cards in a column are client state after a reload of the server-rendered initial order, so a
+  moved card lands where `groupByStage` puts it only after the next full load.
 - A saved application keeps the deadline the provider stated when it was saved. A later rollover does not move
   it, so the tracker can show that snapshot beside a newer catalogue deadline; reconciling the two is a Phase 4
   decision, not a silent rewrite.
@@ -222,6 +258,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   record. Personal matching lives on `/matches` (P3-T03); the drawer still shows what the provider states.
 - Filters on a phone need JavaScript: the rail is hidden below `lg` and the trigger opens a native dialog. The
   URL remains the source of truth, so a shared or hand-edited link still filters; only setting one needs JS.
+- The header wraps onto a second row below `sm` (~76 px tall) so the wordmark, three links and two icon buttons
+  fit; below ~320 px the link list wraps again. An unwrapped row widened the mobile layout viewport, which put
+  the filter sheet's footer below the visible screen (D042).
 - The inline theme bootstrap is a same-origin `<script>`; when P4-T05 adds a CSP it needs a nonce or hash, and a
   visitor with JavaScript disabled keeps the light theme even when their OS is dark.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new

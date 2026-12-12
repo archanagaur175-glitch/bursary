@@ -4,8 +4,9 @@ import { expectNoA11yViolations } from "./a11y";
 
 /**
  * The account journey on the production build: sign up, complete onboarding,
- * read the answers back after a reload, save an award, move its stage, remove
- * it, then sign out.
+ * read the answers back after a reload, save an award, move its stage on the
+ * Kanban board with the keyboard, add a checklist step, a note and a reminder,
+ * switch to the list view, remove the award, then sign out.
  *
  * The address is unique per run so the sign-up is a genuinely new account. Run
  * leftovers — including any from an interrupted suite — are removed by
@@ -30,6 +31,13 @@ test.describe("account onboarding", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/keep track of what fits/i);
   });
 
+  test("sends a signed-out visitor from the tracker to sign in", async ({ page }) => {
+    await page.goto("/tracker");
+
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/keep track of what fits/i);
+  });
+
   test("asks a signed-out visitor to sign in before saving", async ({ page }) => {
     await page.goto("/");
 
@@ -48,7 +56,11 @@ test.describe("account onboarding", () => {
     expect(denied.status()).toBe(401);
   });
 
+  // One journey over a remote database: sign-up, profile save, a catalogue
+  // read, a save, five tracker writes and a reload. Each step is a round-trip
+  // to Neon, so the default 30 s budget is too tight (D008).
   test("creates an account, saves a profile and reads it back", async ({ page }) => {
+    test.setTimeout(120_000);
     const email = `playwright-${stamp}@example.org`;
 
     await page.goto("/sign-in");
@@ -92,11 +104,16 @@ test.describe("account onboarding", () => {
     const drawer = page.locator('dialog[aria-label="Scholarship details"]');
     await expect(drawer).toBeVisible();
     await drawer.getByRole("button", { name: "Save to tracker" }).click();
-    await expect(drawer.getByRole("status")).toContainText("Saved to your tracker.");
+    // Success is the saved control appearing. The confirmation line is set in
+    // the same batch, but the refresh that follows can remount the control, so
+    // the durable state is what this waits for.
+    await expect(drawer.getByLabel("Application stage")).toHaveValue("saved", { timeout: 20_000 });
     await expectNoA11yViolations(page, "detail with tracker");
 
     await drawer.getByLabel("Application stage").selectOption("preparing");
-    await expect(drawer.getByRole("status")).toContainText("Stage set to Preparing.");
+    await expect(drawer.getByLabel("Application stage")).toHaveValue("preparing", {
+      timeout: 20_000,
+    });
 
     await page.goto(href!);
     await expect(page.getByLabel("Application stage")).toHaveValue("preparing");
@@ -105,15 +122,90 @@ test.describe("account onboarding", () => {
     const listed = await page.request.get("/api/applications");
     expect(listed.status()).toBe(200);
     const body = (await listed.json()) as {
-      applications: Array<{ scholarshipSlug: string; stage: string; deadline: string | null }>;
+      applications: Array<{
+        scholarshipSlug: string;
+        scholarshipTitle: string;
+        stage: string;
+        deadline: string | null;
+      }>;
     };
     expect(body.applications).toHaveLength(1);
     expect(body.applications[0]).toMatchObject({ stage: "preparing" });
     expect(body.applications[0]?.scholarshipSlug).toBe(href!.replace("/s/", ""));
 
+    const title = body.applications[0]?.scholarshipTitle ?? "";
+    expect(title).not.toBe("");
+
+    await page.goto("/tracker");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      /every application in one place/i,
+    );
+    await expectNoA11yViolations(page, "tracker board");
+
+    const card = page.locator("article").filter({ hasText: title });
+    await expect(card).toBeVisible();
+    await card.getByText("Checklist, notes and reminders").click();
+
+    await card.getByLabel("New checklist step").fill("Ask a referee");
+    await card.getByRole("button", { name: "Add step" }).click();
+    await expect(card.getByRole("status")).toContainText("Step added.", { timeout: 20_000 });
+
+    // The tick is only adopted after the API write returns, so the click is
+    // asserted through the retrying matcher rather than Playwright's
+    // immediate post-click check.
+    const step = card.getByRole("checkbox", { name: "Ask a referee" });
+    await step.click();
+    await expect(card.getByRole("status")).toContainText("Step done.", { timeout: 20_000 });
+    await expect(step).toBeChecked();
+
+    await card.getByLabel("New note").fill("Reference number 42.");
+    await card.getByRole("button", { name: "Save note" }).click();
+    await expect(card.getByRole("status")).toContainText("Note saved.", { timeout: 20_000 });
+    await expect(card.getByText("Reference number 42.")).toBeVisible();
+
+    // A reminder needs a future deadline: the catalogue states one for some
+    // awards and is silent for others, and a passed date must be refused.
+    if ((await card.getByText(/^Closes (in|\d)/).count()) > 0) {
+      await card.getByLabel("Add a reminder").selectOption("3");
+      await card.getByRole("button", { name: "Add reminder" }).click();
+      await expect(card.getByRole("status")).toContainText("Reminder saved for", {
+        timeout: 20_000,
+      });
+      await expect(card.getByRole("button", { name: /^Cancel the reminder/ })).toBeVisible();
+    } else if ((await card.getByText("Deadline passed").count()) > 0) {
+      await card.getByRole("button", { name: "Add reminder" }).click();
+      await expect(card.getByRole("alert")).toContainText("already passed", { timeout: 20_000 });
+    } else {
+      await expect(card.getByText(/states no deadline/)).toBeVisible();
+    }
+
+    await expectNoA11yViolations(page, "tracker card open");
+
+    await card.getByRole("button", { name: "Move", exact: true }).click();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: "moved to Submitted" })).toBeAttached({
+      timeout: 20_000,
+    });
+    await expect(
+      page.getByRole("region", { name: /^Submitted/ }).getByRole("link", { name: title }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expectNoA11yViolations(page, "tracker after a keyboard move");
+
+    await page.getByRole("link", { name: "List" }).click();
+    await expect(page).toHaveURL(/view=list/);
+    await expect(page.getByRole("row").filter({ hasText: title })).toContainText("Submitted");
+    await expectNoA11yViolations(page, "tracker list");
+
+    await page.goto(href!);
+    await expect(page.getByLabel("Application stage")).toHaveValue("submitted");
+
     await page.getByRole("button", { name: "Remove from tracker" }).click();
-    await expect(page.getByRole("status")).toContainText("Removed from your tracker.");
-    await expect(page.getByRole("button", { name: "Save to tracker" })).toBeVisible();
+    // The removed state is the proof: the confirmation line can be replaced by
+    // the refresh that follows the write.
+    await expect(page.getByRole("button", { name: "Save to tracker" })).toBeVisible({
+      timeout: 20_000,
+    });
 
     await page.goto("/onboarding");
     await expect(page.getByRole("link", { name: "See your matches" })).toBeVisible();

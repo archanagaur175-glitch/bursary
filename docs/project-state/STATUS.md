@@ -171,9 +171,9 @@ Tag: `v0.2.0` on the merge commit.
 
 Risks: the catalogue is still 22 rows (CR-10), so the filters, the virtualization and the OG card are proven on a
 small set; `NEXT_PUBLIC_SITE_URL` is unset, so canonical and `og:url` fall back to `localhost:3000` until P4-T08;
-the `browser` CI job had not run on a runner when this was written; Lighthouse scores are one sample each and
-performance ranged 0.91–0.98 across runs on the same build (Speed Index is the noisy metric; LCP stayed 0.2 s,
-CLS 0). Saved filters do not persist yet (P3-T06). Blocked: nothing.
+the `browser` CI job ran green on its first real run (run `49000033384`, 1m46s); Lighthouse scores are one sample
+each and performance ranged 0.91–0.98 across runs on the same build (Speed Index is the noisy metric; LCP stayed
+0.2 s, CLS 0). Saved filters do not persist yet (P3-T06). Blocked: nothing.
 
 ## Verification Log
 
@@ -196,6 +196,8 @@ Phase 2 phase-end gate, merge and release (2026-12-11):
   recorded here rather than hidden.
 - `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 258 tracked text files scanned.
 - Merge and tag: `phase/2-design-system` into `main` with `--no-ff`, annotated tag `v0.2.0` on the merge commit.
+- CI run `49000033384` on `main` → PASS — `Verify` 1m28s and the first real `Browser` job 1m46s (migrate, seed
+  taxonomy and scholarships, install Chromium, Playwright, Lighthouse).
 
 Phase 2 Playwright e2e, axe and Lighthouse CI (2026-12-11):
 
@@ -374,9 +376,9 @@ Phase 2 earlier tasks (condensed; the full text of each block survives in
   visitor with JavaScript disabled keeps the light theme even when their OS is dark.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new
   repository's first push.
-- The `browser` CI job (migrate, seed, Chromium, Playwright, Lighthouse) has not run yet at the time of writing;
-  its first green run on the phase push is what proves the runner can host both suites. It adds a second full
-  Postgres service and a browser install to every push and pull request.
+- The `browser` CI job (migrate, seed, Chromium, Playwright, Lighthouse) first ran green on `main` in run
+  `49000033384` (1m46s) after `v0.2.0`; it adds a second full Postgres service and a browser install to every
+  push and pull request, and its Lighthouse numbers come from the runner, not this machine.
 - `apps/web/next.config.ts` turns off Next's agent-file generators (`agentRules`, `experimental.agentUpgrade`):
   `next dev` otherwise writes `apps/web/AGENTS.md` and rewrites `next-env.d.ts` to the `.next/dev` route types,
   which would be an untracked change after every dev run. Turn them back on only if the duplication is wanted.

@@ -1,9 +1,10 @@
-# STATUS (last updated: 2026-12-11T17:05:00Z)
+# STATUS (last updated: 2026-12-12T17:05:00Z)
 
 ## Active
 
-- Phase: 2 — Design system, filter engine, drawer | **complete, merged to `main` and tagged `v0.2.0`** on
-  2026-12-11. Gate state: `CONTINUE: PHASE 2` (2026-12-09) is spent; Phase 3 needs `CONTINUE: PHASE 3`.
+- Phase: 2 — Design system, filter engine, drawer | **complete, merged to `main` and tagged `v0.2.0`**; the
+  gate ran 2026-12-11 and the merge, tag and CI run landed 2026-12-12. Gate state: `CONTINUE: PHASE 2`
+  (2026-12-09) is spent; Phase 3 needs `CONTINUE: PHASE 3`.
 - Current task: P2-T15 is done (phase-end gate, merge and release).
 - Next Action (single concrete step): stop. On `CONTINUE: PHASE 3`, start P3-T01 (Better Auth wiring and the
   profile model) from tag `v0.2.0`.
@@ -37,80 +38,26 @@
   `pnpm prepush:check`. The gate caught one real defect: the P2-T06 latency benchmark — six round-trips to the
   hosted database — exceeded vitest's default 5 s test timeout in one of five full-suite runs, so it now carries
   an explicit 30 s timeout while its 2000 ms average assertion is unchanged. `phase/2-design-system` merged to
-  `main` (no fast-forward) and tagged `v0.2.0` — commits `febc805`, `417726a`, `bcab1f3` plus this state commit
+  `main` (no fast-forward) on 2026-12-12 and tagged `v0.2.0` — commits `febc805`, `417726a`, `bcab1f3` plus this
+  state commit
 
-- [x] P2-T14 Playwright e2e, axe and Lighthouse CI — `e2e/` runs against the production build
-  (`playwright.config.ts` starts `next start` on `127.0.0.1:3000`; `pnpm e2e` builds first): the shell and
-  catalogue, facet chips, pagination, the palette, the intercepted drawer, the empty states and the theme after
-  a reload, plus `metadata.spec.ts` reading the head, the one JSON-LD record, the 1200×630 PNG and the 404 with
-  its fallback card. `e2e/a11y.ts` audits WCAG 2.0/2.1/2.2 A and AA plus `best-practice` on the catalogue, a
-  filtered page, the detail page, the open drawer, the palette and the phone filter sheet, and
-  `accessibility.spec.ts` proves the skip link moves focus to `#main`. `lighthouserc.cjs` makes accessibility,
-  best practices, SEO and CLS errors and performance/LCP/TBT warnings; `scripts/lighthouse.mjs` hands
-  `@lhci/cli` Playwright's own Chromium through `CHROME_PATH`. A new CI `browser` job migrates and seeds the
-  Postgres service, installs Chromium, builds, then runs both. Four real defects fell out of the runtime pass:
-  a hydration text mismatch (`Intl.DisplayNames` — D037, fixed with a generated ISO map), a WCAG 2.5.3 failure
-  on the palette keycap, a `/favicon.ico` 404 (now `app/icon.svg`), and `next dev` writing an untracked
-  `AGENTS.md` and flipping `next-env.d.ts` (`agentRules`/`experimental.agentUpgrade` disabled). 8 new tests
-  (2 heading-level, 6 labels); 19/19 browser checks and Lighthouse exit 0 — commit `febc805`
+- [x] P2-T14 Playwright e2e, axe and Lighthouse CI — `e2e/` drives the production build (`pnpm e2e` builds
+  first) across the shell, catalogue, chips, pagination, palette, drawer, empty states, theme reload and
+  metadata, with `e2e/a11y.ts` auditing six surfaces and `lighthouserc.cjs` holding the budgets; a CI `browser`
+  job migrates and seeds Postgres before both. Four defects found and fixed (D036, D037) — commit `febc805`.
 
-- [x] P2-T13 Per-scholarship metadata, JSON-LD and OG card — `src/site.ts` reads `NEXT_PUBLIC_SITE_URL` (origin
-  only, localhost fallback, malformed value ignored) and `app/layout.tsx` adds `metadataBase` plus the
-  `%s | Bursary` title template. `src/scholarship/metadata.ts` turns one record into title, description, a
-  slug-canonical and matching Open Graph/Twitter tags; `app/s/[slug]/page.tsx` generates them from the same
-  rewrapped `cache`d loader the page body uses. `src/scholarship/json-ld.ts` emits schema.org `MonetaryGrant`
-  with the funder, the provider source as `sameAs`, `dateModified` from `lastVerifiedAt`, an amount only when
-  minimum and maximum are one stated figure, and `eligibleRegion` only from stated study countries;
-  `serializeJsonLd` escapes `<`, `>` and `&`. `src/scholarship/og.ts` derives the card copy (unknown values said
-  plainly) and `app/s/[slug]/opengraph-image.tsx` renders a 1200×630 PNG with the self-hosted faces, falling back
-  to Satori's built-in font if the files cannot be read. `src/fonts/static.ts` flattens a variable font to its
-  default instance, because this Satori build never loads the `name` table and crashes on any `fvar`. The runtime
-  pass also exposed `formatAmountRange` printing an exact amount as `€1,400–€1,400`; equal bounds now render
-  once. 30 new tests across the flattening, JSON-LD, metadata, card copy and site suites, plus 33 real-browser
-  checks — commit `d7bfb53`
+- [x] P2-T13 Per-scholarship metadata, JSON-LD and OG card — `src/site.ts` reads `NEXT_PUBLIC_SITE_URL`
+  (origin only, localhost fallback, malformed value ignored); `metadata.ts`, `json-ld.ts` and `og.ts` derive the
+  head, the one `MonetaryGrant` record and the card copy from the same `cache`d loader the page body uses, and
+  `src/fonts/static.ts` flattens each face because this Satori build cannot parse a variable font. 30 new tests,
+  33 browser checks, one real `formatAmountRange` defect fixed — commit `d7bfb53`, D035.
 
-- [x] P2-T12 Responsive sheets and reduced-motion audit — `src/filter/filter-sheet.tsx` adds a `lg:hidden`
-  trigger that opens a native `<dialog>` bottom sheet holding the same `FilterRail`; `idPrefix="sheet-"` keeps
-  the duplicated checkbox and save-dialog IDs unique, and choosing a facet navigates the URL without closing the
-  sheet so several filters can be set in one visit. The desktop rail now sits in a sticky `hidden lg:block`
-  column. `DrawerShell` is a full-width 92dvh bottom sheet on phones and a right-hand `max-w-xl` panel from
-  `sm`, with `max-h-none` so the UA default cannot clip it. `dialog[open]` and its backdrop animate only inside
-  `@media (prefers-reduced-motion: no-preference)`; the base reset still caps transitions, and a motion audit
-  test reads the shipped stylesheet so an animation added outside that query fails CI. 12 new tests (5 sheet
-  markup, 1 page wiring, 1 drawer classes, 5 motion audit) and 32 real-browser checks — commit `94b4363`
-
-- [x] P2-T11 Detail drawer, eligibility checklist and source trust — `src/scholarship/detail.ts` defines the
-  `ScholarshipDetail` contract and a pure `eligibilityChecklist` with three honest states (`yes`, `no`,
-  `unknown`); an empty `citizenship_in` means open to all (D028), an explicit `false` is a `no`, and a never-stated
-  field is `unknown`, never `no`. `detail-query.ts` loads the row, its eligibility block and its evidence quotes
-  through Drizzle; `ScholarshipDetail` renders the facts, the checklist with folded verbatim evidence, and
-  `SourceTrust` (provider page, apply link, last-verified date, quote count, confidence). `app/@drawer/(.)s/[slug]`
-  intercepts a client navigation into `DrawerShell`, a native `<dialog>` opened with `showModal`; Close, Escape and
-  a backdrop click all go back through history to the filtered page. A direct visit or refresh renders
-  `app/s/[slug]/page.tsx`, an unknown slug is a 404, and a database failure stays `DetailUnavailable` rather than
-  pretending the record does not exist. 18 new tests (10 checklist/quote pure, 6 markup/route, 2 Neon-guarded
-  loader) and 23 real-browser checks — commit `73511bb`
-
-- [x] P2-T10 Results header, pagination, virtualization and empty states — `ResultsHeader` puts the visible
-  `CountTicker` beside `ResultControls`, two client selects that write `sort` and `size` through
-  `useFilterNavigation`; neither is a filter, so `CLEARED_FILTERS` leaves them alone. `Pagination` renders
-  previous/next links built from `serializeFilter`, states "Page n of m", clamps an out-of-range page and
-  disappears for a single page. Result `<li>`s carry the `.result-row` class from `globals.css`
-  (`content-visibility: auto` plus `contain-intrinsic-size: auto 20rem`), which is browser-native
-  virtualization with no dependency. `EmptyResults` separates a failed search (names the query, clear search
-  and clear all), a filter that excluded everything, an empty catalogue, and a page past the end;
-  `ResultsUnavailable` keeps a database outage distinct from an empty catalogue. 14 new tests and 27
-  real-browser checks — commit `0651a0d`
-
-- [x] P2-T09 Scholarship card and meters — `src/scholarship/` adds `ScholarshipCard` (title landmark, provider
-  and levels, summary, status and verification badges, award and effort meters, award type, deadline urgency,
-  source-check date) rendered for every row on the Discover page. `meters.ts` maps an amount to a logarithmic
-  track (`awardSpan`: interval for a range, marker for a one-sided value) and an effort level to five pips;
-  `deadline.ts` counts UTC days (passed/today danger, ≤7 warn, ≤30 neutral, beyond that the named date);
-  `badges.tsx` maps each stored status to a tone. `CountTicker` eases the total when a filter changes, hides the
-  animated number from assistive technology and announces the final count once; reduced motion skips the easing.
-  28 new tests (meters, deadline, ticker arithmetic, card/badge/ticker markup) and 12 real-browser checks —
-  commit `35614de`
+- [x] P2-T06…T12 (search, rail, palette, cards, results, drawer, sheets) — each task has its own commit and its
+  numbers are in the Verification Log below; the areas are summarised in the Phase 2 summary table. The design
+  that binds them: filters live only in the URL (D029), the plan is pure with self-excluded facet counts (D028),
+  display choices ride the URL without joining "clear all" (D032), drawer and page share one loader (D033), and
+  sheets are native dialogs whose motion is opt-in (D034). Commits `66e8de5`, `bcab51e`, `1a8aafa`, `35614de`,
+  `0651a0d`, `73511bb`, `94b4363`
 
 - [x] CI fix (CR-11) — `pnpm install --frozen-lockfile` failed on a fresh checkout: pnpm 11.9.0 no longer reads
   `onlyBuiltDependencies` (build approvals moved to `allowBuilds`), and it recorded vite's optional peer
@@ -119,8 +66,6 @@
   binaries; the lockfile gained only `@esbuild/*@0.28.2` entries (265 lines, no other version drift) —
   commit `67e4c6f`, released as tag `v0.1.1`
 - [x] P0 — repository, tooling, CI, README and tag `v0.0.0` — details in `## Archive`
-
-
 
 ## Phase 1 summary
 
@@ -177,7 +122,7 @@ each and performance ranged 0.91–0.98 across runs on the same build (Speed Ind
 
 ## Verification Log
 
-Phase 2 phase-end gate, merge and release (2026-12-11):
+Phase 2 phase-end gate, merge and release (2026-12-11 gate, 2026-12-12 release):
 
 - `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4 tests).
 - `pnpm test` → PASS — 64 files, 455 tests, re-run **four** consecutive times green after the fix below. The
@@ -195,98 +140,39 @@ Phase 2 phase-end gate, merge and release (2026-12-11):
   screenshot-timing sample, not a code change — nothing but docs and a test timeout moved between runs — and is
   recorded here rather than hidden.
 - `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 258 tracked text files scanned.
-- Merge and tag: `phase/2-design-system` into `main` with `--no-ff`, annotated tag `v0.2.0` on the merge commit.
-- CI run `49000033384` on `main` → PASS — `Verify` 1m28s and the first real `Browser` job 1m46s (migrate, seed
-  taxonomy and scholarships, install Chromium, Playwright, Lighthouse).
+- Merge and tag: `phase/2-design-system` into `main` with `--no-ff` on 2026-12-12, annotated tag `v0.2.0` on the
+  merge commit `9b7662b`.
+- CI run `49000033384` on `main` (2026-12-12) → PASS — `Verify` 1m28s and the first real `Browser` job 1m46s
+  (migrate, seed taxonomy and scholarships, install Chromium, Playwright, Lighthouse).
 
-Phase 2 Playwright e2e, axe and Lighthouse CI (2026-12-11):
+Phase 2 per-task evidence (condensed; the full text of every block survives in
+`git log -- docs/project-state/STATUS.md`, and each task commit carries its own numbers):
 
-- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm test` → PASS — 64 files, 455 tests (8 new: the
-  two heading-level cases and six label cases); `pnpm check:contrast` → PASS (4 tests).
-- `pnpm build` → PASS — `/`, `/(.)s/[slug]`, `/s/[slug]` and `/s/[slug]/opengraph-image` dynamic, `/icon.svg`
-  static.
-- `pnpm exec playwright test` → PASS — **19/19** against `next start`: the skip link is the first focusable
-  element and moves focus to `#main`; the catalogue renders 22 rows; `#level-pg` writes `?level=pg` and the chip
-  clears it; `?size=12` pages to "Page 2 of 2" with the page size kept; `Ctrl+K` applies `level:pg country:DE`
-  and closes; a card title opens `dialog[aria-label="Scholarship details"]` and Escape returns to the filtered
-  URL; `?q=zzzz` keeps the failed-search copy distinct from an empty catalogue; the theme survives a reload;
-  metadata carries description, canonical, OG/Twitter tags matched to the image, exactly one `MonetaryGrant` and
-  the `1400 EUR` amount; the card endpoint is a real 1200×630 PNG; an unknown slug is 404 with a fallback card.
-  Axe reports no violations on the catalogue, a filtered page, a detail page, the open drawer, the palette or
-  the phone sheet.
-- `node scripts/lighthouse.mjs` → PASS (exit 0), `assertion-results.json` empty — `/` performance 0.95–0.98,
-  accessibility 1, best practices 1, SEO 1; `/s/intermaths…` performance 1, accessibility 1, best practices 1,
-  SEO 1. LCP 0.2 s, CLS 0, TBT 0–10 ms on both.
-- The defects the runtime pass exposed and their fixes: **hydration (React #418)** — Node rendered "Hong Kong
-  SAR China" where Chromium rendered "Hong Kong", the mismatch regenerated the tree and wiped `data-theme`, so
-  the theme was lost on reload; labels now come from the generated ISO map (D037) and a probe shows a clean
-  console and `dark` surviving a reload. **axe `label-content-name-mismatch`** — the header button's visible
-  "Ctrl K" keycap was not in its accessible name; it is now generated content beside `aria-keyshortcuts`.
-  **`errors-in-console`** — `/favicon.ico` 404; `app/icon.svg` uses the accent/paper tokens and best practices
-  rose from 0.96 to 1.0. **`next dev` pollution** — an untracked `apps/web/AGENTS.md` and a rewritten
-  `next-env.d.ts`; both generators are off in `next.config.ts`.
-- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, tracked text scanned.
-
-Phase 2 per-scholarship metadata, JSON-LD and OG card (2026-12-11):
-
-- `pnpm exec vitest run apps/web/src/fonts apps/web/src/scholarship/og.test.ts
-  apps/web/src/scholarship/json-ld.test.ts apps/web/src/scholarship/metadata.test.ts apps/web/src/site.test.ts`
-  → PASS — 6 files, 36 tests; the whole suite grew from 417 to 447, so 30 tests are new in this task: the JSON-LD record names a `MonetaryGrant` with its funder and
-  `sameAs`, states `amount` only for one exact figure with a currency (never a range, never without a unit), lists
-  `eligibleRegion` only from stated countries, omits the provider URL when absent, and escapes `<`, `>` and `&`
-  while remaining parseable JSON; metadata titles/describes the page from the record, makes the slug the canonical,
-  and mirrors title/summary into Open Graph and Twitter; the card copy states provider, amount and deadline, says
-  "Amount not stated"/"Deadline not stated" instead of guessing, truncates on a word boundary and renders at
-  1200×630; the route uses the shared loader, `flattenVariableFont`, a process-level cache and the no-font
-  fallback; the site origin keeps only a configured origin, ignores a malformed value and falls back to
-  localhost.
-- `pnpm test` → PASS — 63 files, 447 tests; `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
-- `pnpm build` (with `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3100`) → PASS — adds `ƒ /s/[slug]/opengraph-image`
-  beside the existing dynamic routes; `pnpm build` again with the unset variable → PASS.
-- Runtime in Chromium (Playwright 1.65.2 against the cached 1254 headless shell, `next start` on port 3100) →
-  PASS — 33/33 checks: the detail page returns 200 with the title `InterMaths … | Bursary`, a description from the
-  summary, an absolute canonical and `og:url` on the configured origin, `og:type=article`, `og:site_name=Bursary`,
-  an `og:image` under `/s/<slug>/opengraph-image`, a `summary_large_image` Twitter card whose image matches; one
-  JSON-LD script carries `MonetaryGrant`, the page URL, the provider source as `sameAs`, the provider funder, the
-  exact `1400 EUR` amount, Italy/Germany/Austria as stated study countries and a `dateModified`; the page states
-  `€1,400` once; the Nsouli record (no amount, no study countries) has neither `amount` nor `eligibleRegion` and
-  still gets its own metadata; both cards are real 1200×630 PNGs (78,085 and ~56k bytes) and the Nsouli card says
-  "Amount not stated"/"Deadline not stated"; the intercepted drawer adds no second JSON-LD; an unknown slug is a
-  404 for the page while its card endpoint still returns a branded 1200×630 PNG; no unexpected console errors.
-- Two real defects the runtime pass caught: this `@vercel/og` build throws `Cannot read properties of undefined
-  (reading '256')` for **any** variable font because its fontkit never loads the `name` table (reproduced for both
-  committed faces, and rendering succeeds without fonts), fixed by flattening each face to its default instance;
-  and `formatAmountRange` printed an exact award as `€1,400–€1,400`, now collapsed to one value with unit tests
-  for the exact, open-minimum and open-maximum shapes.
-- Visual check of both generated PNGs → PASS — the brand faces, title, provider line and both fact cards render
-  without clipping or overflow.
-
-Phase 2 earlier tasks (condensed; the full text of each block survives in
-`git log -- docs/project-state/STATUS.md`):
-
-- P2-T12 sheets and reduced motion — vitest 6 files/41 tests (12 new), 58 files/417 tests overall; the three
-  dynamic routes stay dynamic; 32/32 browser checks at 390×844 and 1280×900 (the phone sheet is 85% tall and
-  stays open when a facet is ticked; the drawer is a 92% bottom sheet and a 576 px right panel; with
-  `reducedMotion: "reduce"` the dialog computes `animation-name: none`). The desktop check caught the UA
-  `max-height` clipping the panel to 862 px, fixed with `max-h-none` — commit `94b4363`
-- P2-T11 detail drawer — vitest 8 files/60 tests (18 new), 56 files/405 tests overall; the Neon loader returns
-  1400 EUR, `pg`, IT/DE and the level and study-country evidence; 23/23 browser checks (direct page 200, a
-  refresh keeps the page, a card title opens one dialog, Escape and Close return to `/?level=pg`, an unknown
-  slug is 404) — commit `73511bb`
-- P2-T10 results header, pagination and empty states — vitest 5 files/42 tests (14 new), 53 files/387 tests;
-  27/27 browser checks (`?size=12` gives "Page 1 of 2", page 2 keeps the size, `?q=zzzz` names the query,
-  `?min=1000` is a filter empty state, `?page=99` is past the end) — commit `0651a0d`
-- P2-T09 card and meters — vitest 4 files/28 tests, 52 files/373 tests; 12/12 browser checks (22 cards, 8 "Amount
-  unknown" and 18 "Deadline unknown", matching 14/22 amounts and 4/22 deadlines) — commit `35614de`
-- P2-T08 palette and token grammar — 8 files/78 tests (22 grammar, 2 store, 7 markup), 48 files/345 tests; 13/13
-  browser checks (`Ctrl+K`, the preview, the canonical apply, `amount:>5000` skipped for want of a currency) —
-  commit `1a8aafa`
-- P2-T07 filter rail and URL state — 3 files/32 tests, 45 files/314 tests; live `/` 22, `?level=pg` 11,
-  `?country=DE` 8, `?level=pg&country=DE` 4, `?q=daad` 4, `?min=1000` 0; the build made `/` dynamic and
-  Turbopack rejected a literal `new URL(..., import.meta.url)` — commit `bcab51e`
-- P2-T06 search plan and query builder — 2 files/15 tests (8 pure, 7 Neon integration, 184.2 ms average over 5
-  warm runs), 42 files/282 tests; two defects caught: a bare `sql` array parameter emitted a malformed literal,
-  and a tied sort key repeated a row across pages — commit `66e8de5`
+- P2-T14 browser gate — 64 files/455 tests, build with four dynamic routes, 19/19 Playwright, axe clean on six
+  surfaces, Lighthouse exit 0 (`/` 0.95-0.98, detail 1; LCP 0.2 s, CLS 0, TBT 0-10 ms). Four defects fixed: the
+  `Intl.DisplayNames` hydration mismatch that wiped `data-theme` (D037), the palette keycap's WCAG 2.5.3
+  failure, a `/favicon.ico` 404 (`app/icon.svg`), and `next dev` writing `AGENTS.md` while flipping
+  `next-env.d.ts`.
+- P2-T13 metadata, JSON-LD and cards — 30 new tests (417 to 447), 33/33 browser checks: canonical/OG/Twitter on
+  the configured origin, one `MonetaryGrant` with the exact `1400 EUR` amount and stated study countries, a
+  record with no amount claiming none, both cards real 1200x630 PNGs, the drawer emitting no second record, a
+  404 for an unknown slug with a branded card. Satori cannot parse a variable font in this build, so the faces
+  are flattened (`src/fonts/static.ts`); equal amount bounds now print once.
+- P2-T12 sheets and motion — 12 new tests (417 total), 32/32 checks at 390x844 and 1280x900; the sheet is 85% of
+  the viewport and stays open on a facet click, the drawer a 92% sheet and a 576 px panel, and with reduced
+  motion the dialog computes `animation-name: none`. The UA `max-height` clipped the panel until `max-h-none`.
+- P2-T11 drawer and detail — 18 new tests (405 total), 23/23 checks (direct page 200, a refresh stays, one
+  dialog, Escape and Close return to `/?level=pg`, an unknown slug 404, an outage never a false 404).
+- P2-T10 results — 14 new tests (387 total), 27/27 checks (`?size=12` gives Page 1 of 2, page 2 keeps the size,
+  `?q=zzzz` names the query, `?min=1000` is a filter empty state, `?page=99` is past the end).
+- P2-T09 cards and meters — 28 tests (373 total), 12/12 checks (22 cards, 8 amounts and 18 deadlines unknown,
+  matching 14/22 amounts and 4/22 deadlines).
+- P2-T08 palette — 78 tests (22 grammar), 48 files/345 total, 13/13 checks (`Ctrl+K`, the preview, the
+  canonical apply, an amount without a currency refused).
+- P2-T07 rail and URL — 32 new tests (314 total); live `/` 22, `?level=pg` 11, `?country=DE` 8, both 4,
+  `?q=daad` 4, `?min=1000` 0; `/` became dynamic and Turbopack rejected a literal `new URL(import.meta.url)`.
+- P2-T06 plan and query — 15 tests (7 on Neon, 184.2 ms average over 5 warm runs), 282 total; a bare `sql`
+  array parameter and a tied sort key were the two defects it caught.
 
 ## Decisions
 

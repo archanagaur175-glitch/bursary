@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
-import { searchDatabase } from "@/src/search/server";
+import { serverDatabase } from "@/src/db/server";
 import { siteUrl } from "@/src/site";
 import { loadScholarshipDetail } from "@/src/scholarship/detail-query";
 import { scholarshipJsonLd, serializeJsonLd } from "@/src/scholarship/json-ld";
@@ -18,7 +18,7 @@ interface ScholarshipPageProps {
  * Metadata and the page both need the record. React's `cache` scopes the read
  * to one request, so the shared loader runs once instead of twice.
  */
-const loadDetail = cache((slug: string) => loadScholarshipDetail(searchDatabase(), slug));
+const loadDetail = cache((slug: string) => loadScholarshipDetail(serverDatabase(), slug));
 
 export async function generateMetadata({ params }: ScholarshipPageProps): Promise<Metadata> {
   const { slug } = await params;

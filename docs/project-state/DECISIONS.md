@@ -2,6 +2,28 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D038 — Auth is Better Auth on our own Postgres, generated schema, and an instance created on first request
+
+- Why: D001 chose Better Auth so sessions live in the database we already operate, with the same behaviour
+  locally and in production. Phase 3 needs an account before it can store a profile, a tracker or alerts, and
+  the auth tables must match what the library actually queries — hand-writing them would drift on the next
+  upgrade. Email and password is the one method enabled: it needs no external provider or secret, works offline,
+  and lets the HTTP gate prove the whole cycle in this task. Email verification and password reset require a
+  mail transport, which P3-T06 owns, so they are off rather than pretended.
+- Consequence: the four tables (`user`, `session`, `account`, `verification`) are produced by
+  `pnpm dlx auth@1.7.30 generate --adapter drizzle --dialect postgresql` into
+  `packages/db/src/schema/auth.ts`, exported from the schema barrel, and turned into migrations by
+  `pnpm db:generate`; the file is regenerated, never edited. `getAuth()` builds the instance on first use
+  because a route module is imported by `next build`, and constructing a drizzle pool there would make every
+  build demand `DATABASE_URL`; `toNextJsHandler` accepts the request function, so the laziness survives the
+  route. The instance uses the one `serverDatabase()` pool (the old `src/search/server.ts` is gone), and
+  `nextCookies` stays last so server actions can set cookies. `BETTER_AUTH_SECRET` is read from the environment;
+  absent, Better Auth derives a per-process secret — acceptable for a clone, a deploy blocker (STATUS.md).
+  `profiles.user_id` remains plain text for now; a foreign key to `user.id` needs a CR because it changes the
+  Phase 1 schema. The profile contract splits into `profileInputSchema` (what a form sends, defaults applied,
+  `null` means unstated) and `profileSchema` (the stored row, nullable arrays), and `saveProfile` replaces the
+  row wholesale so clearing an answer really clears it.
+
 ## D037 — Country labels come from a committed ISO map, never from `Intl.DisplayNames`
 
 - Why: the first Playwright run exposed React error #418 on every page — a text mismatch in the server HTML

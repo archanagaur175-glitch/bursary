@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import type { ScholarshipFilter } from "@bursary/schema";
 
+import { serverDatabase } from "@/src/db/server";
 import { ActiveFilterBar } from "@/src/filter/active-filter-bar";
 import { FilterRail } from "@/src/filter/filter-rail";
 import { FilterSheet } from "@/src/filter/filter-sheet";
@@ -10,7 +11,6 @@ import { Pagination } from "@/src/scholarship/pagination";
 import { ResultsHeader } from "@/src/scholarship/results-header";
 import { ScholarshipCard } from "@/src/scholarship/scholarship-card";
 import { searchScholarships, type SearchResult } from "@/src/search/query";
-import { searchDatabase } from "@/src/search/server";
 import { parseFilter, toParams } from "@/src/search/url";
 
 export const metadata: Metadata = {
@@ -24,7 +24,7 @@ interface DiscoverPageProps {
 
 async function loadResults(filter: ScholarshipFilter): Promise<SearchResult | null> {
   try {
-    return await searchScholarships(searchDatabase(), filter);
+    return await searchScholarships(serverDatabase(), filter);
   } catch (error) {
     // Name only: a driver message can carry the connection string.
     console.error("scholarship search failed:", error instanceof Error ? error.name : "unknown");

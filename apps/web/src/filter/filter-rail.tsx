@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import type {
   AwardType,
   EducationLevel,
@@ -220,6 +222,12 @@ export function FilterRail({ filter, facets, idPrefix = "" }: FilterRailProps) {
 
       <div className="border-t border-line pt-4">
         <SaveFilterDialog idPrefix={idPrefix} />
+        <Link
+          href="/filters"
+          className="mt-2 block text-center text-sm text-accent no-underline hover:underline"
+        >
+          Saved filters and alerts
+        </Link>
       </div>
     </aside>
   );

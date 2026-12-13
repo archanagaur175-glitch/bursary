@@ -1,178 +1,271 @@
-# STATUS (last updated: 2026-12-12T17:05:00Z)
+# STATUS (last updated: 2026-12-13T03:35:00Z)
 
 ## Active
 
-- Phase: 2 — Design system, filter engine, drawer | **complete, merged to `main` and tagged `v0.2.0`**; the
-  gate ran 2026-12-11 and the merge, tag and CI run landed 2026-12-12. Gate state: `CONTINUE: PHASE 2`
-  (2026-12-09) is spent; Phase 3 needs `CONTINUE: PHASE 3`.
-- Current task: P2-T15 is done (phase-end gate, merge and release).
-- Next Action (single concrete step): stop. On `CONTINUE: PHASE 3`, start P3-T01 (Better Auth wiring and the
-  profile model) from tag `v0.2.0`.
-- Resume Snapshot: `apps/web/app/page.tsx` is the server-rendered Discover surface: it parses the query string
-  through `src/search/url.ts`, runs `searchScholarships` from `src/search/query.ts`, keeps `FilterRail` in a
-  sticky `hidden lg:block` column, and on narrow screens offers `FilterSheet` (a `lg:hidden` trigger opening a
-  native dialog that holds the same rail with `sheet-` prefixed IDs). It also renders `ActiveFilterBar`,
-  `ResultsHeader` (count ticker plus `ResultControls` for sort/page size), one `ScholarshipCard` per row in a
-  `result-row` list item, `Pagination`, and `EmptyResults` / `ResultsUnavailable` for zero rows. Filters live
-  only in the URL (D029); sort and page size are display choices that survive "clear all". Each card title links
-  to `/s/[slug]`; a client-side visit renders `app/@drawer/(.)s/[slug]` in a native `<dialog>` (`DrawerShell`,
-  bottom sheet on phones, right panel from `sm`), while a direct visit or refresh renders
-  `app/s/[slug]/page.tsx`. Both use `loadScholarshipDetail` and `ScholarshipDetail`, so drawer and page cannot
-  disagree; the checklist is tri-state and folds its verbatim evidence. Dialog entry motion is declared only
-  under `prefers-reduced-motion: no-preference` (D034). Only the full page calls `generateMetadata` (from the
-  same cached loader) and embeds the JSON-LD; `app/s/[slug]/opengraph-image.tsx` renders the card. The palette is
-  mounted in `app/layout.tsx` (grammar in `src/search/tokens.ts`). `src/theme/`, `src/fonts/` and `src/ui/` carry
-  the design system and shell from P2-T01…T05. The `/`, `/s/[slug]`, `/(.)s/[slug]` and
-  `/s/[slug]/opengraph-image` routes are dynamic (`ƒ`) and were verified against Neon. Phase 1 remains at tag
-  `v0.1.1`; Phase 2 is `v0.2.0`. `e2e/` holds the 19-check Playwright suite (shell, discover, accessibility/axe,
-  metadata); `lighthouserc.cjs` carries the budgets and `scripts/lighthouse.mjs` runs it with Playwright's
-  Chromium. Both need a built app and a migrated, seeded database, so `pnpm e2e` and `pnpm lighthouse` build first
-  and `playwright.config.ts` starts `next start` on `127.0.0.1:3000`.
+- Phase: 3 — Matching, tracker, alerts | **released at tag `v0.3.0`** on 2026-12-13, merged to `main` with
+  `--no-ff`. Awaiting `CONTINUE: PHASE 4`; nothing in Phase 4 starts before that phrase.
+- Current task: P3-T10 is done (phase gate, merge and tag).
+- Next Action (single concrete step): wait for `CONTINUE: PHASE 4`, then P4-T01 (motion polish and
+  reduced-motion audit).
+- Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
+  Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
+  `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
+  `status = 'scheduled' AND send_at <= now`, mails each row through `selectMailer()`, and marks it sent only
+  after the transport accepted — a refusal stays scheduled. The action names the console transport instead of
+  claiming an email. `/tracker/calendar.ics` exports the owned applications' stated deadlines as RFC 5545
+  (CRLF, escaping, 75-octet folding, an exclusive all-day `DTEND`, and scheduled reminders as `VALARM`), answers
+  401 signed out and 503 on a failed read. Saved filters and digests (P3-T06) remain on `/filters`.
+  `bursary-pipeline review list|resolve` is the admin surface, gated by `DATABASE_URL` rather than a web role;
+  it records a decision on one pending row and does not rewrite the catalogue. `src/applications/authorization.test.ts`
+  and `src/filters/authorization.test.ts` drive the shipped handlers and actions against Neon with a mocked
+  session, proving 401/400/404 parity and owner isolation (D046). Phase 3 is released; P4-T01 is next.
 
 ## Completed (newest first)
 
-- [x] P2-T15 Phase-end gate, merge and tag `v0.2.0` — the full definition-of-done gate re-ran green on the
-  final tree: `pnpm typecheck`, `pnpm lint` (exit 0), `pnpm test` (64 files, 455 tests), `pnpm check:contrast`
-  (4), `pnpm build` (`/`, `/(.)s/[slug]`, `/s/[slug]`, `/s/[slug]/opengraph-image` dynamic; `/icon.svg` static),
-  `pnpm exec playwright test` (19/19), `node scripts/lighthouse.mjs` (exit 0, no failed assertions) and
-  `pnpm prepush:check`. The gate caught one real defect: the P2-T06 latency benchmark — six round-trips to the
-  hosted database — exceeded vitest's default 5 s test timeout in one of five full-suite runs, so it now carries
-  an explicit 30 s timeout while its 2000 ms average assertion is unchanged. `phase/2-design-system` merged to
-  `main` (no fast-forward) on 2026-12-12 and tagged `v0.2.0` — commits `febc805`, `417726a`, `bcab1f3` plus this
-  state commit
+- [x] P3-T10 phase gate, merge and tag — the whole branch re-verified on its tip (`9c602e8`), then merged to
+      `main` with `--no-ff` and tagged `v0.3.0`. Typecheck, lint, contrast (4), 98 files/674 tests, build and
+      25/25 Playwright (47.9 s) passed; teardown left zero test rows. The first e2e run hit one palette-timing
+      flake in the axe spec (the input was not visible within 5 s); the accessibility spec then passed 8/8
+      alone and the full suite 25/25 on the next run, with no code change in between.
 
-- [x] P2-T14 Playwright e2e, axe and Lighthouse CI — `e2e/` drives the production build (`pnpm e2e` builds
-  first) across the shell, catalogue, chips, pagination, palette, drawer, empty states, theme reload and
-  metadata, with `e2e/a11y.ts` auditing six surfaces and `lighthouserc.cjs` holding the budgets; a CI `browser`
-  job migrates and seeds Postgres before both. Four defects found and fixed (D036, D037) — commit `febc805`.
+- [x] P3-T09 authorization and ownership tests — the public boundary, not just the query layer. 
+      `apps/web/src/applications/authorization.test.ts` drives all twelve tracker routes (list/save, stage
+      patch and remove, task/note/reminder add, patch and delete, and the calendar) with a mocked session and
+      pool against Neon: every route answers 401 without a session, a malformed or foreign id answers the same
+      404 body as an id that never existed, bodies are re-validated (400), the list contains only the caller's
+      rows, owner writes reach 201/204, and the owner's rows survive every stranger attempt. The calendar holds
+      only the session account's events. `src/filters/authorization.test.ts` proves the four saved-filter server
+      actions are owner-scoped the same way: signed out is refused, a foreign and a missing filter id return one
+      "no longer exists" answer, no alert is toggled and no digest is recorded, while the owner can toggle,
+      record a digest and delete. `alerts/reminders.test.ts` gains a scoped-delivery case: one account's run
+      mails only its own due reminder, and the unscoped job path then reads the other. The suite runs the shipped
+      handlers (mock only `getSession`, `serverDatabase` and `next/cache`) and cleans its own rows (D046).
 
-- [x] P2-T13 Per-scholarship metadata, JSON-LD and OG card — `src/site.ts` reads `NEXT_PUBLIC_SITE_URL`
-  (origin only, localhost fallback, malformed value ignored); `metadata.ts`, `json-ld.ts` and `og.ts` derive the
-  head, the one `MonetaryGrant` record and the card copy from the same `cache`d loader the page body uses, and
-  `src/fonts/static.ts` flattens each face because this Satori build cannot parse a variable font. 30 new tests,
-  33 browser checks, one real `formatAmountRange` defect fixed — commit `d7bfb53`, D035.
+- [x] P3-T08 admin review queue — the operator side is a pipeline CLI command, chosen by the human, so there is
+      no second web auth surface or role column. `packages/pipeline/src/review/queue.ts` lists `review_queue`
+      rows newest first (pending by default, optional reason and a 1–200 limit) with the award joined for
+      readability, and resolves one `pending` row to `approved`, `rejected` or `merged` with `resolved_by`,
+      `resolved_at` and optional notes. A second resolve, an unknown id and an already-resolved id all return
+      null, so existence cannot be probed. `review/args.ts` owns the grammar, `review/format.ts` states that no
+      catalogue row changed, and `commands/review.ts` opens the same database as the pipeline under
+      `DATABASE_URL` and prints only an error name on failure. `drizzle-orm` became a direct pipeline
+      dependency at the already-pinned version; no new package version and no schema change.
 
-- [x] P2-T06…T12 (search, rail, palette, cards, results, drawer, sheets) — each task has its own commit and its
-  numbers are in the Verification Log below; the areas are summarised in the Phase 2 summary table. The design
-  that binds them: filters live only in the URL (D029), the plan is pure with self-excluded facet counts (D028),
-  display choices ride the URL without joining "clear all" (D032), drawer and page share one loader (D033), and
-  sheets are native dialogs whose motion is opt-in (D034). Commits `66e8de5`, `bcab51e`, `1a8aafa`, `35614de`,
-  `0651a0d`, `73511bb`, `94b4363`
+- [x] P3-T07 reminder delivery and ICS export — a stored reminder finally leaves the database, and a stated
+      deadline becomes a calendar file. `src/alerts/reminders.ts` selects `reminders.status = 'scheduled'` with
+      `send_at <= now`, joined to the owned application, award and account, optionally scoped by `user_id`;
+      `deliverDueReminders` mails each row and marks it sent only after the transport accepted, leaving a
+      refusal scheduled for a retry. `src/alerts/actions.ts` re-reads the session, uses `selectMailer()` and names
+      the console transport rather than claiming an email. `ReminderTools` on `/tracker` shows the due count and
+      calls it. `src/tracker/ics.ts` is a pure RFC 5545 builder (CRLF, escaping, 75-octet folding, an exclusive
+      all-day `DTEND`, and scheduled reminders as `VALARM`), served by `/tracker/calendar.ics` behind a session
+      with `no-store` and an attachment filename. No schema change.
 
-- [x] CI fix (CR-11) — `pnpm install --frozen-lockfile` failed on a fresh checkout: pnpm 11.9.0 no longer reads
-  `onlyBuiltDependencies` (build approvals moved to `allowBuilds`), and it recorded vite's optional peer
-  `esbuild@0.28.2` as an empty lockfile snapshot, so its postinstall resolved the hoisted `0.25.12` binary and
-  died. `allowBuilds: {esbuild: true}` plus a direct `esbuild@0.28.2` devDependency make pnpm record the platform
-  binaries; the lockfile gained only `@esbuild/*@0.28.2` entries (265 lines, no other version drift) —
-  commit `67e4c6f`, released as tag `v0.1.1`
+- [x] P3-T06 saved filters and alert digests — the rail's filter is persisted per account, and a digest is one
+      filter, one period and the awards added inside it. `packages/schema/src/saved-filter.ts` holds the input,
+      row, alerts patch, digest item/payload/summary contracts. `src/filters/{form,query,actions}.ts` parse the
+      page's own query string, scope every statement by `user_id`, and re-read the session in each server action.
+      `src/alerts/digest.ts` is pure (period chaining, subject, text, truncation, unreadable-filter note);
+      `src/alerts/query.ts` reuses the search plan and counts `created_at` inside the window; `src/alerts/send.ts`
+      writes the row first, mails, then marks it sent. `src/mail/mailer.ts` is one interface with a console
+      transport by default and Resend over `fetch` when configured. `/filters` turns alerts on, records a digest
+      with Send now, and deletes the filter (digests cascade). No schema change: both tables arrived with P1-T02.
+
+- [x] P3-T05 Kanban tracker — seven stage columns over the P3-T04 API, with two move paths and honest children.
+      `packages/schema/src/tracker.ts` holds the task, note, reminder and tracker-entry contracts;
+      `src/applications/tracker-query.ts` reads a board in four queries and is the only writer for the children;
+      six routes under `/api/applications/[id]/*` re-validate and answer 401/400/404. `groupByStage` orders a
+      column by nearest deadline (silent last) and the keyboard lift clamps at both ends with focus returning to
+      the moved card. A reminder body names a lead time only, so the stored instant cannot be a time the
+      interface never offered, and a silent or passed deadline is refused, not moved. The card's panels keep the
+      previous list when a write fails. The header wraps rather than overflowing 390 px (D042).
+
+- [x] P3-T04 save/apply flows and the applications API — one `applications` row per user and award, with
+      `saved` as the bookmark stage, so `saved_scholarships` stays unused and there is one truth. A shared
+      `application.ts` contract validates the save input, the stage patch and the row; `loadApplications`,
+      `loadApplicationFor`, `saveApplication`, `updateApplicationStage` and `removeApplication` scope every
+      statement by `user_id`. The API returns camelCase rows with `Cache-Control: no-store`; a row owned by
+      someone else and a missing row both answer 404. `ApplicationControl` writes through that API and never
+      claims a write that failed; the full page and drawer load the same state server-side
+
+- [x] P3-T03 tri-state matcher and "why this matches" — eight weighted criteria where a stated level,
+      citizenship, residency, GPA or age mismatch excludes, destination/field/need only lower the score, and
+      unknown never does. `/matches` ranks the live catalogue, caps at 50 cards and explains every point (D040).
+
+- [x] P3-T02 60-second onboarding — one `/sign-in` form, private `noindex` `/onboarding`, one
+      `profileInputSchema` in form and action, and a self-cleaning `playwright-*@example.org` journey. Commit
+      `ea30672`.
+
+- [x] P3-T01 Better Auth wiring and the profile model — email + password on the shared pool, generated auth
+      tables (`0001`, GPA widened by `0002` under CR-12), `loadProfile` and a full-replace `saveProfile`. Commit
+      `f3dd917`.
+
+- [x] P2-T01…T15 design system, filter engine and drawer — released as `v0.2.0` on 2026-12-12; per-task detail,
+      commits and gate numbers are in the Phase 2 summary and `git log -- docs/project-state/STATUS.md` (64 files/455
+      tests, 19/19 Playwright, CI `49000033384` green).
+- [x] CI fix (CR-11) — pnpm 11 moved build approvals to `allowBuilds` and records the peer-provided
+      `esbuild@0.28.2` without its platform binaries, so the package is pinned; released as `v0.1.1`.
 - [x] P0 — repository, tooling, CI, README and tag `v0.0.0` — details in `## Archive`
 
-## Phase 1 summary
+## Phase 1 summary (archived)
 
-| Area | Evidence |
-|---|---|
-| Contracts | 20 Zod schemas in `packages/schema`; 20 tests, strict typecheck |
-| Database | 20 tables, 64 indexes, `pg_trgm` + `vector`; reset on Neon |
-| Taxonomy | 249 countries, 11 ISCED-F broad fields, 8 ROR institutions; idempotent loader |
-| Seed dataset | 22 scholarships, 22 eligibility rows, 159 evidence rows; 22 of 33 drafts passed the evidence audit |
-| Fetcher | robots rules, ≥1 s per host, `If-None-Match`/`If-Modified-Since`, SHA-256; live crawls of 3 approved sources |
-| Discovery | JSON-LD and RSS parsers with invalid-block reporting; `parse` CLI |
-| Extraction | `MockExtractor` (CR-5) plus `verifyExtraction`, which nulls every unproven claim |
-| Normalisation | currency, country, institution, discipline, date and effort normalisers; 38 tests |
-| Dedupe | canonical URL, fingerprint and trigram review band; 20 tests |
-| Verification | 60/40 confidence score, `verified|extracted|rejected`, schema-valid verification event; `verify` CLI |
-| Rollover | status machine, closed and projected cycles, stated deadline never overwritten; 22 tests |
-| End to end | offline chain on committed fixtures; 6 tests and two CLI runs |
-| Gate | `pnpm typecheck`, `pnpm lint`, `pnpm test` (32 files, 212 tests), `pnpm build`, `pnpm db:ping` |
-
-Commits: `4bbf518` · `4a94196` · `d5d18dc` · `bd96d33` · `3b52758` · `3e43917` · `d73b50d` · `1608580` ·
-`df8db55` · `9ebdf6d` · `8e0d0cd` · `72bc534` · `79c322d` · `3888b02` · `a5651f2` plus the phase-end state
-commit. Tag: `v0.1.0` on the merge commit.
-
-Risks: the dataset is 22 against a 60 target (CR-10); there is no real extractor yet (CR-5), so real award
-discovery still needs the link-following extractor or the DAAD data file; events, review items, cycles and crawl
-state are built but not persisted until the Phase 4 cron task. Blocked: nothing.
+20 Zod contracts, 20 tables/64 indexes on Neon with `pg_trgm` + `vector`, the 249-country/11-field/8-institution
+taxonomy, 22 evidence-audited scholarships (159 evidence rows from 33 drafts), a polite fetcher, JSON-LD/RSS
+parsers, `MockExtractor` + the verifier (CR-5), 38 normaliser and 20 dedupe tests, the 60/40 confidence
+verifier, rollover that never rewrites a stated deadline, and the offline end-to-end chain. Gate: typecheck,
+lint, 32 files/212 tests, build, `db:ping`. Commits `4bbf518`…`a5651f2`, tag `v0.1.0` (released `v0.1.1` after
+CR-11); the full table is in `git log -- docs/project-state/STATUS.md`.
 
 ## Phase 2 summary
 
-| Area | Evidence |
-|---|---|
-| Tokens | `app/tokens.css` as the only colour source, mapped with `@theme inline`; `pnpm check:contrast` audits 15 pairs in both themes |
-| Theme | inline body script reads the cookie before paint, mirrors it on toggle; no FOUC, `data-theme` survives a reload (e2e) |
-| Type | Inter and Fraunces self-hosted through `next/font/local` with their OFL licences; paper grain is an inline SVG tile |
-| Shell | skip link, sticky header, theme toggle, one palette mounted in the root layout |
-| Filter engine | pure `buildPlan` with self-excluded facet counts; the URL is the only filter state; 22/11/8/4/4/0 row readings on Neon |
-| Palette | token grammar (`level`, `country`, `amount`, `cur`, `q`, …) with an explanation of every skipped token; `Cmd/Ctrl+K` |
-| Cards | award and effort meters, status/verification badges, UTC deadline urgency, count ticker that respects reduced motion |
-| Results | header, sort and page size in the URL, canonical pagination links, four distinct empty states and an outage state |
-| Detail | intercepted drawer and full page share one loader; tri-state checklist with folded verbatim evidence; source trust |
-| Responsive | native `<dialog>` filter sheet below `lg`, drawer as a phone sheet and a `sm` side panel; motion only under `no-preference` |
-| Metadata | per-record title/description/canonical, one `MonetaryGrant` JSON-LD record, 1200×630 OG card from the same loader |
-| Gate | typecheck, lint, 64 files / 455 tests, contrast, build, 19/19 Playwright, axe on six surfaces, Lighthouse budgets |
+Tokens in `app/tokens.css` (15 audited pairs, both themes) with an inline no-FOUC theme script; self-hosted Inter
+and Fraunces; class-only primitives and one motion store; a pure `buildPlan` with self-excluded facet counts where
+the URL is the only filter state; the token-grammar palette on `Cmd/Ctrl+K`; award/effort meters with honest
+unknowns; URL-owned sort/page size and canonical pagination; an intercepted drawer and full page sharing one
+loader with a tri-state, evidence-folded checklist; native sheets at both sizes; per-record metadata, JSON-LD and
+the OG card. Gate: typecheck, lint, 64 files/455 tests, contrast, build, 19/19 Playwright, axe on six surfaces,
+Lighthouse budgets; commits `db2c9e2`…`bcab1f3`; tag `v0.2.0` on merge `9b7662b`.
 
-Feature commits: `db2c9e2` · `559df9f` · `6b66674` · `6d38115` · `90a3f29` · `66e8de5` · `bcab51e` · `1a8aafa` ·
-`35614de` · `0651a0d` · `73511bb` · `94b4363` · `d7bfb53` · `febc805` · `bcab1f3`, one state commit per task.
-Tag: `v0.2.0` on the merge commit.
+Risks: the catalogue is still 22 rows (CR-10), so filters, virtualization and the OG card are proven on a small
+set; `NEXT_PUBLIC_SITE_URL` is unset, so canonical and `og:url` fall back to `localhost:3000` until P4-T08;
+Lighthouse performance ranged 0.91–0.98 across runs on one build (LCP 0.2 s, CLS 0); saved filters now exist
+on `/filters` (P3-T06), reminder delivery and the ICS export on `/tracker` (P3-T07), and the phase ends at P3-T10.
+Blocked: nothing.
 
-Risks: the catalogue is still 22 rows (CR-10), so the filters, the virtualization and the OG card are proven on a
-small set; `NEXT_PUBLIC_SITE_URL` is unset, so canonical and `og:url` fall back to `localhost:3000` until P4-T08;
-the `browser` CI job ran green on its first real run (run `49000033384`, 1m46s); Lighthouse scores are one sample
-each and performance ranged 0.91–0.98 across runs on the same build (Speed Index is the noisy metric; LCP stayed
-0.2 s, CLS 0). Saved filters do not persist yet (P3-T06). Blocked: nothing.
+## Phase 3 summary
+
+Better Auth email+password on our own Postgres with a profile model and a 60-second, `noindex` onboarding; a
+tri-state eight-criterion matcher that excludes only on a stated hard mismatch and explains every point; saving as
+the first tracker stage over an owner-scoped applications API; a seven-column Kanban board with pointer and keyboard
+moves, checklists, notes and derived reminders; saved filters with period-chaining digests over one mail interface
+(console by default, Resend when configured); on-demand reminder delivery and an RFC 5545 calendar export; the
+admin review queue as a pipeline CLI; and boundary tests that drive the shipped routes and server actions against
+Neon. Gate: typecheck, lint, contrast (4), 98 files/674 tests, build, 25/25 Playwright with axe surfaces; commits
+`f3dd917`…`9c602e8`; tag `v0.3.0` on the merge to `main`.
+
+Risks: email verification and password reset are still off, so sign-up does not prove address ownership; the
+applications API and child routes have no CSRF token until P4-T05; reminder delivery and digests are on demand until
+the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 22 rows; `NEXT_PUBLIC_SITE_URL` is
+unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
 
-Phase 2 phase-end gate, merge and release (2026-12-11 gate, 2026-12-12 release):
+Phase 3 P3-T10 phase gate, merge and tag (2026-12-13):
 
-- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4 tests).
-- `pnpm test` → PASS — 64 files, 455 tests, re-run **four** consecutive times green after the fix below. The
-  first gate run failed once: `apps/web/src/search/query.test.ts > stays inside the latency budget` hit
-  vitest's 5 s default while performing six round-trips to the hosted database. The assertion (2000 ms
-  average) was untouched; the test now declares a 30 s harness timeout so a cold connection cannot look like a
-  slow query. Four further full-suite runs and four runs of the two Neon-guarded files alone were green.
-- `pnpm build` → PASS — `ƒ /`, `ƒ /(.)s/[slug]`, `ƒ /s/[slug]`, `ƒ /s/[slug]/opengraph-image`, `○ /icon.svg`,
-  `○ /_not-found`.
-- `pnpm exec playwright test` → PASS — **19/19** in 19.3 s against `next start` on `127.0.0.1:3000`.
-- `node scripts/lighthouse.mjs` → PASS (exit 0), `assertion-results.json` empty across two runs. First run: `/`
-  performance 0.91 (Speed Index 4.2 s while FCP and LCP were both 0.2 s), accessibility 1, best practices 1,
-  SEO 1, TBT 0 ms, CLS 0.0001; the detail page 1/1/1/1, LCP 202 ms, TBT 2 ms. Second run on the same build: `/`
-  performance 0.97 (Speed Index 1.9 s), detail 1. Every error-level assertion held in both. The 0.91 is one
-  screenshot-timing sample, not a code change — nothing but docs and a test timeout moved between runs — and is
-  recorded here rather than hidden.
-- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 258 tracked text files scanned.
-- Merge and tag: `phase/2-design-system` into `main` with `--no-ff` on 2026-12-12, annotated tag `v0.2.0` on the
-  merge commit `9b7662b`.
-- CI run `49000033384` on `main` (2026-12-12) → PASS — `Verify` 1m28s and the first real `Browser` job 1m46s
-  (migrate, seed taxonomy and scholarships, install Chromium, Playwright, Lighthouse).
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **98 files, 674 tests**.
+- `pnpm build` → PASS — 21 routes, including `/api/applications` and its six child routes, `/filters`, `/matches`,
+  `/onboarding`, `/sign-in`, `/tracker`, `/tracker/calendar.ics`, the auth handler and the intercepted drawer.
+- `pnpm exec playwright test` → PASS — **25/25** in 47.9 s after one palette-timing flake on the first run; the
+  accessibility spec passed 8/8 alone and the full suite 25/25 again, with no code change. Teardown left **0**
+  users, profiles, applications, tasks, notes, reminders, saved filters, digests and review test rows (counted
+  against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
+- Merged `phase/3-matching-tracker` to `main` with `--no-ff` and tagged `v0.3.0`; branch, `main` and tag pushed.
 
-Phase 2 per-task evidence (condensed; the full text of every block survives in
-`git log -- docs/project-state/STATUS.md`, and each task commit carries its own numbers):
+Phase 3 P3-T09 authorization and ownership tests (2026-12-13):
 
-- P2-T14 browser gate — 64 files/455 tests, build with four dynamic routes, 19/19 Playwright, axe clean on six
-  surfaces, Lighthouse exit 0 (`/` 0.95-0.98, detail 1; LCP 0.2 s, CLS 0, TBT 0-10 ms). Four defects fixed: the
-  `Intl.DisplayNames` hydration mismatch that wiped `data-theme` (D037), the palette keycap's WCAG 2.5.3
-  failure, a `/favicon.ico` 404 (`app/icon.svg`), and `next dev` writing `AGENTS.md` while flipping
-  `next-env.d.ts`.
-- P2-T13 metadata, JSON-LD and cards — 30 new tests (417 to 447), 33/33 browser checks: canonical/OG/Twitter on
-  the configured origin, one `MonetaryGrant` with the exact `1400 EUR` amount and stated study countries, a
-  record with no amount claiming none, both cards real 1200x630 PNGs, the drawer emitting no second record, a
-  404 for an unknown slug with a branded card. Satori cannot parse a variable font in this build, so the faces
-  are flattened (`src/fonts/static.ts`); equal amount bounds now print once.
-- P2-T12 sheets and motion — 12 new tests (417 total), 32/32 checks at 390x844 and 1280x900; the sheet is 85% of
-  the viewport and stays open on a facet click, the drawer a 92% sheet and a 576 px panel, and with reduced
-  motion the dialog computes `animation-name: none`. The UA `max-height` clipped the panel until `max-h-none`.
-- P2-T11 drawer and detail — 18 new tests (405 total), 23/23 checks (direct page 200, a refresh stays, one
-  dialog, Escape and Close return to `/?level=pg`, an unknown slug 404, an outage never a false 404).
-- P2-T10 results — 14 new tests (387 total), 27/27 checks (`?size=12` gives Page 1 of 2, page 2 keeps the size,
-  `?q=zzzz` names the query, `?min=1000` is a filter empty state, `?page=99` is past the end).
-- P2-T09 cards and meters — 28 tests (373 total), 12/12 checks (22 cards, 8 amounts and 18 deadlines unknown,
-  matching 14/22 amounts and 4/22 deadlines).
-- P2-T08 palette — 78 tests (22 grammar), 48 files/345 total, 13/13 checks (`Ctrl+K`, the preview, the
-  canonical apply, an amount without a currency refused).
-- P2-T07 rail and URL — 32 new tests (314 total); live `/` 22, `?level=pg` 11, `?country=DE` 8, both 4,
-  `?q=daad` 4, `?min=1000` 0; `/` became dynamic and Turbopack rejected a literal `new URL(import.meta.url)`.
-- P2-T06 plan and query — 15 tests (7 on Neon, 184.2 ms average over 5 warm runs), 282 total; a bare `sql`
-  array parameter and a tied sort key were the two defects it caught.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **98 files, 674 tests** (11 new: 7 tracker route-boundary cases across twelve routes,
+  3 saved-filter action cases, and 1 scoped reminder delivery that proves one account's run mails only its own
+  due row while the unscoped job path reads the other).
+- `pnpm build` → PASS — no new routes; the web app is unchanged apart from the tests.
+- `pnpm exec playwright test` → PASS — **25/25** in 46.7 s; the suite does not change the web app. Teardown left
+  **0** users, profiles, applications, tasks, notes, reminders, saved filters, digests and review test rows
+  (counted against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 367 tracked text files.
+
+Phase 3 P3-T08 admin review queue (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **96 files, 663 tests** (19 new: 10 review-argument refusals, 6 output cases, 3
+  Neon-guarded queue rows that prove a second resolve and a never-pending row both return null).
+- `pnpm build` → PASS — the pipeline package compiles with the new `review` command; the web routes are unchanged.
+- Manual CLI run against Neon: `review list` printed "No pending review items."; a temporary `manual` row was
+  listed, `review resolve --decision approve --notes "…" --actor cli-check` recorded `approved`, `resolved_by`
+  and `resolved_at`, `review list --status approved` showed it, and the row was deleted again. No test row
+  remains.
+- `pnpm exec playwright test` → PASS — **25/25** in 47.3 s; this task does not touch the web app. Teardown left
+  **0** users, profiles, applications, tasks, notes, reminders, saved filters, digests and review test rows
+  (counted against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 365 tracked text files.
+
+Phase 3 P3-T07 reminder delivery and ICS export (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **93 files, 644 tests** (14 new: 9 ICS CRLF/escape/fold/date/alarm, 3 reminder wording,
+  2 Neon-guarded delivery that prove a refused message stays scheduled and a second run finds nothing).
+- `pnpm build` → PASS — adds `ƒ /tracker/calendar.ics`.
+- `pnpm exec playwright test` → PASS — **25/25** in 59.2 s. The account journey asks for due reminders and accepts
+  either honest branch (nothing due, console-processed, or sent), downloads `/tracker/calendar.ics`, checks the
+  calendar envelope and asserts an event exists only when the saved application states a deadline; a signed-out
+  calendar request answers 401. Teardown left **0** users, profiles, applications, tasks, notes, reminders, saved
+  filters and digests (counted against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 358 tracked text files.
+
+Phase 3 P3-T06 saved filters and alert digests (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **91 files, 630 tests** (35 new: 7 saved-filter contract, 4 digest period/wording, 6
+  mailer/redaction, 5 saved-filter form, 4 Neon-guarded filter store, 9 digest body/subject/period edge cases,
+  plus the rewritten save-dialog assertions).
+- `pnpm build` → PASS — adds `ƒ /filters`; the build stays database-free because the mailer and the filter
+  store are only constructed on a request.
+- `pnpm exec playwright test` → PASS — **25/25** in 49.3 s. The account journey now saves a filter from the rail,
+  lists it on `/filters`, turns alerts on, records a digest through the console transport, sees the last-digest
+  line and deletes the row; a signed-out `/filters` visit redirects. Teardown left **0** users, profiles,
+  applications, tasks, notes, reminders, saved filters and digests (counted against Neon). One parallel run lost
+  the sign-up to Neon latency while the button was still working, so the sign-up and post-onboarding navigation
+  now carry a 30 s matcher budget; the journey keeps its 120 s test budget.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 351 tracked text files.
+
+Phase 3 P3-T05 Kanban tracker (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **86 files, 595 tests** (33 new: 9 tracker contract, 5 reminder timing, 4 column and
+  view arithmetic, 2 board/list render, 6 Neon-guarded store, 1 header wrap, plus the reminder-time edge cases).
+- `pnpm build` → PASS — adds `ƒ /tracker` and the six child routes under `ƒ /api/applications/[id]/*`.
+- `pnpm exec playwright test` → PASS — **24/24** in 44.5 s. The account journey saves in the drawer, moves a
+  stage, opens the board, adds a checklist step, ticks it, saves a note, derives a reminder (or states why one
+  cannot exist), moves the card with the keyboard to Submitted, reads the same row in the list view, reloads the
+  full page and removes it; a signed-out `/tracker` redirects; the phone filter-sheet test now also asserts the
+  document is no wider than the layout viewport. Teardown left **0** users, profiles, applications, tasks, notes
+  and reminders (counted against Neon). The journey hit the default 30 s budget once the tracker steps were
+  added, so that one test carries a 120 s budget and the write assertions wait 20 s for the remote round-trip.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 311 tracked text files.
+
+Phase 3 P3-T04 tracker and applications API (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **80 files, 562 tests** (20 new: 7 contract, 5 control, 2 stage labels, 5 Neon-guarded
+  store, 1 detail integration).
+- `pnpm build` → PASS — adds `ƒ /api/applications` and `ƒ /api/applications/[id]`; `/s/[slug]` and the drawer
+  stay dynamic because both now read the session.
+- `pnpm exec playwright test` → PASS — **23/23** in 35.3 s: a signed-out detail offers the sign-in prompt and
+  the API answers 401; the account saves in the drawer, axe is clean, moves to `preparing`, reloads the full
+  page with the stage selected, lists one row through `GET /api/applications`, removes it, and teardown left
+  **0** users, **0** profiles and **0** applications (counted against Neon). One earlier parallel run hit a
+  transient database outage on `/` ("Search is unavailable"); a serial run passed 12/12 and the full rerun
+  23/23, so it was infrastructure, not a code failure.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
+
+Phase 3 P3-T03 matcher and the matches page (2026-12-12): typecheck, lint and contrast (4) PASS; `pnpm test`
+76 files/542 tests (44 new); `pnpm build` adds `ƒ /matches`; Playwright 22/22 with axe on `/matches`; teardown
+left 0 accounts and profile rows; prepush PASS (299 files).
+
+Phase 3 P3-T02 onboarding (2026-12-12): typecheck, lint, contrast (4) PASS; 72 files/498 tests (25 new); build
+adds `ƒ /onboarding` and `ƒ /sign-in`; Playwright 21/21 with 0 test users left; prepush PASS (272 files). The
+suite moved from `127.0.0.1` to `localhost:3000` because Better Auth trusts exactly `siteUrl()`.
+
+Phase 3 P3-T01 auth wiring (2026-12-12): typecheck, lint, build (adds `ƒ /api/auth/[...all]`) and `pnpm test`
+PASS — 67 files/473 tests; migrations `0001`/`0002` applied; sign-up → get-session → sign-out → sign-in →
+wrong-password 401 passed on `localhost:3000`, and the random user was deleted.
+
+Phase 2 phase-end gate, merge and release (2026-12-12): typecheck, lint, contrast (4), build and
+`pnpm prepush:check` PASS (258 files); `pnpm test` 64 files/455, green on four consecutive runs after the
+six-round-trip latency benchmark was given a 30 s harness timeout while its 2000 ms assertion stayed unchanged;
+Playwright 19/19; `lighthouse.mjs` exit 0 (`/` performance 0.91–0.97, detail 1/1/1/1, LCP 0.2 s, CLS 0).
+Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (`Verify` 1m28s, `Browser` 1m46s).
 
 ## Decisions
 
@@ -186,11 +279,26 @@ Phase 2 per-task evidence (condensed; the full text of every block survives in
   self-exclusion, D029 URL is the filter state, D030 palette grammar, D031 meters visualise/labels state,
   D032 display choices in the URL with CSS virtualization, D033 drawer and full page share one loader,
   D034 native sheets at both sizes with opt-in motion, D035 metadata, JSON-LD and the OG card derive from the
-  record.
+  record, D036 the browser gate and its error-level budgets, D037 committed country labels.
+- Phase 3 additions: D038 Better Auth on our own Postgres, a CLI-generated schema and an instance created on
+  first request; D039 one shared profile contract for form and action, private noindex onboarding, and a
+  self-cleaning e2e account on the trusted origin; D040 a tri-state weighted match where a stated hard
+  requirement excludes, unknown never does, and every point is explained; D041 saving is the first tracker
+  stage, the API is the only writer, and the deadline is copied once; D042 seven stage columns over that API,
+  with child rows behind the owned application and a reminder stored as 09:00 UTC on (deadline − 7/3/1 days);
+  D043 saved filters store the canonical filter, digests chain from the previous period end, and mail is one
+  interface with a console default and Resend selected only by both credentials; D044 a due reminder is marked
+  sent only after the transport accepts, the selection is scoped by account or read whole for the future job,
+  and the calendar is a pure RFC 5545 builder over the saved deadline; D045 the admin review queue is a pipeline
+  `review list|resolve` command gated by `DATABASE_URL`, not a web role, and a decision changes only the queue row;
+  D046 authorization is proved at the public boundary by driving the shipped routes and server actions against Neon
+  with a mocked session, and a foreign id answers exactly like a missing one.
 
 ## Open Questions
 
-- None blocking. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
+- P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
+  this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
+- None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
 - Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`.
 - Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
   fetches (Oxford, Melbourne, Monash return HTTP 403), pages that state no `effort`, and pages with no stated
@@ -198,11 +306,15 @@ Phase 2 per-task evidence (condensed; the full text of every block survives in
 
 ## Change Requests (pending / approved / rejected)
 
-- CR-11 (approved 2026-12-08) — pin `esbuild@0.28.2` as a root devDependency and replace
-  `onlyBuiltDependencies` with `allowBuilds: {esbuild: true}` in `pnpm-workspace.yaml`, because pnpm 11 ignores
-  the legacy key and records the peer-provided esbuild copy without its platform binaries, which breaks
-  `pnpm install --frozen-lockfile` on every fresh checkout; implemented with the lockfile limited to the esbuild
-  graph (no other version drift).
+- CR-13 (approved 2026-12-12) — pin `kysely@0.29.9` as a devDependency of `@bursary/db`, because `better-auth`
+  pulls `kysely` and pnpm resolved two `drizzle-orm@0.45.4` copies whose private members were type-incompatible;
+  the pin makes both packages resolve one copy (nothing new fetched; `kysely` was already in the lockfile).
+- CR-12 (approved 2026-12-12) — widen `profiles.gpa`/`gpa_scale` from `integer` to `real`: applicants report
+  3.5/4.0 while `scholarship_eligibility.min_gpa` is already `real`, and an integer would round the applicant's
+  own number. `0002_thin_ezekiel.sql` widens the empty table losslessly.
+- CR-11 (approved 2026-12-08) — pin `esbuild@0.28.2` as a root devDependency and replace `onlyBuiltDependencies`
+  with `allowBuilds: {esbuild: true}`, because pnpm 11 ignores the legacy key and records the peer-provided copy
+  without its platform binaries, breaking `install --frozen-lockfile`; the lockfile stayed limited to esbuild.
 - CR-10 (approved, option A, 2026-12-06) — accept the honest Phase 1 seed baseline and grow it now; 22 records
   stand against the 60 target and the pipeline remains the growth path.
 - CR-9 (approved, 2026-12-06) — `yaml@2.9.1` as a direct dependency of `@bursary/pipeline`; implemented.
@@ -211,10 +323,81 @@ Phase 2 per-task evidence (condensed; the full text of every block survives in
 
 ## Known Issues / Tech Debt
 
+- Better Auth has a surface now (P3-T02) and a mail transport exists (P3-T06), but email verification and
+  password reset are still off: those flows need their own templates, links and tests, which no task has owned
+  yet. A sign-up therefore does not prove ownership of the address. The profile and saved-filter actions read
+  the session with `getSession()` and answer with a message; `requireUser()` still has no caller.
+- Better Auth trusts exactly `siteUrl()` (`http://localhost:3000` by default). A clone or deployment reached on
+  any other origin — including `127.0.0.1` — must set `NEXT_PUBLIC_SITE_URL` before sign-in works; the e2e suite
+  moved to `localhost:3000` for this reason.
+- The onboarding form does not render language tests: a stored `languageTests` value is carried through a save,
+  but there is no control to enter it yet. The matcher reads need from the single tri-state answer and ignores
+  language tests entirely.
+- `BETTER_AUTH_SECRET` lives only in the untracked `.env`. Without it Better Auth derives a per-process secret,
+  so sessions end when the process restarts; a deployment must set it, and `BETTER_AUTH_URL`/`baseURL` follows
+  `NEXT_PUBLIC_SITE_URL` (still localhost until P4-T08).
+- `profiles.user_id`, `applications.user_id` and `saved_filters.user_id` are plain text columns with no foreign
+  key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; add the
+  FKs (with a cleanup) before accounts can be closed by a user.
+- The applications API has no CSRF token: writes rely on Better Auth's SameSite cookie and a JSON content type.
+  P4-T05 must add an origin check or token and rate limits; until then a same-site page could attempt a write.
+  The six tracker child routes inherit the same gap. Saved-filter writes use server actions, which Next checks
+  against the request origin, so they are not part of this gap.
+- Reminder delivery is on demand until P4-T06: `deliverRemindersAction` sends the signed-in account's due rows,
+  while `deliverDueReminders` already accepts no `user_id` for the scheduled job. A reminder that fails stays
+  `scheduled` with no attempt count, and the run stops at 50 rows; a successful run through the console
+  transport marks the row `sent` even though the message only reached the server log (the action says so). There
+  is no bounce, unsubscribe or in-app channel yet (`channel` is stored, only `email` is sent). A reminder keeps
+  the instant derived from the saved deadline; a later catalogue rollover does not move it (D041).
+- The calendar export is date-only and has no `VTIMEZONE`: an all-day event with an exclusive `DTEND` is read in
+  the viewer's zone, which is what a deadline means, and the alarms are absolute UTC instants. There is no
+  `RRULE`, no update sequence and no caching, so a client that subscribed to the URL instead of downloading it
+  would poll the same file; the route is an attachment on purpose. A silent deadline is skipped, and an
+  application removed from the tracker disappears on the next download.
+- Alerts are on demand until P4-T06: `saved_filters.frequency` is stored as `weekly`, but nothing schedules a
+  send yet, so `/filters` says the job lands later and offers Send now. A digest counts awards by `created_at`,
+  so the current seed rows only enter a period close to the day they were loaded; a later seed run is what puts
+  new rows in a future window.
+- `alert_digests` has no `created_at` and a `pending` row is reported as already sent, so a process that dies
+  between the insert and the mail leaves that period unsent until the row is removed. There is no retry,
+  bounce or unsubscribe handling yet; a Resend failure surfaces as one generic message, and the console
+  transport writes to stdout (a redacted recipient, never the body).
+- `/filters` reads the filters, the last digest per filter and the mailer kind on every request, and is dynamic.
+  `/matches` already scores every live award in process; P4-T02 should measure both before the catalogue grows.
+- `/tracker` reads four queries (the applications, their tasks, notes and reminders) on every request and is
+  dynamic. That is fine at this size; P4-T02 should measure it before the catalogue and the boards grow.
+- The authorization suite (D046) mocks `getSession`, so it proves every handler scopes by the session's
+  `user_id` but not Better Auth's cookie parsing or signature check. The Playwright signed-out and signed-in
+  journeys cover that boundary; a direct forgery test would need the auth route in the loop.
+- A checklist item has a `due_at` column but no control sets it: the board orders by the award's deadline, not by
+  task due dates. Cards in a column are client state after a reload of the server-rendered initial order, so a
+  moved card lands where `groupByStage` puts it only after the next full load.
+- A saved application keeps the deadline the provider stated when it was saved. A later rollover does not move
+  it, so the tracker can show that snapshot beside a newer catalogue deadline; reconciling the two is a Phase 4
+  decision, not a silent rewrite.
+- `saved_scholarships` is unused: `applications.stage = 'saved'` is the save (D041). Drop the table in a future
+  migration or give it a meaning that does not duplicate the tracker.
+- `/s/[slug]` and the drawer now read the session and one application row per render, a second round-trip on
+  top of the detail query. P4-T02 should measure it before the catalogue grows.
+- `/matches` scores every live award in process and shows the best 50. That is fine at 22 rows, but P4-T02 must
+  measure it before the catalogue grows; a hard mismatch removes an award, while a soft preference only moves it
+  down.
+- No committed award names a field in `eligibility.disciplines`, so the field-of-study criterion is `unknown` for
+  every current row and the profile's field choices change no score yet. The criterion stays because the pipeline
+  can populate it; the seed is the gap.
+- The matcher reads level, citizenship, residency, GPA, age, destination, field and need. It ignores
+  `institutions`, `tags_required`/`tags_any`, `language` and the applicant's language tests, because the profile
+  has no institution or tag field and the award's `language` list names languages, not scores.
 - The dataset is 22 against the 60 target; growth depends on new in-session verified fetches.
 - The only extractor is `MockExtractor` (CR-5), so the offline chain proves wiring, not extraction quality.
 - Verification events, review items, cycles and crawl state are built and validated but not persisted; the
-  scheduled crawl and database writes land with the Phase 4 cron task.
+  scheduled crawl and database writes land with the Phase 4 cron task. `review_queue` rows can now be read and
+  resolved from the CLI (D045), but nothing writes them yet, so the queue stays empty until P4-T06.
+- The review CLI is read/resolve only: `review approve` records the decision on the queue row and never publishes,
+  merges or edits a scholarship, so the catalogue still grows only through the pipeline's verified write path
+  (P4-T06). `resolved_by` is a free-text `--actor` that defaults to `admin` and is not authenticated — the
+  `DATABASE_URL` holder is the trust boundary, so the column records an asserted name, not a proven identity.
+  There is deliberately no web admin page or role column; adding either is a new auth surface and needs a CR.
 - The approved entry pages carry no scholarship JSON-LD; real discovery needs the link-following extractor or
   the DAAD data file before a scheduled crawl.
 - EACEA sends no validators and Edinburgh answers `200` despite `If-None-Match`; hashing still detects change.
@@ -225,65 +408,54 @@ Phase 2 per-task evidence (condensed; the full text of every block survives in
 - Dedupe trigrams approximate `pg_trgm`; thresholds (`0.9` duplicate, `0.55` review) are provisional.
 - The e2e and Lighthouse suites need a built app and a migrated, seeded database (`/` filters real rows); they
   start their own `next start` and fail honestly when the catalogue is empty or the database is unreachable.
-  `@lhci/cli@0.17.0` requires Node ≥22.19.0 (local 22.22.3; the engines floor is `>=22`), and its scores are a
-  single run on whatever machine executes them, so treat the numbers as a trend rather than a guarantee.
-  `.lighthouseci/` reports are git-ignored. Docker is absent, so compose is untested locally.
+  `@lhci/cli@0.17.0` needs Node ≥22.19.0 (local 22.22.3; the engines floor is `>=22`), and its scores are one run
+  on whatever machine executes them, so treat them as a trend. `.lighthouseci/` is git-ignored; Docker is absent,
+  so compose is untested locally.
 - pnpm 11 records a peer-provided package without its optional dependencies: `esbuild@0.28.2` (via
-  `drizzle-kit → tsx`, and vite's optional peer) landed in the lockfile as an empty snapshot. The direct
-  devDependency pin works around it; re-check whether a later pnpm release fixes the resolution before
-  unpinning, and keep `allowBuilds` in step with new build-script packages.
-- The discover page is server-rendered per filter change (`ƒ /`). Result cards in P2-T09 and virtualized results in
-  P2-T10 may revisit the fetch/route shape; P4-T02 measures the budget once the surface is complete.
+  `drizzle-kit → tsx`, and vite's optional peer) landed as an empty snapshot. The direct devDependency pin works
+  around it; re-check a later pnpm release before unpinning, and keep `allowBuilds` in step with build scripts.
 - CSS virtualization is progressive enhancement: a browser without `content-visibility` renders every row, and
   the current 48-row maximum makes the saving modest until the catalogue grows. P4-T02 measures the real cost.
 - A seed deadline that has already passed can sit beside its stored `Open now` status on the same card until
   rollover cycles are persisted (Phase 4). The two facts come from different columns; the card shows both rather
   than deriving one from the other or overwriting either.
-- Saved filters are not persisted: the rail's dialog says so and copies the link instead; persistence lands with
-  accounts and alerts in P3-T06.
 - Canonical links, `og:url` and the JSON-LD `url` come from `NEXT_PUBLIC_SITE_URL`; unset, they fall back to
   `http://localhost:3000` (honest for local builds, wrong for a public deployment). The deployment task P4-T08 must
   set it, and `pnpm build` inlines it, so changing it needs a rebuild rather than a restart.
-- `next/og`'s Satori build in Next 16.5 cannot parse a variable font: its fontkit never populates `font.names`, so
-  every `fvar` table throws. The card route therefore flattens each committed face to its default instance
-  (`src/fonts/static.ts`), which draws the default weight only. Once the renderer reads `fvar` correctly, the
-  flattening step can be dropped and the weights requested directly.
+- `next/og`'s Satori build in Next 16.5 cannot parse a variable font (fontkit never reads `name`, so every
+  `fvar` table throws); `src/fonts/static.ts` flattens each face to its default instance, so only the default
+  weight is drawn. Drop the flattening when the renderer reads `fvar`.
 - The OG card is rendered per request (no `Cache-Control` decided yet) and reads the database for every slug,
-  including unknown ones. P4-T02 measures it and P4-T03 can add caching headers once the sitemap defines the
-  noindex/404 behaviour for missing slugs.
-- The intercepted drawer needs JavaScript; without it a card title is an ordinary full-page link, which is the
-  supported no-JS path. Per-scholarship metadata, JSON-LD and the OG card are served only by the full page, so the
-  drawer adds no second record. Personal matching against a profile stays in P3-T03; the checklist explicitly
-  shows what the provider states, not a verdict about the reader.
+  including unknown ones. P4-T02 measures it; P4-T03 can cache once the sitemap defines missing-slug behaviour.
+- The intercepted drawer needs JavaScript; without it a card title is an ordinary full-page link, the supported
+  no-JS path. Metadata, JSON-LD and the OG card are served only by the full page, so the drawer adds no second
+  record. Personal matching lives on `/matches` (P3-T03); the drawer still shows what the provider states.
 - Filters on a phone need JavaScript: the rail is hidden below `lg` and the trigger opens a native dialog. The
-  URL remains the source of truth, so a shared or hand-edited link still filters correctly; only setting a
-  filter on a narrow screen without JS is unavailable.
+  URL remains the source of truth, so a shared or hand-edited link still filters; only setting one needs JS.
+- The header wraps onto a second row below `sm` (~76 px tall) so the wordmark, three links and two icon buttons
+  fit; below ~320 px the link list wraps again. An unwrapped row widened the mobile layout viewport, which put
+  the filter sheet's footer below the visible screen (D042).
 - The inline theme bootstrap is a same-origin `<script>`; when P4-T05 adds a CSP it needs a nonce or hash, and a
   visitor with JavaScript disabled keeps the light theme even when their OS is dark.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new
   repository's first push.
-- The `browser` CI job (migrate, seed, Chromium, Playwright, Lighthouse) first ran green on `main` in run
-  `49000033384` (1m46s) after `v0.2.0`; it adds a second full Postgres service and a browser install to every
-  push and pull request, and its Lighthouse numbers come from the runner, not this machine.
+- The `browser` CI job (migrate, seed, Chromium, Playwright, Lighthouse) adds a second Postgres service and a
+  browser install to every push; its Lighthouse numbers come from the runner, not this machine.
 - `apps/web/next.config.ts` turns off Next's agent-file generators (`agentRules`, `experimental.agentUpgrade`):
-  `next dev` otherwise writes `apps/web/AGENTS.md` and rewrites `next-env.d.ts` to the `.next/dev` route types,
-  which would be an untracked change after every dev run. Turn them back on only if the duplication is wanted.
-- Country labels are raw ISO 3166 names, so facets and detail pages read "Korea, Republic of" and
-  "Netherlands, Kingdom of the". Prettifying them is a copy decision that must happen in
-  `scripts/generate-country-names.mjs` (or the seed), never at render time, or the map and the seed diverge.
+  `next dev` otherwise writes `apps/web/AGENTS.md` and rewrites `next-env.d.ts`, an untracked change per run.
+- Country labels are raw ISO 3166 names, so facets read "Korea, Republic of" and "Netherlands, Kingdom of the".
+  Prettifying them must happen in `scripts/generate-country-names.mjs` (or the seed), never at render time.
 
 ## Environment Notes
 
 - Windows 11 (10.0.26300), Node v22.22.3, pnpm 11.9.0, git 2.54.0, gh 2.94.0.
-- Next 16 requires `next typegen` before `tsc`; the web typecheck script does this.
-- Dev database: Neon free-tier Postgres; `DATABASE_URL` is read from the environment or `.env`.
-- CI: `.github/workflows/ci.yml` runs the gate with `pgvector/pgvector:pg16` and gitleaks.
+- Next 16 requires `next typegen` before `tsc`. Dev database is Neon free-tier Postgres; `DATABASE_URL` comes from
+  the environment or `.env`. CI runs the gate with `pgvector/pgvector:pg16` and gitleaks.
 
 ## Archive
 
-The per-task text and per-command output for Phases 0–1 and the earlier Phase 2 tasks live in
-`git log -- docs/project-state/STATUS.md`; this index keeps the identity of each step and the numbers the
-phase summary above does not already carry.
+The per-task text and output for Phases 0–1 and the earlier Phase 2 tasks live in
+`git log -- docs/project-state/STATUS.md`; this index keeps each step's identity and numbers.
 
 Phase 0 (2026-12-05, tag `v0.0.0`): P0-T01 state files `d45e132` · P0-T02 repo, licence and public-repo safety
 `3cdd974` · P0-T03 pnpm workspace `e97c812` · P0-T04 ESLint/Prettier/Vitest/Playwright `0bfe777` · P0-T05

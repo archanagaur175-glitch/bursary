@@ -34,6 +34,7 @@
   "devDependencies": {
     "@types/node": "22.20.7",
     "drizzle-kit": "0.31.11",
+    "kysely": "0.29.9",
     "typescript": "5.9.3"
   }
 }

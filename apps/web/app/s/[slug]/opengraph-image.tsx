@@ -3,8 +3,8 @@ import { join } from "node:path";
 
 import { ImageResponse } from "next/og";
 
+import { serverDatabase } from "@/src/db/server";
 import { flattenVariableFont } from "@/src/fonts/static";
-import { searchDatabase } from "@/src/search/server";
 import { loadScholarshipDetail } from "@/src/scholarship/detail-query";
 import { OG_COLORS, OG_SIZE, ogCopy, type OgCopy } from "@/src/scholarship/og";
 
@@ -69,7 +69,7 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
 
   let copy = FALLBACK;
   try {
-    const detail = await loadScholarshipDetail(searchDatabase(), slug);
+    const detail = await loadScholarshipDetail(serverDatabase(), slug);
     if (detail) copy = ogCopy(detail, today);
   } catch (error) {
     console.error("open graph image failed:", error instanceof Error ? error.name : "unknown");

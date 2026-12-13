@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
-import { searchDatabase } from "@/src/search/server";
+import { loadDetailApplicationState, type ApplicationState } from "@/src/applications/state";
+import { serverDatabase } from "@/src/db/server";
 import { loadScholarshipDetail } from "@/src/scholarship/detail-query";
 import { DrawerShell } from "@/src/scholarship/drawer-shell";
 import { DetailUnavailable, ScholarshipDetail } from "@/src/scholarship/scholarship-detail";
@@ -20,7 +21,7 @@ export default async function InterceptedScholarshipPage({ params }: Intercepted
 
   let detail: Awaited<ReturnType<typeof loadScholarshipDetail>>;
   try {
-    detail = await loadScholarshipDetail(searchDatabase(), slug);
+    detail = await loadScholarshipDetail(serverDatabase(), slug);
   } catch (error) {
     console.error("scholarship detail failed:", error instanceof Error ? error.name : "unknown");
     return (
@@ -32,9 +33,17 @@ export default async function InterceptedScholarshipPage({ params }: Intercepted
 
   if (!detail) notFound();
 
+  let application: ApplicationState;
+  try {
+    application = await loadDetailApplicationState(serverDatabase(), slug);
+  } catch (error) {
+    console.error("application state failed:", error instanceof Error ? error.name : "unknown");
+    application = { status: "unavailable" };
+  }
+
   return (
     <DrawerShell>
-      <ScholarshipDetail detail={detail} today={today} />
+      <ScholarshipDetail detail={detail} today={today} application={application} />
     </DrawerShell>
   );
 }

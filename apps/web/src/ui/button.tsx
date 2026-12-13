@@ -1,11 +1,15 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentPropsWithRef } from "react";
 
 import { cx } from "./cx";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 export type ButtonSize = "sm" | "md";
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+/**
+ * `ref` is a normal prop in React 19, so a caller that must restore focus after
+ * a re-render (the tracker's keyboard move) can hold the button itself.
+ */
+export interface ButtonProps extends ComponentPropsWithRef<"button"> {
   readonly variant?: ButtonVariant;
   readonly size?: ButtonSize;
 }

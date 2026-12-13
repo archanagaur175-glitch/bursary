@@ -2,6 +2,198 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D046 — Authorization is proved at the public boundary, and a foreign id answers like a missing one
+
+- Why: reading the query layer does not prove that a route or action calls it with the session's `user_id`; a
+  handler could pass a client-supplied value instead. A suite that mocked the query layer would only prove that
+  delegation happens. Driving the shipped handlers with a mocked session and pool against Neon executes the real
+  session→`user_id` path and every `where` clause, which is the claim the product makes when it says one account
+  cannot see another's tracker.
+- Consequence: `apps/web/src/applications/authorization.test.ts` imports the route modules directly (through a
+  new `@/` alias in `vitest.config.ts`), mocks only `getSession` and `serverDatabase`, and proves: 401 on all
+  twelve private routes with no session; 400 for a body the shared contract refuses; a list that contains only
+  the caller's rows; identical 404 bodies for a foreign application/child and an id that never existed, with the
+  owner's stage, checklist, notes and reminders unchanged afterwards; owner success including 201/204 statuses;
+  and a calendar that carries only the session's events. `apps/web/src/filters/authorization.test.ts` does the
+  same for the four saved-filter server actions (mocking `next/cache`), so a foreign filter id returns the same
+  "no longer exists" answer, toggles nothing and records no digest. `alerts/reminders.test.ts` adds a
+  scoped-delivery case: one account's run mails only its own due reminder, while the unscoped job path reads both.
+  These suites skip when `DATABASE_URL` or the schema is absent, like the store suites, and clean their own rows.
+  They do not prove Better Auth's cookie parsing (mocked); the Playwright signed-out checks cover that path.
+
+## D045 — The admin review queue is a pipeline CLI command, and a decision touches only the queue row
+
+- Why: `review_queue` exists so a human can settle a candidate the pipeline refused to accept on its own, but the
+  repository has no admin role, allowlist or admin surface and the plan names none. Adding a web admin would mean
+  a second authorization model (an `ADMIN_EMAILS` allowlist or a Better Auth role, the latter a schema change),
+  and both widen the applicant-facing auth surface for a job one operator does occasionally. The operator already
+  holds the database credential, so `DATABASE_URL` gates the same queue with no new account, role or page.
+- Consequence: `bursary-pipeline review list` reads `review_queue` newest first (pending by default, optional
+  `--reason`, `--status all`, and a 1–200 `--limit`) with the award left-joined for readability, and
+  `review resolve --id <uuid> --decision <approve|reject|merge> [--notes] [--actor]` records
+  `approved`/`rejected`/`merged` with `resolved_by`, `resolved_at` and optional notes. Only a `pending` row
+  resolves: a second resolve, an unknown id and an already-resolved id all return null, so existence cannot be
+  probed, and the output states that no catalogue row was changed because approving a queue row is not publishing
+  the candidate. `review/args.ts` owns the grammar and its refusals, `review/format.ts` the human output,
+  `review/queue.ts` the database boundary, and `commands/review.ts` opens the pipeline's own database and prints
+  only an error name on failure (a driver message can carry the connection string). `drizzle-orm` became a direct
+  pipeline dependency at the already-pinned `0.45.4`; no new package version and no schema change. Nothing writes
+  `review_queue` yet — the pipeline job that will is P4-T06 — and there is no web admin surface by design.
+
+## D044 — A reminder is marked sent only after the transport accepts it, and the calendar repeats the saved deadline
+
+- Why: a reminder row is a promise the applicant made to themselves, so a "sent" status written before the
+  message left — or after a console transport merely logged it — would be a claim the system cannot prove. One
+  refused recipient must not cancel the others or consume the promise; staying `scheduled` is the honest,
+  retryable state. An exported calendar must also agree with the tracker it came from: the application keeps
+  the date the provider stated when it was saved (D041), so the export repeats that date rather than a
+  refreshed or projected one, and an application whose provider stated nothing is skipped instead of given a
+  guessed day (D012).
+- Consequence: `src/alerts/reminders.ts` selects `reminders.status = 'scheduled'` with `send_at <= now`, joined
+  to the owned application, its award and its account, ordered oldest first and capped at
+  `REMINDER_BATCH_LIMIT` (50). `userId` is optional: the signed-in action passes it, and the Phase 4 job can
+  read every due row through the same function. `deliverDueReminders` mails one row at a time, marks it
+  `sent`/`sent_at` only after `send` resolved, and leaves a thrown transport on `scheduled` while the run
+  continues; it returns `{ due, sent, failed }` and logs only an error name. The wording is pure
+  (`reminderEmail`), repeats the stored deadline, says "not stated" when it is silent, and links the award and
+  the tracker. `src/alerts/actions.ts` re-reads the session, uses `selectMailer()`, revalidates `/tracker`, and
+  names the console transport rather than claiming an email; `ReminderTools` shows the due count and calls the
+  action. `src/tracker/ics.ts` is pure RFC 5545: it skips an invalid or empty deadline, escapes
+  `\\`, `;`, `,` and newlines, folds at 75 octets without splitting a multi-byte character, writes CRLF
+  throughout, uses a passed `now` for `DTSTAMP`, an all-day `DTSTART;VALUE=DATE` with an exclusive `DTEND`,
+  a stable `UID`, and one `VALARM` per scheduled reminder at its absolute instant. `/tracker/calendar.ics`
+  answers 401 signed out, 503 on a failed read, and otherwise serves `text/calendar` as a `no-store`
+  attachment. No schema change: `reminders` and its indexes arrived with P1-T02. The scheduled job remains
+  P4-T06.
+
+## D043 — A saved filter is the canonical filter, a digest chains periods, and mail is one interface
+
+- Why: the URL is already the filter state (D029), so saving a second, differently-shaped representation would
+  let the saved row and the page it links to disagree. A digest must also be a fact, not a guess: "new" means
+  added to the catalogue in a window, and that window has to start where the last one ended or a missed send
+  either repeats a month of awards or skips them. And a product that requires mail credentials to start is not
+  a product a fresh clone can run, while a fake "sent" message is worse than an honest log line.
+- Consequence: `packages/schema/src/saved-filter.ts` holds `savedFilterInputSchema` (name plus the shared
+  `scholarshipFilterSchema`), the camelCase row (whose `query` is nullable when a stored object no longer
+  parses), the alerts patch and the digest item/payload/summary contracts. `src/filters/form.ts` parses the
+  page's own query string back through `parseFilter` and resets `page` to 1; the stored page is display state
+  (D032). `src/filters/query.ts` scopes every statement by `user_id`, and `src/filters/actions.ts` re-reads the
+  session in each server action (a server action is a public endpoint); Next checks those actions against the
+  request origin, so they do not inherit the API's missing-CSRF gap. `nextDigestPeriod` starts at the previous
+  digest's `period_end` (or seven days back), refuses an unreadable or future stored end rather than resending,
+  and returns null when the last digest already reached today. `loadDigestCandidates` uses the shared `whereFor`
+  plan plus `created_at > start` and `created_at < end + 1 day`, so a moved deadline is not "new". `sendDigest`
+  inserts the `alert_digests` row before mailing; the unique (filter, period start, end) index makes a repeat
+  send idempotent, and a transport failure deletes the pending row so a retry can deliver. `src/mail/mailer.ts`
+  is one interface: the console transport logs a redacted recipient and never the body, and Resend is selected
+  only when both `RESEND_API_KEY` and `MAIL_FROM` are set (the call is `fetch`, so no dependency). `/filters`
+  says which transport is active and never claims an email left the building when it did not. The scheduled
+  weekly job is P4-T06; until then Send now is the same path on demand.
+
+## D042 — The board is seven columns over the applications API, reminders are derived once, and the header wraps
+
+- Why: the tracker's promise is a handful of awards each at a different stage, so a card that cannot be moved is a
+  list with extra steps; and a second store for checklists would drift from the application row the same way
+  `saved_scholarships` would have (D041). A reminder is a lead time in an applicant's head, not a timestamp, and
+  the timestamp it becomes must not move when the catalogue rolls forward — so the client names 7, 3 or 1 days
+  and the server derives the instant from the deadline it saved. The five header controls no longer fit a 390 px
+  row; a header that overflows widens the mobile layout viewport, which pushed the filter sheet's footer outside
+  the visible screen, so the bar wraps instead of scrolling sideways.
+- Consequence: `packages/schema/src/tracker.ts` holds the task, note, reminder and `trackerEntrySchema` contracts;
+  `src/applications/tracker-query.ts` reads a board in four queries (`loadApplications` plus one batched query per
+  child table) and is the only writer for the children. Every child write resolves the application with
+  `user_id` in its `where` clause first, and a missing or foreign application and a foreign child answer the same
+  404, so existence cannot be probed. Six routes (`POST /tasks`, `PATCH`/`DELETE /tasks/[taskId]`, `POST /notes`,
+  `DELETE /notes/[noteId]`, `POST /reminders`, `DELETE /reminders/[reminderId]`) re-parse their bodies with the
+  shared contracts and answer 401 without a session and 400 for a body they cannot accept.
+  `reminderSendAt` puts the reminder at 09:00 UTC on the derived day rather than midnight, and silence or a lead
+  time already past is refused with a message instead of being moved. `groupByStage` is pure and unit-tested: a
+  column is nearest stated deadline first, a silent deadline last, then title and slug, so a reload never
+  reshuffles rows. A card moves by pointer drag or by Move + arrow keys + Enter, with Escape to cancel and
+  clamping at both ends; both paths call one `PATCH` and adopt only the row the server returned, and focus returns
+  to the moved card's button. `?view=list` is a display choice in the URL (D029) and reads the same order. The page
+  is private and `noindex`, redirects a signed-out visitor and shows an outage panel rather than an empty board.
+  Reminders are stored but not delivered yet, and the page says so; P3-T07 sends them. The header uses
+  `flex-wrap` below `sm` (`min-h-16`, `sm:h-16`), and the phone e2e checks the document is no wider than the
+  layout viewport.
+
+## D041 — Saving is the first tracker stage, and the API is the only writer
+
+- Why: `saved_scholarships` and `applications` would be two truths for one intention, and a bookmark that never
+  appears on the board is a dead end. One row per user and award, whose stage starts at `saved`, gives the Kanban
+  tracker its first column for free and keeps the detail control, the API and the future board on one record. The
+  provider's deadline is a fact at a moment in time, so saving copies it; a later rollover must not move a goal
+  the applicant set (D020).
+- Consequence: `packages/schema/src/application.ts` holds `saveApplicationInputSchema` (slug plus an optional
+  stage, default `saved`), `applicationStagePatchSchema` and the camelCase `applicationSchema` row.
+  `apps/web/src/applications/query.ts` is the only writer: every statement filters `user_id`, save is
+  insert-or-return-existing, and the deadline snapshot is written once. `GET/POST /api/applications` and
+  `PATCH/DELETE /api/applications/[id]` re-validate bodies, answer 401 without a session, 400 for a bad body, and
+  404 for an id that is missing or owned by someone else — the same answer, so existence cannot be probed.
+  Responses carry `Cache-Control: no-store`. `ApplicationControl` posts to those endpoints and adopts only a
+  response it can parse; the server-rendered first state avoids a Save flash, and a failed read shows
+  `unavailable`, never `none`. `saved_scholarships` stays unused rather than duplicating the truth.
+
+## D040 — Matching is a tri-state score where stated hard requirements exclude and every point is explained
+
+- Why: a personal match is a claim about the applicant, so it must not turn a missing answer into a veto or a
+  guess. An award that states a level, citizenship, residency or minimum grade the applicant cannot meet is not
+  a lower-ranked option — it is not an option; a destination or field the applicant did not choose is a
+  preference, not a bar. And a score nobody can inspect is a black box, so the same object must carry its
+  reasons.
+- Consequence: `src/match/reasons.ts` holds one check per criterion and `src/match/evaluate.ts` tallies eight
+  weights: level and citizenship 20, residency and GPA 10, age 5 (hard — a stated mismatch excludes), study
+  destination 15, field 10 and need 10 (soft — a mismatch only lowers the score). `unknown` adds no weight and
+  never excludes, and the score is `round(100 × earned / possible)`, so an award that states little is not
+  penalised for its silence. GPA is compared as a fraction of each scale, so 88/100 can meet 3.5/4. An empty
+  `citizenship_in` with no exclusions still means open to all (D028). `loadMatchCandidates` reads every live
+  award with its full eligibility row; `rankMatches` drops hard mismatches and orders by score, nearest deadline
+  (unknown last), title and slug. `/matches` is private and `noindex`, shows an onboarding prompt for a blank
+  profile rather than a scoreless list, an outage panel rather than an empty catalogue, and at most 50 cards;
+  each card carries a `Fit N/100` badge and a native `<details>` panel naming every match, gap and unknown.
+  Ruled-out awards are counted, never silently hidden. The public catalogue still passes no `match`, because a
+  visitor without a profile has nothing to compare.
+
+## D039 — Onboarding shares the profile contract, and the browser journey runs on the trusted origin with a self-cleaning account
+
+- Why: a form and a server action that each decide what a blank field means will eventually disagree, and a
+  blank GPA must stay unknown rather than become `0`. The onboarding pages are private, so they must not be
+  indexed and must not render an empty form over a failed read — saving that would erase the stored answers. The
+  browser gate also needs a real account, so it must create and remove one honestly instead of leaving rows in
+  the development database.
+- Consequence: `src/profile/form.ts` is the only string ↔ contract conversion (`toProfileInput`), and the same
+  `profileInputSchema` validates again inside `saveProfileAction`, which re-reads the session because a server
+  action is a public endpoint. `/sign-in` is one form that switches between creating an account and signing in;
+  `/onboarding` is `noindex`, redirects to `/sign-in` when signed out, and shows an outage panel instead of a
+  blank form when the read fails. The header's `Account` link is static, so the root layout still reads no
+  cookies and a signed-in visitor is redirected server-side. `ProfileForm` keeps `languageTests` from the stored
+  row through a save even though no control renders it yet. The Playwright journey uses a timestamped
+  `playwright-*@example.org` account, and `e2e/global-teardown.ts` runs `packages/db/scripts/cleanup-e2e.mjs`,
+  which deletes the profile row explicitly (no FK yet) before the user. Better Auth trusts only `siteUrl()`, so
+  the suite moved from `127.0.0.1:3000` to `localhost:3000`; any other origin needs `NEXT_PUBLIC_SITE_URL`.
+
+## D038 — Auth is Better Auth on our own Postgres, generated schema, and an instance created on first request
+
+- Why: D001 chose Better Auth so sessions live in the database we already operate, with the same behaviour
+  locally and in production. Phase 3 needs an account before it can store a profile, a tracker or alerts, and
+  the auth tables must match what the library actually queries — hand-writing them would drift on the next
+  upgrade. Email and password is the one method enabled: it needs no external provider or secret, works offline,
+  and lets the HTTP gate prove the whole cycle in this task. Email verification and password reset require a
+  mail transport, which P3-T06 owns, so they are off rather than pretended.
+- Consequence: the four tables (`user`, `session`, `account`, `verification`) are produced by
+  `pnpm dlx auth@1.7.30 generate --adapter drizzle --dialect postgresql` into
+  `packages/db/src/schema/auth.ts`, exported from the schema barrel, and turned into migrations by
+  `pnpm db:generate`; the file is regenerated, never edited. `getAuth()` builds the instance on first use
+  because a route module is imported by `next build`, and constructing a drizzle pool there would make every
+  build demand `DATABASE_URL`; `toNextJsHandler` accepts the request function, so the laziness survives the
+  route. The instance uses the one `serverDatabase()` pool (the old `src/search/server.ts` is gone), and
+  `nextCookies` stays last so server actions can set cookies. `BETTER_AUTH_SECRET` is read from the environment;
+  absent, Better Auth derives a per-process secret — acceptable for a clone, a deploy blocker (STATUS.md).
+  `profiles.user_id` remains plain text for now; a foreign key to `user.id` needs a CR because it changes the
+  Phase 1 schema. The profile contract splits into `profileInputSchema` (what a form sends, defaults applied,
+  `null` means unstated) and `profileSchema` (the stored row, nullable arrays), and `saveProfile` replaces the
+  row wholesale so clearing an answer really clears it.
+
 ## D037 — Country labels come from a committed ISO map, never from `Intl.DisplayNames`
 
 - Why: the first Playwright run exposed React error #418 on every page — a text mismatch in the server HTML
@@ -280,9 +472,9 @@ Newest first. Each decision records what, why, and any consequence.
 - Why: a record that proves every claim on its page is more trustworthy than one that proves none, but the
   extractor's own confidence still carries information the coverage number cannot see. Keeping the two parts
   separate makes the score explainable and keeps ranking out of it.
-- Consequence: `verifyAndScore` runs `verifyExtraction`, then scores `0.6 × proven-claim coverage + 0.4 ×
-  extractor confidence`. A rejected candidate scores `0`. The score maps to `verified` (no claims removed),
-  `extracted` (some claims nulled) or `rejected`, and is written into the record and its
+- Consequence: `verifyAndScore` runs `verifyExtraction`, then scores the proven-claim coverage at 60% and the
+  extractor's confidence at 40%. A rejected candidate scores `0`. The score maps to `verified` (no claims
+  removed), `extracted` (some claims nulled) or `rejected`, and is written into the record and its
   `verificationEventSchema` event with the source, timestamp, HTTP status, content hash and actor
   `pipeline`. The event is constructed and validated but not persisted; `review_queue` and
   `verification_events` writes land with the end-to-end task.

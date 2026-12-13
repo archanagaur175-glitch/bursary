@@ -1,5 +1,7 @@
 import type { EducationLevel } from "@bursary/schema";
 
+import { ApplicationControl } from "../applications/application-control";
+import type { ApplicationState } from "../applications/state";
 import {
   AWARD_TYPE_LABELS,
   countryName,
@@ -46,10 +48,12 @@ function levelNames(levels: readonly EducationLevel[]): string {
 export function ScholarshipDetail({
   detail,
   today,
+  application,
   headingLevel = "dialog",
 }: {
   readonly detail: ScholarshipDetailData;
   readonly today: string;
+  readonly application: ApplicationState;
   readonly headingLevel?: "page" | "dialog";
 }) {
   const Title = headingLevel === "page" ? "h1" : "h2";
@@ -74,6 +78,10 @@ export function ScholarshipDetail({
       </Title>
       <p className="mt-1 text-sm text-ink-muted">{provider}</p>
       <p className="mt-4 text-sm text-ink">{detail.summary}</p>
+
+      <div className="mt-4">
+        <ApplicationControl slug={detail.slug} state={application} />
+      </div>
 
       <dl className="mt-5 grid gap-x-6 gap-y-3 border-y border-line py-4 sm:grid-cols-2">
         <Fact label="Award" value={award} />

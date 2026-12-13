@@ -22,6 +22,17 @@ describe("the shell", () => {
     expect(html).toContain('href="/"');
     expect(html).toContain('aria-label="Main"');
     expect(html).toContain("Bursary");
+    // The header stays static: the account link is a plain route, and the page
+    // behind it redirects a signed-in visitor to onboarding.
+    expect(html).toContain('href="/sign-in"');
+  });
+
+  it("wraps rather than overflowing a phone-width header", () => {
+    const html = renderToStaticMarkup(<TopBar />);
+    // A header that cannot wrap widens the layout viewport at 390px and drags
+    // the page sideways; both the bar and its list of links must wrap.
+    expect(html).toContain("flex-wrap");
+    expect(html).toContain('href="/tracker"');
   });
 
   it("renders the theme toggle with an honest initial label", () => {

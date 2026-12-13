@@ -1,6 +1,8 @@
 import type { AwardType, EducationLevel } from "@bursary/schema";
 import Link from "next/link";
 
+import type { MatchResult } from "../match/evaluate";
+import { MatchSummary } from "../match/match-summary";
 import { AWARD_TYPE_LABELS, countryName, formatDate, LEVEL_LABELS } from "../search/labels";
 import type { ScholarshipRow } from "../search/query";
 import { Badge } from "../ui/badge";
@@ -15,16 +17,18 @@ function levelNames(levels: readonly string[]): string {
 }
 
 /**
- * One result as a card: the facts the catalogue verified, the two meters, and
- * the deadline state. The title is not a link yet; the drawer and its
- * intercepting route arrive with P2-T11.
+ * One result as a card: the facts the catalogue verified, the two meters, the
+ * deadline state and, when given, the applicant's fit for this award. The fit
+ * panel is optional because the public catalogue has no profile to compare to.
  */
 export function ScholarshipCard({
   row,
   today,
+  match,
 }: {
   readonly row: ScholarshipRow;
   readonly today: string;
+  readonly match?: MatchResult;
 }) {
   const titleId = `scholarship-${row.slug}-title`;
   const urgency = deadlineUrgency(row.nextDeadline, today);
@@ -53,6 +57,8 @@ export function ScholarshipCard({
         </div>
 
         {row.summary ? <p className="mt-3 text-sm text-ink">{row.summary}</p> : null}
+
+        {match ? <MatchSummary result={match} /> : null}
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <AwardMeter min={row.amountMin} max={row.amountMax} currency={row.currency} />

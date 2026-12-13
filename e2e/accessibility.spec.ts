@@ -1,3 +1,6 @@
+/// <reference lib="dom" />
+// The in-page evaluation below reads the browser's own `window` and `document`;
+// the suite's Node configuration otherwise has no DOM globals.
 import { expect, test } from "@playwright/test";
 
 import { expectNoA11yViolations } from "./a11y";
@@ -70,6 +73,14 @@ test.describe("on a phone", () => {
     await expect(page).toHaveURL(/\?level=pg/);
     await expect(sheet).toBeVisible();
     await expect(trigger).toHaveAttribute("aria-label", "Filters, 1 active");
+
+    // A header wider than the screen widens the layout viewport, which moves a
+    // bottom sheet's footer outside the visual viewport.
+    const widths = await page.evaluate(() => ({
+      layout: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+    }));
+    expect(widths.document).toBeLessThanOrEqual(widths.layout);
 
     await page.getByRole("button", { name: /^Show \d+ scholarships$/ }).click();
     await expect(sheet).toBeHidden();

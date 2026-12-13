@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { describe, expect, it } from "vitest";
 
+import type { MatchResult } from "../match/evaluate";
 import type { ScholarshipRow } from "../search/query";
 import { statusTone } from "./badges";
 import { CountTicker } from "./count-ticker";
@@ -32,6 +33,31 @@ const row: ScholarshipRow = {
 
 const render = (overrides: Partial<ScholarshipRow> = {}) =>
   renderToStaticMarkup(<ScholarshipCard row={{ ...row, ...overrides }} today="2026-12-10" />);
+
+const match: MatchResult = {
+  score: 82,
+  earned: 70,
+  possible: 85,
+  excluded: false,
+  reasons: [
+    {
+      id: "level",
+      label: "Study level",
+      detail: "Open at Postgraduate level, where you are applying.",
+      state: "match",
+      weight: 20,
+      hard: true,
+    },
+    {
+      id: "studyCountry",
+      label: "Study destination",
+      detail: "The award is in France; you chose Germany.",
+      state: "mismatch",
+      weight: 15,
+      hard: false,
+    },
+  ],
+};
 
 describe("the scholarship card", () => {
   it("names itself by its title for assistive technology", () => {
@@ -82,6 +108,15 @@ describe("the scholarship card", () => {
     expect(unknown).toContain("Deadline unknown");
     expect(unknown).toContain("Unverified");
     expect(unknown).toContain("Source not yet verified");
+  });
+
+  it("shows the fit panel only when a match is supplied", () => {
+    const withMatch = renderToStaticMarkup(
+      <ScholarshipCard row={row} today="2026-12-10" match={match} />,
+    );
+    expect(withMatch).toContain("Fit 82/100");
+    expect(withMatch).toContain("Why this matches");
+    expect(render()).not.toContain("Why this matches");
   });
 });
 

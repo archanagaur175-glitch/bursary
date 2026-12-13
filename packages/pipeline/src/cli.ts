@@ -9,6 +9,7 @@ import { runCrawl } from "./commands/crawl.js";
 import { runExtract } from "./commands/extract.js";
 import { runParse } from "./commands/parse.js";
 import { runReport } from "./commands/report.js";
+import { runReview } from "./commands/review.js";
 import { runRollover } from "./commands/rollover.js";
 import { runSources } from "./commands/sources.js";
 import { runVerify } from "./commands/verify.js";
@@ -27,6 +28,12 @@ Commands:
                                      Close passed cycles and project the next one
   extract --document <file> --candidates <file> --url <url> --source <slug> [--json]
                                      Run the offline extract → verify → dedupe → rollover chain
+  review list [--status <pending|approved|rejected|merged|all>] [--reason <reason>]
+              [--limit <1-200>] [--json]
+                                     List review-queue rows, newest first
+  review resolve --id <uuid> --decision <approve|reject|merge> [--notes <text>]
+              [--actor <name>] [--json]
+                                     Record a decision for one pending row
 
 Options:
   -h, --help                         Show this message
@@ -47,6 +54,7 @@ async function main(argv: readonly string[]): Promise<number> {
   if (command === "verify") return runVerify(rest);
   if (command === "rollover") return runRollover(rest);
   if (command === "extract") return runExtract(rest);
+  if (command === "review") return runReview(rest);
 
   console.error(`Unknown command: ${command}`);
   console.error(USAGE);

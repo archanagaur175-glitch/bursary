@@ -9,8 +9,10 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.30",
     "@bursary/db": "workspace:*",
     "@bursary/schema": "workspace:*",
+    "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
     "next": "16.5.0",
     "react": "19.3.1",

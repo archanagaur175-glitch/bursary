@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
-import { searchDatabase } from "@/src/search/server";
+import { serverDatabase } from "@/src/db/server";
 import { siteUrl } from "@/src/site";
+import { loadDetailApplicationState, type ApplicationState } from "@/src/applications/state";
 import { loadScholarshipDetail } from "@/src/scholarship/detail-query";
 import { scholarshipJsonLd, serializeJsonLd } from "@/src/scholarship/json-ld";
 import { scholarshipMetadata } from "@/src/scholarship/metadata";
@@ -18,7 +19,7 @@ interface ScholarshipPageProps {
  * Metadata and the page both need the record. React's `cache` scopes the read
  * to one request, so the shared loader runs once instead of twice.
  */
-const loadDetail = cache((slug: string) => loadScholarshipDetail(searchDatabase(), slug));
+const loadDetail = cache((slug: string) => loadScholarshipDetail(serverDatabase(), slug));
 
 export async function generateMetadata({ params }: ScholarshipPageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -59,6 +60,14 @@ export default async function ScholarshipPage({ params }: ScholarshipPageProps) 
 
   if (!detail) notFound();
 
+  let application: ApplicationState;
+  try {
+    application = await loadDetailApplicationState(serverDatabase(), slug);
+  } catch (error) {
+    console.error("application state failed:", error instanceof Error ? error.name : "unknown");
+    application = { status: "unavailable" };
+  }
+
   const jsonLd = serializeJsonLd(scholarshipJsonLd(detail, `${siteUrl()}/s/${detail.slug}`));
 
   return (
@@ -68,7 +77,12 @@ export default async function ScholarshipPage({ params }: ScholarshipPageProps) 
         ← Back to scholarships
       </Link>
       <div className="mt-6">
-        <ScholarshipDetail detail={detail} today={today} headingLevel="page" />
+        <ScholarshipDetail
+          detail={detail}
+          today={today}
+          application={application}
+          headingLevel="page"
+        />
       </div>
     </main>
   );

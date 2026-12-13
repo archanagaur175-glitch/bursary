@@ -2,6 +2,25 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D046 — Authorization is proved at the public boundary, and a foreign id answers like a missing one
+
+- Why: reading the query layer does not prove that a route or action calls it with the session's `user_id`; a
+  handler could pass a client-supplied value instead. A suite that mocked the query layer would only prove that
+  delegation happens. Driving the shipped handlers with a mocked session and pool against Neon executes the real
+  session→`user_id` path and every `where` clause, which is the claim the product makes when it says one account
+  cannot see another's tracker.
+- Consequence: `apps/web/src/applications/authorization.test.ts` imports the route modules directly (through a
+  new `@/` alias in `vitest.config.ts`), mocks only `getSession` and `serverDatabase`, and proves: 401 on all
+  twelve private routes with no session; 400 for a body the shared contract refuses; a list that contains only
+  the caller's rows; identical 404 bodies for a foreign application/child and an id that never existed, with the
+  owner's stage, checklist, notes and reminders unchanged afterwards; owner success including 201/204 statuses;
+  and a calendar that carries only the session's events. `apps/web/src/filters/authorization.test.ts` does the
+  same for the four saved-filter server actions (mocking `next/cache`), so a foreign filter id returns the same
+  "no longer exists" answer, toggles nothing and records no digest. `alerts/reminders.test.ts` adds a
+  scoped-delivery case: one account's run mails only its own due reminder, while the unscoped job path reads both.
+  These suites skip when `DATABASE_URL` or the schema is absent, like the store suites, and clean their own rows.
+  They do not prove Better Auth's cookie parsing (mocked); the Playwright signed-out checks cover that path.
+
 ## D045 — The admin review queue is a pipeline CLI command, and a decision touches only the queue row
 
 - Why: `review_queue` exists so a human can settle a candidate the pipeline refused to accept on its own, but the

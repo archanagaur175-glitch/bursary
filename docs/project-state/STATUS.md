@@ -1,12 +1,12 @@
-# STATUS (last updated: 2026-12-13T02:35:00Z)
+# STATUS (last updated: 2026-12-13T03:05:00Z)
 
 ## Active
 
 - Phase: 3 — Matching, tracker, alerts | in progress on `phase/3-matching-tracker`, branched from `v0.2.0`
   after `CONTINUE: PHASE 3` (2026-12-12). Phase 2 stays released at tag `v0.2.0`.
-- Current task: P3-T08 is done (the admin review queue as a pipeline CLI command, chosen by the human).
-- Next Action (single concrete step): P3-T09 (authorization and ownership tests) — prove that every tracker,
-  filter, reminder and calendar read is scoped to its owner, and that a foreign id answers like a missing one.
+- Current task: P3-T09 is done (authorization and ownership tests over the shipped routes and actions).
+- Next Action (single concrete step): P3-T10 — run the phase gate, merge `phase/3-matching-tracker` to `main`
+  with `--no-ff`, tag `v0.3.0`, push, and STOP for the next phase gate.
 - Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
   Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
   `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
@@ -16,9 +16,24 @@
   (CRLF, escaping, 75-octet folding, an exclusive all-day `DTEND`, and scheduled reminders as `VALARM`), answers
   401 signed out and 503 on a failed read. Saved filters and digests (P3-T06) remain on `/filters`.
   `bursary-pipeline review list|resolve` is the admin surface, gated by `DATABASE_URL` rather than a web role;
-  it records a decision on one pending row and does not rewrite the catalogue. P3-T09 is next.
+  it records a decision on one pending row and does not rewrite the catalogue. `src/applications/authorization.test.ts`
+  and `src/filters/authorization.test.ts` drive the shipped handlers and actions against Neon with a mocked
+  session, proving 401/400/404 parity and owner isolation (D046). P3-T10 is next.
 
 ## Completed (newest first)
+
+- [x] P3-T09 authorization and ownership tests — the public boundary, not just the query layer. 
+      `apps/web/src/applications/authorization.test.ts` drives all twelve tracker routes (list/save, stage
+      patch and remove, task/note/reminder add, patch and delete, and the calendar) with a mocked session and
+      pool against Neon: every route answers 401 without a session, a malformed or foreign id answers the same
+      404 body as an id that never existed, bodies are re-validated (400), the list contains only the caller's
+      rows, owner writes reach 201/204, and the owner's rows survive every stranger attempt. The calendar holds
+      only the session account's events. `src/filters/authorization.test.ts` proves the four saved-filter server
+      actions are owner-scoped the same way: signed out is refused, a foreign and a missing filter id return one
+      "no longer exists" answer, no alert is toggled and no digest is recorded, while the owner can toggle,
+      record a digest and delete. `alerts/reminders.test.ts` gains a scoped-delivery case: one account's run
+      mails only its own due reminder, and the unscoped job path then reads the other. The suite runs the shipped
+      handlers (mock only `getSession`, `serverDatabase` and `next/cache`) and cleans its own rows (D046).
 
 - [x] P3-T08 admin review queue — the operator side is a pipeline CLI command, chosen by the human, so there is
       no second web auth surface or role column. `packages/pipeline/src/review/queue.ts` lists `review_queue`
@@ -112,6 +127,18 @@ on `/filters` (P3-T06), reminder delivery and the ICS export on `/tracker` (P3-T
 Blocked: nothing.
 
 ## Verification Log
+
+Phase 3 P3-T09 authorization and ownership tests (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **98 files, 674 tests** (11 new: 7 tracker route-boundary cases across twelve routes,
+  3 saved-filter action cases, and 1 scoped reminder delivery that proves one account's run mails only its own
+  due row while the unscoped job path reads the other).
+- `pnpm build` → PASS — no new routes; the web app is unchanged apart from the tests.
+- `pnpm exec playwright test` → PASS — **25/25** in 46.7 s; the suite does not change the web app. Teardown left
+  **0** users, profiles, applications, tasks, notes, reminders, saved filters, digests and review test rows
+  (counted against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 367 tracked text files.
 
 Phase 3 P3-T08 admin review queue (2026-12-13):
 
@@ -228,7 +255,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   interface with a console default and Resend selected only by both credentials; D044 a due reminder is marked
   sent only after the transport accepts, the selection is scoped by account or read whole for the future job,
   and the calendar is a pure RFC 5545 builder over the saved deadline; D045 the admin review queue is a pipeline
-  `review list|resolve` command gated by `DATABASE_URL`, not a web role, and a decision changes only the queue row.
+  `review list|resolve` command gated by `DATABASE_URL`, not a web role, and a decision changes only the queue row;
+  D046 authorization is proved at the public boundary by driving the shipped routes and server actions against Neon
+  with a mocked session, and a foreign id answers exactly like a missing one.
 
 ## Open Questions
 
@@ -302,6 +331,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `/matches` already scores every live award in process; P4-T02 should measure both before the catalogue grows.
 - `/tracker` reads four queries (the applications, their tasks, notes and reminders) on every request and is
   dynamic. That is fine at this size; P4-T02 should measure it before the catalogue and the boards grow.
+- The authorization suite (D046) mocks `getSession`, so it proves every handler scopes by the session's
+  `user_id` but not Better Auth's cookie parsing or signature check. The Playwright signed-out and signed-in
+  journeys cover that boundary; a direct forgery test would need the auth route in the loop.
 - A checklist item has a `due_at` column but no control sets it: the board orders by the award's deadline, not by
   task due dates. Cards in a column are client state after a reload of the server-rendered initial order, so a
   moved card lands where `groupByStage` puts it only after the next full load.

@@ -81,7 +81,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P3-T06 Saved filters, alert digests, Resend interface, console transport.
 - [x] P3-T07 Reminder job and ICS export.
 - [x] P3-T08 Admin review queue.
-- P3-T09 Authorization and ownership tests.
+- [x] P3-T09 Authorization and ownership tests.
 - P3-T10 Merge and tag `v0.3.0`.
 
 ## Phase 4 — Polish, testing, deployment

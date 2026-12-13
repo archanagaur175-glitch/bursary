@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { applications, createDatabase, reminders, requireDatabaseUrl, scholarships, user } from "@bursary/db";
@@ -34,12 +34,20 @@ const database = openDatabase();
 const ready = await hasSchema();
 const userId = `test-reminders-${randomUUID()}`;
 const email = `test-reminders-${randomUUID()}@example.org`;
+const scopedOwnerId = `test-reminders-${randomUUID()}`;
+const scopedOtherId = `test-reminders-${randomUUID()}`;
+const scopedOwnerEmail = `test-reminders-${randomUUID()}@example.org`;
+const scopedOtherEmail = `test-reminders-${randomUUID()}@example.org`;
 
 afterAll(async () => {
   if (database && ready) {
     // Reminders cascade from the application.
-    await database.db.delete(applications).where(eq(applications.user_id, userId));
-    await database.db.delete(user).where(eq(user.id, userId));
+    await database.db
+      .delete(applications)
+      .where(inArray(applications.user_id, [userId, scopedOwnerId, scopedOtherId]));
+    await database.db
+      .delete(user)
+      .where(inArray(user.id, [userId, scopedOwnerId, scopedOtherId]));
   }
   await database?.close();
 });
@@ -217,5 +225,106 @@ describe.skipIf(!ready)("reminder delivery", () => {
       .where(eq(reminders.id, reminder!.id));
     expect(row?.status).toBe("scheduled");
     expect(row?.sentAt).toBeNull();
+  });
+
+  it("delivers only the run's own reminders, while the job path reads every due row", async () => {
+    const [scholarship] = await db()
+      .select({ id: scholarships.id })
+      .from(scholarships)
+      .limit(1);
+    if (!scholarship) return;
+
+    await db().insert(user).values([
+      { id: scopedOwnerId, name: "Scoped Owner", email: scopedOwnerEmail, emailVerified: true },
+      { id: scopedOtherId, name: "Scoped Other", email: scopedOtherEmail, emailVerified: true },
+    ]);
+
+    const [ownerApplication] = await db()
+      .insert(applications)
+      .values({
+        user_id: scopedOwnerId,
+        scholarship_id: scholarship.id,
+        stage: "saved",
+        deadline: "2027-04-15",
+      })
+      .returning({ id: applications.id });
+    const [otherApplication] = await db()
+      .insert(applications)
+      .values({
+        user_id: scopedOtherId,
+        scholarship_id: scholarship.id,
+        stage: "saved",
+        deadline: "2027-04-15",
+      })
+      .returning({ id: applications.id });
+
+    const [ownerReminder] = await db()
+      .insert(reminders)
+      .values({
+        user_id: scopedOwnerId,
+        application_id: ownerApplication!.id,
+        scholarship_id: scholarship.id,
+        channel: "email",
+        status: "scheduled",
+        send_at: new Date("2026-12-01T09:00:00.000Z"),
+      })
+      .returning({ id: reminders.id });
+    const [otherReminder] = await db()
+      .insert(reminders)
+      .values({
+        user_id: scopedOtherId,
+        application_id: otherApplication!.id,
+        scholarship_id: scholarship.id,
+        channel: "email",
+        status: "scheduled",
+        send_at: new Date("2026-12-01T09:00:00.000Z"),
+      })
+      .returning({ id: reminders.id });
+
+    const scopedTo: string[] = [];
+    const scopedMailer: Mailer = {
+      kind: "resend",
+      async send(message) {
+        scopedTo.push(message.to);
+        return { id: "stub-message" };
+      },
+    };
+    const now = new Date("2026-12-02T00:00:00.000Z");
+
+    // One account's run sends only its own reminder.
+    expect(
+      await deliverDueReminders(db(), scopedMailer, {
+        userId: scopedOwnerId,
+        now,
+        origin: "http://localhost:3000",
+      }),
+    ).toEqual({ due: 1, sent: 1, failed: 0 });
+    expect(scopedTo).toEqual([scopedOwnerEmail]);
+
+    const [stillOther] = await db()
+      .select({ status: reminders.status })
+      .from(reminders)
+      .where(eq(reminders.id, otherReminder!.id));
+    expect(stillOther?.status).toBe("scheduled");
+
+    // The unscoped job path reads both accounts; only the other row is left.
+    const jobTo: string[] = [];
+    const jobMailer: Mailer = {
+      kind: "resend",
+      async send(message) {
+        jobTo.push(message.to);
+        return { id: "stub-message" };
+      },
+    };
+    expect(
+      await deliverDueReminders(db(), jobMailer, { now, origin: "http://localhost:3000" }),
+    ).toEqual({ due: 1, sent: 1, failed: 0 });
+    expect(jobTo).toEqual([scopedOtherEmail]);
+
+    const [sent] = await db()
+      .select({ status: reminders.status })
+      .from(reminders)
+      .where(eq(reminders.id, ownerReminder!.id));
+    expect(sent?.status).toBe("sent");
   });
 });

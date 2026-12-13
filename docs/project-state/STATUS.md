@@ -1,12 +1,12 @@
-# STATUS (last updated: 2026-12-13T03:05:00Z)
+# STATUS (last updated: 2026-12-13T03:35:00Z)
 
 ## Active
 
-- Phase: 3 — Matching, tracker, alerts | in progress on `phase/3-matching-tracker`, branched from `v0.2.0`
-  after `CONTINUE: PHASE 3` (2026-12-12). Phase 2 stays released at tag `v0.2.0`.
-- Current task: P3-T09 is done (authorization and ownership tests over the shipped routes and actions).
-- Next Action (single concrete step): P3-T10 — run the phase gate, merge `phase/3-matching-tracker` to `main`
-  with `--no-ff`, tag `v0.3.0`, push, and STOP for the next phase gate.
+- Phase: 3 — Matching, tracker, alerts | **released at tag `v0.3.0`** on 2026-12-13, merged to `main` with
+  `--no-ff`. Awaiting `CONTINUE: PHASE 4`; nothing in Phase 4 starts before that phrase.
+- Current task: P3-T10 is done (phase gate, merge and tag).
+- Next Action (single concrete step): wait for `CONTINUE: PHASE 4`, then P4-T01 (motion polish and
+  reduced-motion audit).
 - Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
   Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
   `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
@@ -18,9 +18,15 @@
   `bursary-pipeline review list|resolve` is the admin surface, gated by `DATABASE_URL` rather than a web role;
   it records a decision on one pending row and does not rewrite the catalogue. `src/applications/authorization.test.ts`
   and `src/filters/authorization.test.ts` drive the shipped handlers and actions against Neon with a mocked
-  session, proving 401/400/404 parity and owner isolation (D046). P3-T10 is next.
+  session, proving 401/400/404 parity and owner isolation (D046). Phase 3 is released; P4-T01 is next.
 
 ## Completed (newest first)
+
+- [x] P3-T10 phase gate, merge and tag — the whole branch re-verified on its tip (`9c602e8`), then merged to
+      `main` with `--no-ff` and tagged `v0.3.0`. Typecheck, lint, contrast (4), 98 files/674 tests, build and
+      25/25 Playwright (47.9 s) passed; teardown left zero test rows. The first e2e run hit one palette-timing
+      flake in the axe spec (the input was not visible within 5 s); the accessibility spec then passed 8/8
+      alone and the full suite 25/25 on the next run, with no code change in between.
 
 - [x] P3-T09 authorization and ownership tests — the public boundary, not just the query layer. 
       `apps/web/src/applications/authorization.test.ts` drives all twelve tracker routes (list/save, stage
@@ -126,7 +132,36 @@ Lighthouse performance ranged 0.91–0.98 across runs on one build (LCP 0.2 s, C
 on `/filters` (P3-T06), reminder delivery and the ICS export on `/tracker` (P3-T07), and the phase ends at P3-T10.
 Blocked: nothing.
 
+## Phase 3 summary
+
+Better Auth email+password on our own Postgres with a profile model and a 60-second, `noindex` onboarding; a
+tri-state eight-criterion matcher that excludes only on a stated hard mismatch and explains every point; saving as
+the first tracker stage over an owner-scoped applications API; a seven-column Kanban board with pointer and keyboard
+moves, checklists, notes and derived reminders; saved filters with period-chaining digests over one mail interface
+(console by default, Resend when configured); on-demand reminder delivery and an RFC 5545 calendar export; the
+admin review queue as a pipeline CLI; and boundary tests that drive the shipped routes and server actions against
+Neon. Gate: typecheck, lint, contrast (4), 98 files/674 tests, build, 25/25 Playwright with axe surfaces; commits
+`f3dd917`…`9c602e8`; tag `v0.3.0` on the merge to `main`.
+
+Risks: email verification and password reset are still off, so sign-up does not prove address ownership; the
+applications API and child routes have no CSRF token until P4-T05; reminder delivery and digests are on demand until
+the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 22 rows; `NEXT_PUBLIC_SITE_URL` is
+unset until P4-T08. Blocked: nothing.
+
 ## Verification Log
+
+Phase 3 P3-T10 phase gate, merge and tag (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **98 files, 674 tests**.
+- `pnpm build` → PASS — 21 routes, including `/api/applications` and its six child routes, `/filters`, `/matches`,
+  `/onboarding`, `/sign-in`, `/tracker`, `/tracker/calendar.ics`, the auth handler and the intercepted drawer.
+- `pnpm exec playwright test` → PASS — **25/25** in 47.9 s after one palette-timing flake on the first run; the
+  accessibility spec passed 8/8 alone and the full suite 25/25 again, with no code change. Teardown left **0**
+  users, profiles, applications, tasks, notes, reminders, saved filters, digests and review test rows (counted
+  against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
+- Merged `phase/3-matching-tracker` to `main` with `--no-ff` and tagged `v0.3.0`; branch, `main` and tag pushed.
 
 Phase 3 P3-T09 authorization and ownership tests (2026-12-13):
 

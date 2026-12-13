@@ -2,6 +2,25 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D045 — The admin review queue is a pipeline CLI command, and a decision touches only the queue row
+
+- Why: `review_queue` exists so a human can settle a candidate the pipeline refused to accept on its own, but the
+  repository has no admin role, allowlist or admin surface and the plan names none. Adding a web admin would mean
+  a second authorization model (an `ADMIN_EMAILS` allowlist or a Better Auth role, the latter a schema change),
+  and both widen the applicant-facing auth surface for a job one operator does occasionally. The operator already
+  holds the database credential, so `DATABASE_URL` gates the same queue with no new account, role or page.
+- Consequence: `bursary-pipeline review list` reads `review_queue` newest first (pending by default, optional
+  `--reason`, `--status all`, and a 1–200 `--limit`) with the award left-joined for readability, and
+  `review resolve --id <uuid> --decision <approve|reject|merge> [--notes] [--actor]` records
+  `approved`/`rejected`/`merged` with `resolved_by`, `resolved_at` and optional notes. Only a `pending` row
+  resolves: a second resolve, an unknown id and an already-resolved id all return null, so existence cannot be
+  probed, and the output states that no catalogue row was changed because approving a queue row is not publishing
+  the candidate. `review/args.ts` owns the grammar and its refusals, `review/format.ts` the human output,
+  `review/queue.ts` the database boundary, and `commands/review.ts` opens the pipeline's own database and prints
+  only an error name on failure (a driver message can carry the connection string). `drizzle-orm` became a direct
+  pipeline dependency at the already-pinned `0.45.4`; no new package version and no schema change. Nothing writes
+  `review_queue` yet — the pipeline job that will is P4-T06 — and there is no web admin surface by design.
+
 ## D044 — A reminder is marked sent only after the transport accepts it, and the calendar repeats the saved deadline
 
 - Why: a reminder row is a promise the applicant made to themselves, so a "sent" status written before the

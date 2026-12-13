@@ -1,12 +1,12 @@
-# STATUS (last updated: 2026-12-13T02:05:00Z)
+# STATUS (last updated: 2026-12-13T02:35:00Z)
 
 ## Active
 
 - Phase: 3 — Matching, tracker, alerts | in progress on `phase/3-matching-tracker`, branched from `v0.2.0`
   after `CONTINUE: PHASE 3` (2026-12-12). Phase 2 stays released at tag `v0.2.0`.
-- Current task: P3-T07 is done (reminder delivery through the mail interface, and ICS export).
-- Next Action (single concrete step): P3-T08 (the admin review queue) is blocked on one question — how an admin is
-  identified. The recommended default is a pipeline `review` CLI command; see Open Questions.
+- Current task: P3-T08 is done (the admin review queue as a pipeline CLI command, chosen by the human).
+- Next Action (single concrete step): P3-T09 (authorization and ownership tests) — prove that every tracker,
+  filter, reminder and calendar read is scoped to its owner, and that a foreign id answers like a missing one.
 - Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
   Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
   `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
@@ -15,9 +15,20 @@
   claiming an email. `/tracker/calendar.ics` exports the owned applications' stated deadlines as RFC 5545
   (CRLF, escaping, 75-octet folding, an exclusive all-day `DTEND`, and scheduled reminders as `VALARM`), answers
   401 signed out and 503 on a failed read. Saved filters and digests (P3-T06) remain on `/filters`.
-  P3-T08 (admin review queue) is next but blocked on the admin-identity question below.
+  `bursary-pipeline review list|resolve` is the admin surface, gated by `DATABASE_URL` rather than a web role;
+  it records a decision on one pending row and does not rewrite the catalogue. P3-T09 is next.
 
 ## Completed (newest first)
+
+- [x] P3-T08 admin review queue — the operator side is a pipeline CLI command, chosen by the human, so there is
+      no second web auth surface or role column. `packages/pipeline/src/review/queue.ts` lists `review_queue`
+      rows newest first (pending by default, optional reason and a 1–200 limit) with the award joined for
+      readability, and resolves one `pending` row to `approved`, `rejected` or `merged` with `resolved_by`,
+      `resolved_at` and optional notes. A second resolve, an unknown id and an already-resolved id all return
+      null, so existence cannot be probed. `review/args.ts` owns the grammar, `review/format.ts` states that no
+      catalogue row changed, and `commands/review.ts` opens the same database as the pipeline under
+      `DATABASE_URL` and prints only an error name on failure. `drizzle-orm` became a direct pipeline
+      dependency at the already-pinned version; no new package version and no schema change.
 
 - [x] P3-T07 reminder delivery and ICS export — a stored reminder finally leaves the database, and a stated
       deadline becomes a calendar file. `src/alerts/reminders.ts` selects `reminders.status = 'scheduled'` with
@@ -101,6 +112,21 @@ on `/filters` (P3-T06), reminder delivery and the ICS export on `/tracker` (P3-T
 Blocked: nothing.
 
 ## Verification Log
+
+Phase 3 P3-T08 admin review queue (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **96 files, 663 tests** (19 new: 10 review-argument refusals, 6 output cases, 3
+  Neon-guarded queue rows that prove a second resolve and a never-pending row both return null).
+- `pnpm build` → PASS — the pipeline package compiles with the new `review` command; the web routes are unchanged.
+- Manual CLI run against Neon: `review list` printed "No pending review items."; a temporary `manual` row was
+  listed, `review resolve --decision approve --notes "…" --actor cli-check` recorded `approved`, `resolved_by`
+  and `resolved_at`, `review list --status approved` showed it, and the row was deleted again. No test row
+  remains.
+- `pnpm exec playwright test` → PASS — **25/25** in 47.3 s; this task does not touch the web app. Teardown left
+  **0** users, profiles, applications, tasks, notes, reminders, saved filters, digests and review test rows
+  (counted against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 365 tracked text files.
 
 Phase 3 P3-T07 reminder delivery and ICS export (2026-12-13):
 
@@ -201,16 +227,13 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   D043 saved filters store the canonical filter, digests chain from the previous period end, and mail is one
   interface with a console default and Resend selected only by both credentials; D044 a due reminder is marked
   sent only after the transport accepts, the selection is scoped by account or read whole for the future job,
-  and the calendar is a pure RFC 5545 builder over the saved deadline.
+  and the calendar is a pure RFC 5545 builder over the saved deadline; D045 the admin review queue is a pipeline
+  `review list|resolve` command gated by `DATABASE_URL`, not a web role, and a decision changes only the queue row.
 
 ## Open Questions
 
-- P3-T08 admin identity: the repository has no admin role, allowlist or admin surface, and the plan does not name
-  one. Recommended default: a `review` pipeline CLI command that lists pending `review_queue` rows and resolves
-  one by id (accept/reject with notes) using `DATABASE_URL`, because the operator already holds the database
-  credential and the applicant web app stays free of a second auth surface. Alternatives: an `ADMIN_EMAILS`
-  environment allowlist in front of a private `/admin/review` page, or a Better Auth admin role (schema change,
-  so a CR). Awaiting the human's choice before writing P3-T08.
+- P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
+  this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
 - Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`.
 - Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
@@ -301,7 +324,13 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - The dataset is 22 against the 60 target; growth depends on new in-session verified fetches.
 - The only extractor is `MockExtractor` (CR-5), so the offline chain proves wiring, not extraction quality.
 - Verification events, review items, cycles and crawl state are built and validated but not persisted; the
-  scheduled crawl and database writes land with the Phase 4 cron task.
+  scheduled crawl and database writes land with the Phase 4 cron task. `review_queue` rows can now be read and
+  resolved from the CLI (D045), but nothing writes them yet, so the queue stays empty until P4-T06.
+- The review CLI is read/resolve only: `review approve` records the decision on the queue row and never publishes,
+  merges or edits a scholarship, so the catalogue still grows only through the pipeline's verified write path
+  (P4-T06). `resolved_by` is a free-text `--actor` that defaults to `admin` and is not authenticated — the
+  `DATABASE_URL` holder is the trust boundary, so the column records an asserted name, not a proven identity.
+  There is deliberately no web admin page or role column; adding either is a new auth surface and needs a CR.
 - The approved entry pages carry no scholarship JSON-LD; real discovery needs the link-following extractor or
   the DAAD data file before a scheduled crawl.
 - EACEA sends no validators and Edinburgh answers `200` despite `If-None-Match`; hashing still detects change.

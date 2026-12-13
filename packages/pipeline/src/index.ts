@@ -6,7 +6,8 @@
  * robots checks, rate limits, conditional GET and content hashing, and `parse`
  * reads JSON-LD and RSS from a cached document. The extractor boundary and
  * evidence verifier are library modules until the offline end-to-end task
- * wires them to a command; the rollover stage likewise arrives later.
+ * wires them to a command; the rollover stage likewise arrives later. `review`
+ * is the operator side of the admin review queue.
  */
 export const PIPELINE_PACKAGE = "@bursary/pipeline";
 
@@ -148,3 +149,23 @@ export {
   type CrawlState,
   type DocumentState,
 } from "./fetch/state.js";
+export {
+  DECISION_STATUS,
+  listReviewItems,
+  resolveReviewItem,
+  serializeReviewRow,
+  type ListReviewOptions,
+  type ResolveReviewOptions,
+  type ReviewDatabase,
+  type ReviewRow,
+} from "./review/queue.js";
+export {
+  REVIEW_DECISIONS,
+  REVIEW_USAGE,
+  parseReviewArgs,
+  type ReviewArgs,
+  type ReviewDecision,
+  type ReviewListArgs,
+  type ReviewResolveArgs,
+} from "./review/args.js";
+export { formatResolvedReview, formatReviewList } from "./review/format.js";

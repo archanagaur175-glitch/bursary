@@ -139,9 +139,15 @@ importers:
 
   packages/pipeline:
     dependencies:
+      '@bursary/db':
+        specifier: workspace:*
+        version: link:../db
       '@bursary/schema':
         specifier: workspace:*
         version: link:../schema
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(kysely@0.29.9)(postgres@4.2.0)
       yaml:
         specifier: 2.9.1
         version: 2.9.1

@@ -29,7 +29,9 @@
     "typescript": "5.9.3"
   },
   "dependencies": {
+    "@bursary/db": "workspace:*",
     "@bursary/schema": "workspace:*",
+    "drizzle-orm": "0.45.4",
     "yaml": "2.9.1"
   }
 }

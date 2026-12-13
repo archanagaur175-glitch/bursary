@@ -5,8 +5,8 @@
 - Phase: 3 — Matching, tracker, alerts | in progress on `phase/3-matching-tracker`, branched from `v0.2.0`
   after `CONTINUE: PHASE 3` (2026-12-12). Phase 2 stays released at tag `v0.2.0`.
 - Current task: P3-T07 is done (reminder delivery through the mail interface, and ICS export).
-- Next Action (single concrete step): P3-T08 (the admin review queue) — read the pending `review_queue` rows and
-  let an admin accept or reject a candidate.
+- Next Action (single concrete step): P3-T08 (the admin review queue) is blocked on one question — how an admin is
+  identified. The recommended default is a pipeline `review` CLI command; see Open Questions.
 - Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
   Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
   `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
@@ -15,7 +15,7 @@
   claiming an email. `/tracker/calendar.ics` exports the owned applications' stated deadlines as RFC 5545
   (CRLF, escaping, 75-octet folding, an exclusive all-day `DTEND`, and scheduled reminders as `VALARM`), answers
   401 signed out and 503 on a failed read. Saved filters and digests (P3-T06) remain on `/filters`.
-  P3-T08 (admin review queue) is next.
+  P3-T08 (admin review queue) is next but blocked on the admin-identity question below.
 
 ## Completed (newest first)
 
@@ -205,7 +205,13 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Open Questions
 
-- None blocking. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
+- P3-T08 admin identity: the repository has no admin role, allowlist or admin surface, and the plan does not name
+  one. Recommended default: a `review` pipeline CLI command that lists pending `review_queue` rows and resolves
+  one by id (accept/reject with notes) using `DATABASE_URL`, because the operator already holds the database
+  credential and the applicant web app stays free of a second auth surface. Alternatives: an `ADMIN_EMAILS`
+  environment allowlist in front of a private `/admin/review` page, or a Better Auth admin role (schema change,
+  so a CR). Awaiting the human's choice before writing P3-T08.
+- None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
 - Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`.
 - Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
   fetches (Oxford, Melbourne, Monash return HTTP 403), pages that state no `effort`, and pages with no stated

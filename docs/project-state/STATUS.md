@@ -4,12 +4,12 @@
 
 - Phase: 3 — Matching, tracker, alerts | **released at tag `v0.3.1`** on 2026-12-13, merged to `main` with
   `--no-ff`. `v0.3.0` had a red CI Browser job (no `BETTER_AUTH_SECRET` in CI and a mismatched site origin);
-  `v0.3.1` fixes the workflow and that run is green. Awaiting `CONTINUE: PHASE 4`; nothing in Phase 4 starts
-  before that phrase.
-- Current task: P3-T10 is done (phase gate, merge and tag), with the release **blocked on the commit-email
-  incident in Open Questions**: the GitHub PR merge authored one commit with the account's personal email.
-- Next Action (single concrete step): wait for the human's decision on that incident (rewrite the one commit vs
-  leave history), then resolve it and only afterwards wait for `CONTINUE: PHASE 4` and P4-T01.
+  `v0.3.1` fixes the workflow. The one GitHub-authored merge commit carrying a personal email was rewritten to
+  the noreply identity and force-pushed with the human's approval; rewritten `main` CI `49114820280` is green.
+  Awaiting `CONTINUE: PHASE 4`; nothing in Phase 4 starts before that phrase.
+- Current task: P3-T10 is done (phase gate, merge, tag, CI fix and the commit-email resolution).
+- Next Action (single concrete step): wait for `CONTINUE: PHASE 4`, then P4-T01 (motion polish and
+  reduced-motion audit).
 - Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
   Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
   `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
@@ -32,7 +32,9 @@
       alone and the full suite 25/25 on the next run, with no code change in between. The push-to-main CI run
       then showed the Browser job red: CI set no `BETTER_AUTH_SECRET` and built with `NEXT_PUBLIC_SITE_URL` on
       `127.0.0.1` while the suite signs in on `localhost`. Fixed in `fad41c7`, proved on PR #1 (CI
-      `49113591335`), merged as `7770d5d` and re-released as `v0.3.1`; main CI `49114003526` is green.
+      `49113591335`), merged as `8dc1be8` and re-released as `v0.3.1`. That GitHub merge commit was authored
+      with a personal email; the human approved rewriting it to the noreply identity, so the docs commits are
+      `22e5077`/`78fcc35` and rewritten `main` CI `49114820280` is green.
 
 - [x] P3-T09 authorization and ownership tests — the public boundary, not just the query layer. 
       `apps/web/src/applications/authorization.test.ts` drives all twelve tracker routes (list/save, stage
@@ -181,7 +183,13 @@ Release follow-up v0.3.1 (2026-12-13):
   literal is committed.
 - PR #1 CI `49113591335` → PASS (Verify, End-to-end and axe **25 passed**, Lighthouse). Merged as `7770d5d`,
   tagged `v0.3.1` and pushed. Main CI `49114003526` → PASS (Browser **25 passed**, Lighthouse).
-- `pnpm prepush:check` → PASS before the push — no tracked env files, noreply authors only.
+- That GitHub merge commit was authored with the account's personal email. With the human's explicit approval
+  (`override rule 3`), its author and committer emails were rewritten to the noreply identity with
+  `filter-branch`, the old refs and reflogs were deleted, and `main` plus tag `v0.3.1` were pushed with
+  `--force-with-lease`. Rewritten commits: merge `8dc1be8`, docs `22e5077` and `78fcc35`; the tree is byte-for-byte
+  the same. `pnpm prepush:check` → PASS afterwards (one noreply identity, 367 files). Rewritten `main` CI
+  `49114820280` → PASS (Browser **25 passed**, Lighthouse). GitHub's PR #1 page may still display the old SHA.
+- `pnpm prepush:check` → PASS before the first push — no tracked env files, noreply authors only.
 
 Phase 3 P3-T09 authorization and ownership tests (2026-12-13):
 
@@ -316,15 +324,6 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Open Questions
 
-- **Commit-email incident (2026-12-13, blocking the phase close).** Merging PR #1 through GitHub created
-  `7770d5d` with the account's personal email as its author (committer is `noreply@github.com`). It is
-  reachable from `main` and tag `v0.3.1`; `v0.3.0` is clean. `pnpm prepush:check` flags it, and tracked files
-  contain no personal data. `077003a` (the state record) was committed and pushed before the check result was
-  read — my sequencing error; its own author is the noreply identity. Options: **A (recommended)** rewrite that
-  one commit's author to the noreply address, re-tag `v0.3.1`, `--force-with-lease` `main` and the tag, and
-  merge locally with `--no-ff` from now on — this needs `override rule 3`, and GitHub's PR page may still show
-  the old commit, so the address cannot be guaranteed purged; **B** leave history untouched, record the
-  exposure, and prevent recurrence by enabling GitHub's "Keep my email addresses private". Awaiting the human.
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
@@ -481,6 +480,10 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - Windows 11 (10.0.26300), Node v22.22.3, pnpm 11.9.0, git 2.54.0, gh 2.94.0.
 - Next 16 requires `next typegen` before `tsc`. Dev database is Neon free-tier Postgres; `DATABASE_URL` comes from
   the environment or `.env`. CI runs the gate with `pgvector/pgvector:pg16` and gitleaks.
+- Merge phase and fix branches locally with `--no-ff`; do not merge pull requests through GitHub's UI or API.
+  Its merge commit is authored with the account's primary email unless "Keep my email addresses private" is
+  enabled, which is how `v0.3.1` briefly carried a personal address (rewritten 2026-12-13). The CI browser job
+  also generates an ephemeral `BETTER_AUTH_SECRET`; a deployment still needs a persistent one.
 
 ## Archive
 

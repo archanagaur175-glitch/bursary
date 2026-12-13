@@ -2,8 +2,10 @@
 
 ## Active
 
-- Phase: 3 — Matching, tracker, alerts | **released at tag `v0.3.0`** on 2026-12-13, merged to `main` with
-  `--no-ff`. Awaiting `CONTINUE: PHASE 4`; nothing in Phase 4 starts before that phrase.
+- Phase: 3 — Matching, tracker, alerts | **released at tag `v0.3.1`** on 2026-12-13, merged to `main` with
+  `--no-ff`. `v0.3.0` had a red CI Browser job (no `BETTER_AUTH_SECRET` in CI and a mismatched site origin);
+  `v0.3.1` fixes the workflow and that run is green. Awaiting `CONTINUE: PHASE 4`; nothing in Phase 4 starts
+  before that phrase.
 - Current task: P3-T10 is done (phase gate, merge and tag).
 - Next Action (single concrete step): wait for `CONTINUE: PHASE 4`, then P4-T01 (motion polish and
   reduced-motion audit).
@@ -26,7 +28,10 @@
       `main` with `--no-ff` and tagged `v0.3.0`. Typecheck, lint, contrast (4), 98 files/674 tests, build and
       25/25 Playwright (47.9 s) passed; teardown left zero test rows. The first e2e run hit one palette-timing
       flake in the axe spec (the input was not visible within 5 s); the accessibility spec then passed 8/8
-      alone and the full suite 25/25 on the next run, with no code change in between.
+      alone and the full suite 25/25 on the next run, with no code change in between. The push-to-main CI run
+      then showed the Browser job red: CI set no `BETTER_AUTH_SECRET` and built with `NEXT_PUBLIC_SITE_URL` on
+      `127.0.0.1` while the suite signs in on `localhost`. Fixed in `fad41c7`, proved on PR #1 (CI
+      `49113591335`), merged as `7770d5d` and re-released as `v0.3.1`; main CI `49114003526` is green.
 
 - [x] P3-T09 authorization and ownership tests — the public boundary, not just the query layer. 
       `apps/web/src/applications/authorization.test.ts` drives all twelve tracker routes (list/save, stage
@@ -141,7 +146,7 @@ moves, checklists, notes and derived reminders; saved filters with period-chaini
 (console by default, Resend when configured); on-demand reminder delivery and an RFC 5545 calendar export; the
 admin review queue as a pipeline CLI; and boundary tests that drive the shipped routes and server actions against
 Neon. Gate: typecheck, lint, contrast (4), 98 files/674 tests, build, 25/25 Playwright with axe surfaces; commits
-`f3dd917`…`9c602e8`; tag `v0.3.0` on the merge to `main`.
+`f3dd917`…`9c602e8`; tag `v0.3.0` on the merge to `main`, re-released as `v0.3.1` after the CI browser job fix.
 
 Risks: email verification and password reset are still off, so sign-up does not prove address ownership; the
 applications API and child routes have no CSRF token until P4-T05; reminder delivery and digests are on demand until
@@ -162,6 +167,20 @@ Phase 3 P3-T10 phase gate, merge and tag (2026-12-13):
   against Neon).
 - `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
 - Merged `phase/3-matching-tracker` to `main` with `--no-ff` and tagged `v0.3.0`; branch, `main` and tag pushed.
+
+Release follow-up v0.3.1 (2026-12-13):
+
+- Push-to-main CI `49112817261` on `e0b98cf`: Verify PASS, Browser **FAIL** — every private page rendered a Next
+  error page with `BetterAuthError: You are using the default secret`. The workflow set no `BETTER_AUTH_SECRET`,
+  and it built with `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000` while the Playwright suite visits and signs in
+  from `http://localhost:3000`. Local Playwright passed 25/25 on the same commit because `.env` supplies a secret
+  and `siteUrl()` falls back to localhost.
+- Fix `fad41c7`: the browser job generates an ephemeral `BETTER_AUTH_SECRET` per run with Node's crypto and sets
+  `NEXT_PUBLIC_SITE_URL=http://localhost:3000`, matching the suite and Better Auth's trusted origin. No secret
+  literal is committed.
+- PR #1 CI `49113591335` → PASS (Verify, End-to-end and axe **25 passed**, Lighthouse). Merged as `7770d5d`,
+  tagged `v0.3.1` and pushed. Main CI `49114003526` → PASS (Browser **25 passed**, Lighthouse).
+- `pnpm prepush:check` → PASS before the push — no tracked env files, noreply authors only.
 
 Phase 3 P3-T09 authorization and ownership tests (2026-12-13):
 
@@ -333,9 +352,10 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - The onboarding form does not render language tests: a stored `languageTests` value is carried through a save,
   but there is no control to enter it yet. The matcher reads need from the single tri-state answer and ignores
   language tests entirely.
-- `BETTER_AUTH_SECRET` lives only in the untracked `.env`. Without it Better Auth derives a per-process secret,
-  so sessions end when the process restarts; a deployment must set it, and `BETTER_AUTH_URL`/`baseURL` follows
-  `NEXT_PUBLIC_SITE_URL` (still localhost until P4-T08).
+- `BETTER_AUTH_SECRET` lives only in the untracked `.env` locally; the CI browser job now generates an ephemeral
+  one per run. Better Auth refuses to sign or read a session on its default secret in production (the v0.3.0
+  Browser run failed on exactly that), so a deployment must set a persistent secret or sessions will not work at
+  all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL` (still localhost until P4-T08).
 - `profiles.user_id`, `applications.user_id` and `saved_filters.user_id` are plain text columns with no foreign
   key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; add the
   FKs (with a cleanup) before accounts can be closed by a user.

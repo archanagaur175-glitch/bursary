@@ -6,9 +6,10 @@
   `--no-ff`. `v0.3.0` had a red CI Browser job (no `BETTER_AUTH_SECRET` in CI and a mismatched site origin);
   `v0.3.1` fixes the workflow and that run is green. Awaiting `CONTINUE: PHASE 4`; nothing in Phase 4 starts
   before that phrase.
-- Current task: P3-T10 is done (phase gate, merge and tag).
-- Next Action (single concrete step): wait for `CONTINUE: PHASE 4`, then P4-T01 (motion polish and
-  reduced-motion audit).
+- Current task: P3-T10 is done (phase gate, merge and tag), with the release **blocked on the commit-email
+  incident in Open Questions**: the GitHub PR merge authored one commit with the account's personal email.
+- Next Action (single concrete step): wait for the human's decision on that incident (rewrite the one commit vs
+  leave history), then resolve it and only afterwards wait for `CONTINUE: PHASE 4` and P4-T01.
 - Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
   Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
   `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
@@ -315,6 +316,15 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Open Questions
 
+- **Commit-email incident (2026-12-13, blocking the phase close).** Merging PR #1 through GitHub created
+  `7770d5d` with the account's personal email as its author (committer is `noreply@github.com`). It is
+  reachable from `main` and tag `v0.3.1`; `v0.3.0` is clean. `pnpm prepush:check` flags it, and tracked files
+  contain no personal data. `077003a` (the state record) was committed and pushed before the check result was
+  read — my sequencing error; its own author is the noreply identity. Options: **A (recommended)** rewrite that
+  one commit's author to the noreply address, re-tag `v0.3.1`, `--force-with-lease` `main` and the tag, and
+  merge locally with `--no-ff` from now on — this needs `override rule 3`, and GitHub's PR page may still show
+  the old commit, so the address cannot be guaranteed purged; **B** leave history untouched, record the
+  exposure, and prevent recurrence by enabling GitHub's "Keep my email addresses private". Awaiting the human.
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.

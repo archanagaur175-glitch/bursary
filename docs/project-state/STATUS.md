@@ -1,24 +1,33 @@
-# STATUS (last updated: 2026-12-13T01:20:00Z)
+# STATUS (last updated: 2026-12-13T02:05:00Z)
 
 ## Active
 
 - Phase: 3 — Matching, tracker, alerts | in progress on `phase/3-matching-tracker`, branched from `v0.2.0`
   after `CONTINUE: PHASE 3` (2026-12-12). Phase 2 stays released at tag `v0.2.0`.
-- Current task: P3-T06 is done (saved filters and alert digests over a console or Resend transport).
-- Next Action (single concrete step): P3-T07 (the reminder job and ICS export) — deliver the stored reminder
-  rows through the same mail interface, and export an application's deadlines as a calendar file.
-- Resume Snapshot: `/filters` requires a session, redirects a signed-out visitor to `/sign-in`, is `noindex`,
-  and lists the account's saved filters newest first with alerts, the last digest and a delete control.
-  `Save filter` in the rail stores the canonical filter (page reset to 1) through a server action; a stored
-  query that no longer parses is shown as unreadable rather than applied. `src/filters/query.ts` scopes every
-  statement by `user_id`; `src/alerts/{digest,query,send}.ts` chains each period from the previous
-  `period_end`, counts awards created inside it with the shared `whereFor`, and writes `alert_digests` before
-  mailing. The unique (filter, period start, end) index makes a same-day send idempotent; a transport failure
-  deletes the pending row so a retry can deliver. `src/mail/mailer.ts` selects Resend only when both
-  `RESEND_API_KEY` and `MAIL_FROM` are set, otherwise logs a redacted recipient and says nothing was sent.
-  The tracker still stores reminders without delivering them (P3-T07).
+- Current task: P3-T07 is done (reminder delivery through the mail interface, and ICS export).
+- Next Action (single concrete step): P3-T08 (the admin review queue) — read the pending `review_queue` rows and
+  let an admin accept or reject a candidate.
+- Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
+  Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
+  `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
+  `status = 'scheduled' AND send_at <= now`, mails each row through `selectMailer()`, and marks it sent only
+  after the transport accepted — a refusal stays scheduled. The action names the console transport instead of
+  claiming an email. `/tracker/calendar.ics` exports the owned applications' stated deadlines as RFC 5545
+  (CRLF, escaping, 75-octet folding, an exclusive all-day `DTEND`, and scheduled reminders as `VALARM`), answers
+  401 signed out and 503 on a failed read. Saved filters and digests (P3-T06) remain on `/filters`.
+  P3-T08 (admin review queue) is next.
 
 ## Completed (newest first)
+
+- [x] P3-T07 reminder delivery and ICS export — a stored reminder finally leaves the database, and a stated
+      deadline becomes a calendar file. `src/alerts/reminders.ts` selects `reminders.status = 'scheduled'` with
+      `send_at <= now`, joined to the owned application, award and account, optionally scoped by `user_id`;
+      `deliverDueReminders` mails each row and marks it sent only after the transport accepted, leaving a
+      refusal scheduled for a retry. `src/alerts/actions.ts` re-reads the session, uses `selectMailer()` and names
+      the console transport rather than claiming an email. `ReminderTools` on `/tracker` shows the due count and
+      calls it. `src/tracker/ics.ts` is a pure RFC 5545 builder (CRLF, escaping, 75-octet folding, an exclusive
+      all-day `DTEND`, and scheduled reminders as `VALARM`), served by `/tracker/calendar.ics` behind a session
+      with `no-store` and an attachment filename. No schema change.
 
 - [x] P3-T06 saved filters and alert digests — the rail's filter is persisted per account, and a digest is one
       filter, one period and the awards added inside it. `packages/schema/src/saved-filter.ts` holds the input,
@@ -88,9 +97,23 @@ Lighthouse budgets; commits `db2c9e2`…`bcab1f3`; tag `v0.2.0` on merge `9b7662
 Risks: the catalogue is still 22 rows (CR-10), so filters, virtualization and the OG card are proven on a small
 set; `NEXT_PUBLIC_SITE_URL` is unset, so canonical and `og:url` fall back to `localhost:3000` until P4-T08;
 Lighthouse performance ranged 0.91–0.98 across runs on one build (LCP 0.2 s, CLS 0); saved filters now exist
-on `/filters` (P3-T06) and the phase ends at P3-T10. Blocked: nothing.
+on `/filters` (P3-T06), reminder delivery and the ICS export on `/tracker` (P3-T07), and the phase ends at P3-T10.
+Blocked: nothing.
 
 ## Verification Log
+
+Phase 3 P3-T07 reminder delivery and ICS export (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **93 files, 644 tests** (14 new: 9 ICS CRLF/escape/fold/date/alarm, 3 reminder wording,
+  2 Neon-guarded delivery that prove a refused message stays scheduled and a second run finds nothing).
+- `pnpm build` → PASS — adds `ƒ /tracker/calendar.ics`.
+- `pnpm exec playwright test` → PASS — **25/25** in 59.2 s. The account journey asks for due reminders and accepts
+  either honest branch (nothing due, console-processed, or sent), downloads `/tracker/calendar.ics`, checks the
+  calendar envelope and asserts an event exists only when the saved application states a deadline; a signed-out
+  calendar request answers 401. Teardown left **0** users, profiles, applications, tasks, notes, reminders, saved
+  filters and digests (counted against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 358 tracked text files.
 
 Phase 3 P3-T06 saved filters and alert digests (2026-12-13):
 
@@ -176,7 +199,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   stage, the API is the only writer, and the deadline is copied once; D042 seven stage columns over that API,
   with child rows behind the owned application and a reminder stored as 09:00 UTC on (deadline − 7/3/1 days);
   D043 saved filters store the canonical filter, digests chain from the previous period end, and mail is one
-  interface with a console default and Resend selected only by both credentials.
+  interface with a console default and Resend selected only by both credentials; D044 a due reminder is marked
+  sent only after the transport accepts, the selection is scoped by account or read whole for the future job,
+  and the calendar is a pure RFC 5545 builder over the saved deadline.
 
 ## Open Questions
 
@@ -225,9 +250,17 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   P4-T05 must add an origin check or token and rate limits; until then a same-site page could attempt a write.
   The six tracker child routes inherit the same gap. Saved-filter writes use server actions, which Next checks
   against the request origin, so they are not part of this gap.
-- Reminders are stored, not delivered: nothing sends mail until P3-T07's reminder job, and the tracker page says
-  so rather than implying a message is on its way. A reminder keeps the instant derived from the saved deadline;
-  a later catalogue rollover does not move it (D041).
+- Reminder delivery is on demand until P4-T06: `deliverRemindersAction` sends the signed-in account's due rows,
+  while `deliverDueReminders` already accepts no `user_id` for the scheduled job. A reminder that fails stays
+  `scheduled` with no attempt count, and the run stops at 50 rows; a successful run through the console
+  transport marks the row `sent` even though the message only reached the server log (the action says so). There
+  is no bounce, unsubscribe or in-app channel yet (`channel` is stored, only `email` is sent). A reminder keeps
+  the instant derived from the saved deadline; a later catalogue rollover does not move it (D041).
+- The calendar export is date-only and has no `VTIMEZONE`: an all-day event with an exclusive `DTEND` is read in
+  the viewer's zone, which is what a deadline means, and the alarms are absolute UTC instants. There is no
+  `RRULE`, no update sequence and no caching, so a client that subscribed to the URL instead of downloading it
+  would poll the same file; the route is an attachment on purpose. A silent deadline is skipped, and an
+  application removed from the tracker disappears on the next download.
 - Alerts are on demand until P4-T06: `saved_filters.frequency` is stored as `weekly`, but nothing schedules a
   send yet, so `/filters` says the job lands later and offers Send now. A digest counts awards by `created_at`,
   so the current seed rows only enter a period close to the day they were loaded; a later seed run is what puts

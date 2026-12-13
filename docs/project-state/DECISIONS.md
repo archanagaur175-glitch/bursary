@@ -2,6 +2,32 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D044 — A reminder is marked sent only after the transport accepts it, and the calendar repeats the saved deadline
+
+- Why: a reminder row is a promise the applicant made to themselves, so a "sent" status written before the
+  message left — or after a console transport merely logged it — would be a claim the system cannot prove. One
+  refused recipient must not cancel the others or consume the promise; staying `scheduled` is the honest,
+  retryable state. An exported calendar must also agree with the tracker it came from: the application keeps
+  the date the provider stated when it was saved (D041), so the export repeats that date rather than a
+  refreshed or projected one, and an application whose provider stated nothing is skipped instead of given a
+  guessed day (D012).
+- Consequence: `src/alerts/reminders.ts` selects `reminders.status = 'scheduled'` with `send_at <= now`, joined
+  to the owned application, its award and its account, ordered oldest first and capped at
+  `REMINDER_BATCH_LIMIT` (50). `userId` is optional: the signed-in action passes it, and the Phase 4 job can
+  read every due row through the same function. `deliverDueReminders` mails one row at a time, marks it
+  `sent`/`sent_at` only after `send` resolved, and leaves a thrown transport on `scheduled` while the run
+  continues; it returns `{ due, sent, failed }` and logs only an error name. The wording is pure
+  (`reminderEmail`), repeats the stored deadline, says "not stated" when it is silent, and links the award and
+  the tracker. `src/alerts/actions.ts` re-reads the session, uses `selectMailer()`, revalidates `/tracker`, and
+  names the console transport rather than claiming an email; `ReminderTools` shows the due count and calls the
+  action. `src/tracker/ics.ts` is pure RFC 5545: it skips an invalid or empty deadline, escapes
+  `\\`, `;`, `,` and newlines, folds at 75 octets without splitting a multi-byte character, writes CRLF
+  throughout, uses a passed `now` for `DTSTAMP`, an all-day `DTSTART;VALUE=DATE` with an exclusive `DTEND`,
+  a stable `UID`, and one `VALARM` per scheduled reminder at its absolute instant. `/tracker/calendar.ics`
+  answers 401 signed out, 503 on a failed read, and otherwise serves `text/calendar` as a `no-store`
+  attachment. No schema change: `reminders` and its indexes arrived with P1-T02. The scheduled job remains
+  P4-T06.
+
 ## D043 — A saved filter is the canonical filter, a digest chains periods, and mail is one interface
 
 - Why: the URL is already the filter state (D029), so saving a second, differently-shaped representation would

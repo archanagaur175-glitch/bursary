@@ -10,6 +10,7 @@ import { getSession } from "@/src/auth/session";
 import { serverDatabase } from "@/src/db/server";
 import { Board } from "@/src/tracker/board";
 import { TrackerList } from "@/src/tracker/list";
+import { ReminderTools } from "@/src/tracker/reminder-tools";
 import { parseView, viewHref, type TrackerView } from "@/src/tracker/view";
 
 export const metadata: Metadata = {
@@ -113,6 +114,15 @@ export default async function TrackerPage({
 
   const today = new Date().toISOString().slice(0, 10);
   const count = entries.length;
+  const now = Date.now();
+  const due = entries.reduce(
+    (total, entry) =>
+      total +
+      entry.reminders.filter(
+        (reminder) => reminder.status === "scheduled" && Date.parse(reminder.sendAt) <= now,
+      ).length,
+    0,
+  );
 
   return (
     <main id="main" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
@@ -143,6 +153,8 @@ export default async function TrackerPage({
 
       <ViewTabs current={view} />
 
+      {count > 0 ? <ReminderTools due={due} /> : null}
+
       {count === 0 ? (
         <EmptyTracker />
       ) : view === "list" ? (
@@ -155,9 +167,10 @@ export default async function TrackerPage({
 
       {count > 0 ? (
         <p className="mt-6 text-xs text-ink-muted">
-          Checklist steps, notes and reminder times are stored with the application. Reminder emails
-          are sent by the reminder job, which lands later in this phase; until then a scheduled time
-          is shown here and nothing is delivered.
+          Checklist steps, notes and reminder times are stored with the application. A reminder fires
+          at 09:00 UTC on the day you chose, and Send due reminders delivers the ones whose time has
+          come; the scheduled job lands with Phase 4. The calendar download carries every stated
+          deadline, including the alarms you set here.
         </p>
       ) : null}
     </main>

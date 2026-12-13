@@ -37,6 +37,9 @@ test.describe("account onboarding", () => {
 
     await expect(page).toHaveURL(/\/sign-in$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/keep track of what fits/i);
+
+    const calendar = await page.request.get("/tracker/calendar.ics");
+    expect(calendar.status()).toBe(401);
   });
 
   test("sends a signed-out visitor from saved filters to sign in", async ({ page }) => {
@@ -187,6 +190,30 @@ test.describe("account onboarding", () => {
       await expect(card.getByRole("alert")).toContainText("already passed", { timeout: 20_000 });
     } else {
       await expect(card.getByText(/states no deadline/)).toBeVisible();
+    }
+
+    // Reminder delivery is on demand until the scheduled job lands. The answer
+    // names the transport, so either branch is honest: nothing due yet, a
+    // console-processed reminder, or a real send.
+    const reminderTools = page.getByRole("region", { name: "Reminders and calendar" });
+    await reminderTools.getByRole("button", { name: "Send due reminders" }).click();
+    await expect(reminderTools.getByRole("status")).toContainText(
+      /(No reminders are due yet|Processed \d+ reminder|Sent \d+ reminder)/,
+      { timeout: 20_000 },
+    );
+
+    const calendar = await page.request.get("/tracker/calendar.ics");
+    expect(calendar.status()).toBe(200);
+    expect(calendar.headers()["content-type"]).toContain("text/calendar");
+    const ics = await calendar.text();
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("END:VCALENDAR");
+    // Only a stated deadline becomes an event; a silent one is not invented.
+    if (body.applications[0]?.deadline) {
+      expect(ics).toContain("BEGIN:VEVENT");
+      expect(ics).toContain("DTSTART;VALUE=DATE:");
+    } else {
+      expect(ics).not.toContain("BEGIN:VEVENT");
     }
 
     await expectNoA11yViolations(page, "tracker card open");

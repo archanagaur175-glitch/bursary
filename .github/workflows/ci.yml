@@ -82,7 +82,9 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://bursary:bursary@localhost:5432/bursary
-      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      # Better Auth trusts exactly siteUrl(); the Playwright suite signs in from
+      # localhost:3000, so the built app must trust that origin too.
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -95,6 +97,10 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      # Better Auth refuses to sign or read a session on its default secret in
+      # production, so the job generates an ephemeral one per run.
+      - name: Test auth secret
+        run: node -e "console.log('BETTER_AUTH_SECRET=' + require('crypto').randomBytes(32).toString('hex'))" >> "$GITHUB_ENV"
       - name: Install
         run: pnpm install --frozen-lockfile
       # The journeys read the real catalogue, so the database is migrated and

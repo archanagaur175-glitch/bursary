@@ -9,7 +9,7 @@
  */
 import { inArray, like } from "drizzle-orm";
 
-import { applications, createDatabase, profiles, user } from "../dist/index.js";
+import { applications, createDatabase, profiles, savedFilters, user } from "../dist/index.js";
 
 const { db, close } = createDatabase();
 
@@ -21,6 +21,9 @@ try {
 
   const ids = rows.map((row) => row.id);
   if (ids.length > 0) {
+    // Digests cascade from a saved filter; applications cascade their tasks,
+    // notes and reminders. The two user_id columns have no foreign key yet.
+    await db.delete(savedFilters).where(inArray(savedFilters.user_id, ids));
     await db.delete(applications).where(inArray(applications.user_id, ids));
     await db.delete(profiles).where(inArray(profiles.user_id, ids));
     await db.delete(user).where(inArray(user.id, ids));

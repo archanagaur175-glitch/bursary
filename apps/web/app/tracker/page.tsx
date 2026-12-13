@@ -135,6 +135,9 @@ export default async function TrackerPage({
           <Link href="/onboarding" className={linkClass}>
             Edit your answers
           </Link>
+          <Link href="/filters" className={linkClass}>
+            Saved filters and alerts
+          </Link>
         </p>
       </header>
 

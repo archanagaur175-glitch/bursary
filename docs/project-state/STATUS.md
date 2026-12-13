@@ -1,23 +1,34 @@
-# STATUS (last updated: 2026-12-13T00:45:00Z)
+# STATUS (last updated: 2026-12-13T01:20:00Z)
 
 ## Active
 
 - Phase: 3 — Matching, tracker, alerts | in progress on `phase/3-matching-tracker`, branched from `v0.2.0`
   after `CONTINUE: PHASE 3` (2026-12-12). Phase 2 stays released at tag `v0.2.0`.
-- Current task: P3-T05 is done (the Kanban tracker and its checklist, notes and reminders).
-- Next Action (single concrete step): P3-T06 (saved filters, alert digests, a Resend interface with a console
-  transport) — persist the rail's filter per account and turn the stored reminders into a digest.
-- Resume Snapshot: `/tracker` requires a session, redirects a signed-out visitor to `/sign-in`, is `noindex`
-  and has two views chosen by `?view=list` (`board` is canonical). Seven stage columns come from
-  `groupByStage`; a card moves by pointer drag or by Move + arrow keys + Enter (Escape cancels), both through
-  one `PATCH /api/applications/[id]`. Checklist, note and reminder writes go to six child routes under
-  `/api/applications/[id]/*`, each resolving the application by `user_id` first, so a foreign or missing child
-  is the same 404. A reminder stores 09:00 UTC on (saved deadline − 7, 3 or 1 days); nothing is delivered yet
-  (P3-T07). The header wraps below `sm` so five controls do not widen the mobile layout viewport (D042).
-  `e2e/auth.spec.ts` signs up, saves, moves through the board, adds a step/note/reminder, reads the list view,
-  removes the row, and a signed-out `/tracker` visit redirects.
+- Current task: P3-T06 is done (saved filters and alert digests over a console or Resend transport).
+- Next Action (single concrete step): P3-T07 (the reminder job and ICS export) — deliver the stored reminder
+  rows through the same mail interface, and export an application's deadlines as a calendar file.
+- Resume Snapshot: `/filters` requires a session, redirects a signed-out visitor to `/sign-in`, is `noindex`,
+  and lists the account's saved filters newest first with alerts, the last digest and a delete control.
+  `Save filter` in the rail stores the canonical filter (page reset to 1) through a server action; a stored
+  query that no longer parses is shown as unreadable rather than applied. `src/filters/query.ts` scopes every
+  statement by `user_id`; `src/alerts/{digest,query,send}.ts` chains each period from the previous
+  `period_end`, counts awards created inside it with the shared `whereFor`, and writes `alert_digests` before
+  mailing. The unique (filter, period start, end) index makes a same-day send idempotent; a transport failure
+  deletes the pending row so a retry can deliver. `src/mail/mailer.ts` selects Resend only when both
+  `RESEND_API_KEY` and `MAIL_FROM` are set, otherwise logs a redacted recipient and says nothing was sent.
+  The tracker still stores reminders without delivering them (P3-T07).
 
 ## Completed (newest first)
+
+- [x] P3-T06 saved filters and alert digests — the rail's filter is persisted per account, and a digest is one
+      filter, one period and the awards added inside it. `packages/schema/src/saved-filter.ts` holds the input,
+      row, alerts patch, digest item/payload/summary contracts. `src/filters/{form,query,actions}.ts` parse the
+      page's own query string, scope every statement by `user_id`, and re-read the session in each server action.
+      `src/alerts/digest.ts` is pure (period chaining, subject, text, truncation, unreadable-filter note);
+      `src/alerts/query.ts` reuses the search plan and counts `created_at` inside the window; `src/alerts/send.ts`
+      writes the row first, mails, then marks it sent. `src/mail/mailer.ts` is one interface with a console
+      transport by default and Resend over `fetch` when configured. `/filters` turns alerts on, records a digest
+      with Send now, and deletes the filter (digests cascade). No schema change: both tables arrived with P1-T02.
 
 - [x] P3-T05 Kanban tracker — seven stage columns over the P3-T04 API, with two move paths and honest children.
       `packages/schema/src/tracker.ts` holds the task, note, reminder and tracker-entry contracts;
@@ -76,10 +87,26 @@ Lighthouse budgets; commits `db2c9e2`…`bcab1f3`; tag `v0.2.0` on merge `9b7662
 
 Risks: the catalogue is still 22 rows (CR-10), so filters, virtualization and the OG card are proven on a small
 set; `NEXT_PUBLIC_SITE_URL` is unset, so canonical and `og:url` fall back to `localhost:3000` until P4-T08;
-Lighthouse performance ranged 0.91–0.98 across runs on one build (LCP 0.2 s, CLS 0); saved filters wait for
-P3-T06. Blocked: nothing.
+Lighthouse performance ranged 0.91–0.98 across runs on one build (LCP 0.2 s, CLS 0); saved filters now exist
+on `/filters` (P3-T06) and the phase ends at P3-T10. Blocked: nothing.
 
 ## Verification Log
+
+Phase 3 P3-T06 saved filters and alert digests (2026-12-13):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **91 files, 630 tests** (35 new: 7 saved-filter contract, 4 digest period/wording, 6
+  mailer/redaction, 5 saved-filter form, 4 Neon-guarded filter store, 9 digest body/subject/period edge cases,
+  plus the rewritten save-dialog assertions).
+- `pnpm build` → PASS — adds `ƒ /filters`; the build stays database-free because the mailer and the filter
+  store are only constructed on a request.
+- `pnpm exec playwright test` → PASS — **25/25** in 49.3 s. The account journey now saves a filter from the rail,
+  lists it on `/filters`, turns alerts on, records a digest through the console transport, sees the last-digest
+  line and deletes the row; a signed-out `/filters` visit redirects. Teardown left **0** users, profiles,
+  applications, tasks, notes, reminders, saved filters and digests (counted against Neon). One parallel run lost
+  the sign-up to Neon latency while the button was still working, so the sign-up and post-onboarding navigation
+  now carry a 30 s matcher budget; the journey keeps its 120 s test budget.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 351 tracked text files.
 
 Phase 3 P3-T05 Kanban tracker (2026-12-13):
 
@@ -147,7 +174,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   self-cleaning e2e account on the trusted origin; D040 a tri-state weighted match where a stated hard
   requirement excludes, unknown never does, and every point is explained; D041 saving is the first tracker
   stage, the API is the only writer, and the deadline is copied once; D042 seven stage columns over that API,
-  with child rows behind the owned application and a reminder stored as 09:00 UTC on (deadline − 7/3/1 days).
+  with child rows behind the owned application and a reminder stored as 09:00 UTC on (deadline − 7/3/1 days);
+  D043 saved filters store the canonical filter, digests chain from the previous period end, and mail is one
+  interface with a console default and Resend selected only by both credentials.
 
 ## Open Questions
 
@@ -176,9 +205,10 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Known Issues / Tech Debt
 
-- Better Auth has a surface now (P3-T02), but email verification and password reset are off until P3-T06's mail
-  transport, so a sign-up still does not prove ownership of the address. The profile action and the applications
-  API read the session with `getSession()` and answer with a message or 401; `requireUser()` still has no caller.
+- Better Auth has a surface now (P3-T02) and a mail transport exists (P3-T06), but email verification and
+  password reset are still off: those flows need their own templates, links and tests, which no task has owned
+  yet. A sign-up therefore does not prove ownership of the address. The profile and saved-filter actions read
+  the session with `getSession()` and answer with a message; `requireUser()` still has no caller.
 - Better Auth trusts exactly `siteUrl()` (`http://localhost:3000` by default). A clone or deployment reached on
   any other origin — including `127.0.0.1` — must set `NEXT_PUBLIC_SITE_URL` before sign-in works; the e2e suite
   moved to `localhost:3000` for this reason.
@@ -188,15 +218,26 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - `BETTER_AUTH_SECRET` lives only in the untracked `.env`. Without it Better Auth derives a per-process secret,
   so sessions end when the process restarts; a deployment must set it, and `BETTER_AUTH_URL`/`baseURL` follows
   `NEXT_PUBLIC_SITE_URL` (still localhost until P4-T08).
-- `profiles.user_id` and `applications.user_id` are plain text columns with no foreign key to `user.id`:
-  deleting an account leaves both behind. The e2e teardown deletes them explicitly; add the FKs (with a cleanup)
-  before accounts can be closed by a user.
+- `profiles.user_id`, `applications.user_id` and `saved_filters.user_id` are plain text columns with no foreign
+  key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; add the
+  FKs (with a cleanup) before accounts can be closed by a user.
 - The applications API has no CSRF token: writes rely on Better Auth's SameSite cookie and a JSON content type.
   P4-T05 must add an origin check or token and rate limits; until then a same-site page could attempt a write.
-  The six tracker child routes inherit the same gap.
+  The six tracker child routes inherit the same gap. Saved-filter writes use server actions, which Next checks
+  against the request origin, so they are not part of this gap.
 - Reminders are stored, not delivered: nothing sends mail until P3-T07's reminder job, and the tracker page says
   so rather than implying a message is on its way. A reminder keeps the instant derived from the saved deadline;
   a later catalogue rollover does not move it (D041).
+- Alerts are on demand until P4-T06: `saved_filters.frequency` is stored as `weekly`, but nothing schedules a
+  send yet, so `/filters` says the job lands later and offers Send now. A digest counts awards by `created_at`,
+  so the current seed rows only enter a period close to the day they were loaded; a later seed run is what puts
+  new rows in a future window.
+- `alert_digests` has no `created_at` and a `pending` row is reported as already sent, so a process that dies
+  between the insert and the mail leaves that period unsent until the row is removed. There is no retry,
+  bounce or unsubscribe handling yet; a Resend failure surfaces as one generic message, and the console
+  transport writes to stdout (a redacted recipient, never the body).
+- `/filters` reads the filters, the last digest per filter and the mailer kind on every request, and is dynamic.
+  `/matches` already scores every live award in process; P4-T02 should measure both before the catalogue grows.
 - `/tracker` reads four queries (the applications, their tasks, notes and reminders) on every request and is
   dynamic. That is fine at this size; P4-T02 should measure it before the catalogue and the boards grow.
 - A checklist item has a `due_at` column but no control sets it: the board orders by the award's deadline, not by
@@ -243,8 +284,6 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - A seed deadline that has already passed can sit beside its stored `Open now` status on the same card until
   rollover cycles are persisted (Phase 4). The two facts come from different columns; the card shows both rather
   than deriving one from the other or overwriting either.
-- Saved filters are not persisted: the rail's dialog says so and copies the link instead; persistence lands with
-  accounts and alerts in P3-T06.
 - Canonical links, `og:url` and the JSON-LD `url` come from `NEXT_PUBLIC_SITE_URL`; unset, they fall back to
   `http://localhost:3000` (honest for local builds, wrong for a public deployment). The deployment task P4-T08 must
   set it, and `pnpm build` inlines it, so changing it needs a rebuild rather than a restart.

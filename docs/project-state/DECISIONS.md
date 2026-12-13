@@ -2,6 +2,30 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D043 — A saved filter is the canonical filter, a digest chains periods, and mail is one interface
+
+- Why: the URL is already the filter state (D029), so saving a second, differently-shaped representation would
+  let the saved row and the page it links to disagree. A digest must also be a fact, not a guess: "new" means
+  added to the catalogue in a window, and that window has to start where the last one ended or a missed send
+  either repeats a month of awards or skips them. And a product that requires mail credentials to start is not
+  a product a fresh clone can run, while a fake "sent" message is worse than an honest log line.
+- Consequence: `packages/schema/src/saved-filter.ts` holds `savedFilterInputSchema` (name plus the shared
+  `scholarshipFilterSchema`), the camelCase row (whose `query` is nullable when a stored object no longer
+  parses), the alerts patch and the digest item/payload/summary contracts. `src/filters/form.ts` parses the
+  page's own query string back through `parseFilter` and resets `page` to 1; the stored page is display state
+  (D032). `src/filters/query.ts` scopes every statement by `user_id`, and `src/filters/actions.ts` re-reads the
+  session in each server action (a server action is a public endpoint); Next checks those actions against the
+  request origin, so they do not inherit the API's missing-CSRF gap. `nextDigestPeriod` starts at the previous
+  digest's `period_end` (or seven days back), refuses an unreadable or future stored end rather than resending,
+  and returns null when the last digest already reached today. `loadDigestCandidates` uses the shared `whereFor`
+  plan plus `created_at > start` and `created_at < end + 1 day`, so a moved deadline is not "new". `sendDigest`
+  inserts the `alert_digests` row before mailing; the unique (filter, period start, end) index makes a repeat
+  send idempotent, and a transport failure deletes the pending row so a retry can deliver. `src/mail/mailer.ts`
+  is one interface: the console transport logs a redacted recipient and never the body, and Resend is selected
+  only when both `RESEND_API_KEY` and `MAIL_FROM` are set (the call is `fetch`, so no dependency). `/filters`
+  says which transport is active and never claims an email left the building when it did not. The scheduled
+  weekly job is P4-T06; until then Send now is the same path on demand.
+
 ## D042 — The board is seven columns over the applications API, reminders are derived once, and the header wraps
 
 - Why: the tracker's promise is a handful of awards each at a different stage, so a card that cannot be moved is a

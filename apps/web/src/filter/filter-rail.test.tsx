@@ -105,13 +105,15 @@ describe("the filter rail", () => {
     expect(long).toContain("<details");
   });
 
-  it("hands the filter to a save dialog that does not claim to save", () => {
+  it("offers a genuine account save beside the link that already works", () => {
     const dialog = renderToStaticMarkup(<SaveFilterDialog />);
     expect(dialog).toContain("Save filter");
     expect(dialog).toContain("Keep this filter");
-    expect(dialog).toContain("Phase 3");
+    expect(dialog).toContain("Save to account");
     expect(dialog).toContain("Filter link");
-    expect(dialog).not.toContain("Saved to your account");
+    // Nothing is claimed until the server action answers.
+    expect(dialog).not.toContain("Saved to your filters.");
+    expect(dialog).not.toContain("Open your saved filters");
   });
 });
 

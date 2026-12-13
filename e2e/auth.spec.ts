@@ -6,12 +6,13 @@ import { expectNoA11yViolations } from "./a11y";
  * The account journey on the production build: sign up, complete onboarding,
  * read the answers back after a reload, save an award, move its stage on the
  * Kanban board with the keyboard, add a checklist step, a note and a reminder,
- * switch to the list view, remove the award, then sign out.
+ * save a filter, turn its alerts on, record a digest, delete the filter, switch
+ * the tracker to the list view, remove the award, then sign out.
  *
  * The address is unique per run so the sign-up is a genuinely new account. Run
  * leftovers — including any from an interrupted suite — are removed by
  * `global-teardown.ts`, which deletes every `playwright-*@example.org` user,
- * its profile and its tracker rows.
+ * its profile, tracker rows, saved filters and digests.
  */
 const PASSWORD = "playwright-only-password";
 const stamp = Date.now();
@@ -33,6 +34,13 @@ test.describe("account onboarding", () => {
 
   test("sends a signed-out visitor from the tracker to sign in", async ({ page }) => {
     await page.goto("/tracker");
+
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/keep track of what fits/i);
+  });
+
+  test("sends a signed-out visitor from saved filters to sign in", async ({ page }) => {
+    await page.goto("/filters");
 
     await expect(page).toHaveURL(/\/sign-in$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/keep track of what fits/i);
@@ -71,7 +79,9 @@ test.describe("account onboarding", () => {
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Create account" }).last().click();
 
-    await expect(page).toHaveURL(/\/onboarding$/);
+    // Sign-up is two Neon round-trips (the user and its account row); under a
+    // parallel suite that can outlast the default 5 s matcher budget.
+    await expect(page).toHaveURL(/\/onboarding$/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       /what you are looking for/i,
     );
@@ -88,7 +98,7 @@ test.describe("account onboarding", () => {
     await page.getByRole("radio", { name: "No", exact: true }).check();
 
     await page.getByRole("button", { name: "Save and see matches" }).click();
-    await expect(page).toHaveURL(/\/matches$/);
+    await expect(page).toHaveURL(/\/matches$/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       /awards that fit your answers/i,
     );
@@ -206,6 +216,41 @@ test.describe("account onboarding", () => {
     await expect(page.getByRole("button", { name: "Save to tracker" })).toBeVisible({
       timeout: 20_000,
     });
+
+    // A saved filter is the canonical filter object, not a copy of a page. The
+    // account stores it, alerts can be turned on, and Send now records a digest
+    // (the console transport when no Resend credentials are configured).
+    await page.goto("/?level=pg");
+    const rail = page.locator('aside[aria-label="Filters"]:visible').first();
+    await rail.getByRole("button", { name: "Save filter" }).click();
+
+    const saveDialog = page.locator("dialog[open]");
+    await expect(saveDialog.getByRole("heading", { name: "Keep this filter" })).toBeVisible();
+    await saveDialog.getByLabel("Name").fill("Playwright filter");
+    await saveDialog.getByRole("button", { name: "Save to account" }).click();
+    await expect(saveDialog.getByText("Saved to your filters.")).toBeVisible({ timeout: 20_000 });
+    await saveDialog.getByRole("link", { name: "Open your saved filters" }).click();
+
+    await expect(page).toHaveURL(/\/filters$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/filters worth keeping/i);
+    await expectNoA11yViolations(page, "saved filters");
+
+    const savedRow = page.locator("li").filter({ hasText: "Playwright filter" });
+    await expect(savedRow).toBeVisible();
+    await savedRow.getByRole("button", { name: "Turn alerts on" }).click();
+    await expect(savedRow.getByRole("status")).toContainText("Alerts turned on.", {
+      timeout: 20_000,
+    });
+
+    await savedRow.getByRole("button", { name: "Send now" }).click();
+    await expect(savedRow.getByRole("status")).toContainText(/(Recorded|Sent) a digest/, {
+      timeout: 20_000,
+    });
+    await expect(savedRow.getByText(/Last digest covered up to/)).toBeVisible({ timeout: 20_000 });
+
+    page.once("dialog", (confirm) => void confirm.accept());
+    await savedRow.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByText("No saved filters yet")).toBeVisible({ timeout: 20_000 });
 
     await page.goto("/onboarding");
     await expect(page.getByRole("link", { name: "See your matches" })).toBeVisible();

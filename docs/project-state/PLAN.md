@@ -78,7 +78,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P3-T03 Tri-state evaluator, ranker, weights, "why matched".
 - [x] P3-T04 Save/apply flows and applications API.
 - [x] P3-T05 Kanban tracker with keyboard DnD, checklist, notes, reminders, views.
-- P3-T06 Saved filters, alert digests, Resend interface, console transport.
+- [x] P3-T06 Saved filters, alert digests, Resend interface, console transport.
 - P3-T07 Reminder job and ICS export.
 - P3-T08 Admin review queue.
 - P3-T09 Authorization and ownership tests.

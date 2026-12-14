@@ -4,6 +4,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectNoA11yViolations } from "./a11y";
+import { openPalette } from "./palette";
 
 const detailSlug = "intermaths-erasmus-mundus-joint-master";
 
@@ -48,8 +49,7 @@ test.describe("the accessible shell", () => {
 
   test("has no violations with the command palette open", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("Control+k");
-    await expect(page.locator("#palette-input")).toBeVisible();
+    await openPalette(page);
     await expectNoA11yViolations(page, "the command palette");
   });
 });

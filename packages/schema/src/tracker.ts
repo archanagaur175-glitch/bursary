@@ -8,7 +8,7 @@
  * was derived from: the saved deadline is a snapshot and the reminder must not
  * move when the catalogue rolls forward.
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 import { applicationIdSchema, applicationSchema } from "./application.js";
 import { dateOnly, nonEmptyText, timestamp } from "./common.js";

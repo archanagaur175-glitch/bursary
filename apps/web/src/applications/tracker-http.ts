@@ -10,7 +10,8 @@ import type { NextResponse } from "next/server";
 
 import { applicationIdSchema } from "@bursary/schema";
 
-import { getSession } from "../auth/session";
+import { readJson } from "../http/body";
+import { authoriseMutation } from "../http/guard";
 
 import { INVALID_BODY, jsonError, MISSING_APPLICATION, SIGNED_OUT, UNAVAILABLE } from "./http";
 
@@ -18,14 +19,17 @@ export type Authorised =
   | { readonly ok: true; readonly userId: string; readonly applicationId: string }
   | { readonly ok: false; readonly response: NextResponse };
 
-export async function authorisedApplication(id: string): Promise<Authorised> {
-  const session = await getSession();
-  if (!session) return { ok: false, response: jsonError(SIGNED_OUT, 401) };
+export async function authorisedApplication(
+  request: Request,
+  id: string,
+): Promise<Authorised> {
+  const auth = await authoriseMutation(request, SIGNED_OUT);
+  if (!auth.ok) return auth;
 
   const parsed = applicationIdSchema.safeParse(id);
   if (!parsed.success) return { ok: false, response: jsonError(MISSING_APPLICATION, 404) };
 
-  return { ok: true, userId: session.user.id, applicationId: parsed.data };
+  return { ok: true, userId: auth.userId, applicationId: parsed.data };
 }
 
 export type Body<T> =
@@ -39,14 +43,10 @@ export async function readBody<T>(
   request: Request,
   parse: (input: unknown) => { readonly success: true; readonly data: T } | { success: false },
 ): Promise<Body<T>> {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return { ok: false, response: jsonError(INVALID_BODY, 400) };
-  }
+  const body = await readJson(request);
+  if (!body.ok) return body;
 
-  const parsed = parse(body);
+  const parsed = parse(body.data);
   if (!parsed.success) return { ok: false, response: jsonError(INVALID_BODY, 400) };
   return { ok: true, data: parsed.data };
 }

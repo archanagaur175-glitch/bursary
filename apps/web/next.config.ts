@@ -15,8 +15,30 @@ const nextConfig: NextConfig = {
    * refreshes. The social card sets its own header in the route because a
    * missing slug must answer 404 without being cached.
    */
+  /**
+   * Security headers for every route. The Content-Security-Policy is issued
+   * per request in proxy.ts because it carries a nonce; these headers do not
+   * depend on the request and stay static.
+   */
   async headers() {
     return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=()",
+          },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+        ],
+      },
       {
         source: "/sitemap.xml",
         headers: [

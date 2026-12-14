@@ -21,7 +21,7 @@ interface TaskItemProps {
 /** Ticks or unticks one owned checklist item. */
 export async function PATCH(request: Request, { params }: TaskItemProps) {
   const { id, taskId } = await params;
-  const auth = await authorisedApplication(id);
+  const auth = await authorisedApplication(request, id);
   if (!auth.ok) return auth.response;
 
   const item = childId(taskId);
@@ -46,9 +46,9 @@ export async function PATCH(request: Request, { params }: TaskItemProps) {
 }
 
 /** Removes one owned checklist item. */
-export async function DELETE(_request: Request, { params }: TaskItemProps) {
+export async function DELETE(request: Request, { params }: TaskItemProps) {
   const { id, taskId } = await params;
-  const auth = await authorisedApplication(id);
+  const auth = await authorisedApplication(request, id);
   if (!auth.ok) return auth.response;
 
   const item = childId(taskId);

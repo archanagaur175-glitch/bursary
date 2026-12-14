@@ -5,7 +5,7 @@
  * with a null deadline or amount still matches a range filter. That keeps
  * "unknown" from silently behaving like "no".
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 import { currencyCode, dateOnly, iso2Code, moneyAmount } from "./common.js";
 import {

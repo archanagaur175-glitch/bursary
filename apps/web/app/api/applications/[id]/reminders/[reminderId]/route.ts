@@ -12,9 +12,9 @@ interface ReminderItemProps {
 }
 
 /** Cancels one owned reminder. */
-export async function DELETE(_request: Request, { params }: ReminderItemProps) {
+export async function DELETE(request: Request, { params }: ReminderItemProps) {
   const { id, reminderId } = await params;
-  const auth = await authorisedApplication(id);
+  const auth = await authorisedApplication(request, id);
   if (!auth.ok) return auth.response;
 
   const item = childId(reminderId);

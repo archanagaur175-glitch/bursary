@@ -4,7 +4,7 @@
  * Field names are snake_case on purpose: they match the database columns and
  * the evidence keys, so a claim and its proof always share one path.
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 import { iso2Code, gpaValue } from "./common.js";
 import { EDUCATION_LEVELS } from "./enums.js";

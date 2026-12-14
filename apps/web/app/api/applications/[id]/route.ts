@@ -11,8 +11,9 @@ import {
   UNAVAILABLE,
 } from "@/src/applications/http";
 import { removeApplication, updateApplicationStage } from "@/src/applications/query";
-import { getSession } from "@/src/auth/session";
 import { serverDatabase } from "@/src/db/server";
+import { readJson } from "@/src/http/body";
+import { authoriseMutation } from "@/src/http/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -30,27 +31,23 @@ function validId(id: string): string | null {
 
 /** Moves one owned application to a different stage. */
 export async function PATCH(request: Request, { params }: ApplicationRouteProps) {
-  const session = await getSession();
-  if (!session) return jsonError(SIGNED_OUT, 401);
+  const auth = await authoriseMutation(request, SIGNED_OUT);
+  if (!auth.ok) return auth.response;
 
   const { id } = await params;
   const applicationId = validId(id);
   if (!applicationId) return jsonError(MISSING_APPLICATION, 404);
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError(INVALID_BODY, 400);
-  }
+  const body = await readJson(request);
+  if (!body.ok) return body.response;
 
-  const parsed = applicationStagePatchSchema.safeParse(body);
+  const parsed = applicationStagePatchSchema.safeParse(body.data);
   if (!parsed.success) return jsonError(INVALID_BODY, 400);
 
   try {
     const application = await updateApplicationStage(
       serverDatabase(),
-      session.user.id,
+      auth.userId,
       applicationId,
       parsed.data.stage,
     );
@@ -63,16 +60,16 @@ export async function PATCH(request: Request, { params }: ApplicationRouteProps)
 }
 
 /** Removes one owned application from the tracker. */
-export async function DELETE(_request: Request, { params }: ApplicationRouteProps) {
-  const session = await getSession();
-  if (!session) return jsonError(SIGNED_OUT, 401);
+export async function DELETE(request: Request, { params }: ApplicationRouteProps) {
+  const auth = await authoriseMutation(request, SIGNED_OUT);
+  if (!auth.ok) return auth.response;
 
   const { id } = await params;
   const applicationId = validId(id);
   if (!applicationId) return jsonError(MISSING_APPLICATION, 404);
 
   try {
-    const removed = await removeApplication(serverDatabase(), session.user.id, applicationId);
+    const removed = await removeApplication(serverDatabase(), auth.userId, applicationId);
     if (!removed) return jsonError(MISSING_APPLICATION, 404);
     return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   } catch (error) {

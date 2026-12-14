@@ -5,7 +5,7 @@
  * `SeedScholarship` adds the stable slug used by the seed loader. Both share
  * the same evidence rule: a value without a snippet is not allowed to persist.
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 import { currencyCode, dateOnly, httpUrl, iso2Code, moneyAmount, slug } from "./common.js";
 import { eligibilitySchema } from "./eligibility.js";

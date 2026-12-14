@@ -134,11 +134,15 @@ async function datedAward(): Promise<{ slug: string; title: string }> {
   return row;
 }
 
-function jsonRequest(body?: unknown): Request {
-  if (body === undefined) return new Request("http://localhost:3000/test", { method: "POST" });
-  return new Request("http://localhost:3000/test", {
+const ORIGIN = "http://localhost:3000";
+
+function jsonRequest(body?: unknown, origin: string | null = ORIGIN): Request {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (origin !== null) headers.origin = origin;
+  if (body === undefined) return new Request(`${ORIGIN}/test`, { method: "POST", headers });
+  return new Request(`${ORIGIN}/test`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers,
     body: JSON.stringify(body),
   });
 }
@@ -173,6 +177,34 @@ describe.skipIf(!ready)("the tracker's authorization boundary", { timeout: 30_00
 
     for (const response of responses) expect(response.status).toBe(401);
     expect(mocks.getSession).toHaveBeenCalledTimes(responses.length);
+  });
+
+  it("refuses a mutation from another origin or with no origin at all", async () => {
+    signIn("owner");
+    const id = randomUUID();
+
+    const foreignSave = await saveApplicationRoute(
+      jsonRequest({ scholarshipSlug: "any-award" }, "https://evil.example"),
+    );
+    expect(foreignSave.status).toBe(403);
+
+    const missingOrigin = await saveApplicationRoute(jsonRequest({ scholarshipSlug: "any-award" }, null));
+    expect(missingOrigin.status).toBe(403);
+
+    const foreignChild = await addTaskRoute(
+      jsonRequest({ label: "Intruder" }, "https://evil.example"),
+      params({ id }),
+    );
+    expect(foreignChild.status).toBe(403);
+  });
+
+  it("refuses a JSON body larger than the limit before parsing it", async () => {
+    signIn("owner");
+
+    const oversized = await saveApplicationRoute(
+      jsonRequest({ scholarshipSlug: "a".repeat(20_000) }),
+    );
+    expect(oversized.status).toBe(413);
   });
 
   it("answers 404, not 400, for a malformed application or child id", async () => {

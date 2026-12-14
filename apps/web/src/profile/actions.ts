@@ -12,6 +12,7 @@ import { profileInputSchema } from "@bursary/schema";
 
 import { getSession } from "../auth/session";
 import { serverDatabase } from "../db/server";
+import { ACTION_LIMIT, ACTION_TOO_MANY } from "../http/limiters";
 
 import { saveProfile } from "./query";
 
@@ -24,6 +25,9 @@ const ENDED = "Your session has ended. Sign in again to save this.";
 export async function saveProfileAction(input: unknown): Promise<SaveProfileResult> {
   const session = await getSession();
   if (!session) return { ok: false, message: ENDED };
+  if (!ACTION_LIMIT.check(session.user.id).allowed) {
+    return { ok: false, message: ACTION_TOO_MANY };
+  }
 
   const parsed = profileInputSchema.safeParse(input);
   if (!parsed.success) {

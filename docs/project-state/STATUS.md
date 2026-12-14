@@ -1,23 +1,48 @@
-# STATUS (last updated: 2026-12-14T18:20:00Z)
+# STATUS (last updated: 2026-12-14T18:50:00Z)
 
 ## Active
 
 - Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
-  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T04 is done; P4-T05 is next; the phase ends at P4-T10.
-- Current task: P4-T04 is complete and verified.
-- Next Action (single concrete step): P4-T05 (security: headers, CSP, rate limits, input validation,
-  dependency audit) on the same branch.
+  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T05 is done; P4-T06 is next; the phase ends at P4-T10.
+- Current task: P4-T05 is complete and verified.
+- Next Action (single concrete step): P4-T06 (GitHub Actions cron for crawl, verify, rollover and alerts) on
+  the same branch.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
   (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
-  the catalogue canonical and the OG 404/cache behaviour (D049). P4-T04 added the product's own 404, route
-  error boundary and global error document, a static loading skeleton per data-bearing route, one shared
-  `Notice` panel for outages and empty states, and an offline answer on the sign-in form (D050). The catalogue
-  page moved into the `(discover)` route group so its loading boundary cannot cover `/s/[slug]`: a streamed
-  fallback would commit `200` before `notFound()` could answer `404`. Baseline is now 102 files/706 tests,
-  36/36 Playwright, and Lighthouse `/` 0.97 with the detail page 1.0. P4-T05 adds the security surface; the
-  inline theme script and the global-error inline styles will need a CSP nonce or hash.
+  the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
+  error boundary, global error document, loading skeletons and `Notice` panels (D050). P4-T05 added a
+  per-request nonce Content-Security-Policy from `apps/web/proxy.ts`, static security headers, a same-origin
+  check plus 16 KiB body limit on every mutating JSON route, per-user/per-IP rate limits on APIs, auth and
+  server actions, and disabled Zod's JIT so the CSP logs no eval violation (D051). The root layout now reads
+  `headers()`, so every HTML route is dynamic (`ƒ`), including `/_not-found`; `icon.svg` and `robots.txt`
+  stay static. Baseline is now 104 files/721 tests, 39/39 Playwright, and Lighthouse `/` 0.97 with the detail
+  page 1.0 (best practices back to 1.0). P4-T06 schedules the pipeline jobs and is the first writer of
+  `review_queue`.
 
 ## Completed (newest first)
+
+- [x] P4-T05 security — headers, CSP, origin checks, bounded bodies, rate limits and a dependency audit.
+      `apps/web/proxy.ts` issues a fresh nonce per document request on `x-nonce` and returns the matching
+      `content-security-policy`: scripts are `'self' 'nonce-…' 'strict-dynamic'`, styles keep
+      `'unsafe-inline'` deliberately (Next and React write style attributes), images allow `data:`/`blob:`,
+      `object-src` and `base-uri` are `'none'`, `frame-ancestors` is `'none'`, and
+      `upgrade-insecure-requests` is added only when `NODE_ENV=production`. The matcher skips
+      `_next/static`, `_next/image`, `favicon.ico`, `robots.txt`, `sitemap.xml`, `icon.svg` and the OG card.
+      `app/layout.tsx` reads `headers()` and stamps the same nonce on the inline theme script; that read makes
+      every HTML route dynamic (`ƒ`), including `/_not-found`, which is the price of a nonce rather than a
+      hash. `next.config.ts` adds `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
+      `Permissions-Policy`, `Cross-Origin-Opener-Policy` and HSTS to every route. `authoriseMutation` guards
+      every mutating applications and tracker child route: 401 without a session, 403 for a missing or foreign
+      `Origin`, 429 with `Retry-After` over budget; `readJson` refuses a body over 16 KiB with 413 before
+      parsing. Auth POSTs are limited to 30/min per client address, mutating APIs to 120/min per account and
+      server actions (profile, filters, digest, reminders) to 60/min per account. Zod's JIT is disabled in
+      `packages/schema/src/zod.ts` (every schema module imports `z` from there) because its `Function("")`
+      probe is a CSP eval violation Chrome reports even though Zod falls back safely. `pnpm audit` reports one
+      moderate dev-server advisory in `esbuild <=0.24.2` through `better-auth > drizzle-kit > @esbuild-kit`;
+      no dependency changed, because an override would need a CR and the advisory is not on a production
+      request path. Tests: 12 new security unit cases, 2 authorization boundary cases (foreign/missing origin,
+      oversized body), 1 schema configuration case, and a 3-case Playwright security spec; the command
+      palette's hydration race is now one shared `e2e/palette.ts` retry helper used by three specs.
 
 - [x] P4-T04 error, empty and loading states — the product now answers its own 404 and failures instead of
       Next's defaults. `app/not-found.tsx` states the 404, keeps itself out of the index and offers the
@@ -209,6 +234,30 @@ the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 
 unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
+
+Phase 4 P4-T05 security: headers, CSP, origin checks, rate limits (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **104 files, 721 tests** (15 new: 12 security unit cases, 2 authorization boundary
+  cases, 1 schema configuration case).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**; every page is `ƒ` because the root layout
+  reads `headers()`, `icon.svg` and `robots.txt` remain `○`.
+- `pnpm exec playwright test` → PASS — **39/39** in 37.9 s (3 new security cases: static headers on `/`,
+  `/sign-in` and an unknown path; a fresh nonce per response with the theme script stamped; catalogue
+  hydration and theme toggle with no CSP console violation). The palette's hydration race was removed by one
+  shared retry helper. Teardown left **0** users, profiles, applications, tasks, notes, reminders, saved
+  filters and digests and **0** `review_queue` rows (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1220 ms, TBT 0, CLS 0, TTFB 270 ms), and the detail page scored
+  1.0 across all four (LCP 196 ms, TBT 0, CLS 0, TTFB 194 ms). A first run read best practices 0.96 because
+  Chrome logged Zod's blocked `Function("")` probe; `zod.ts` now disables the JIT (build re-run) and the
+  rebuilt run is clean.
+- Manual CSP check with the built server: `/` and `/sign-in` logged **0** `ContentSecurityPolicyIssue`
+  entries after the Zod change (1 eval violation before it).
+- `pnpm audit --prod` → 1 moderate, GHSA-67mh-4wv8-2f99 in `esbuild <=0.24.2` through
+  `better-auth > drizzle-kit > @esbuild-kit/esm-loader`; the advisory affects the esbuild dev server only and
+  no dependency was changed.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
 
 Phase 4 P4-T04 error, empty and loading states (2026-12-14):
 
@@ -447,7 +496,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   disallows account paths, and the OG card 404s for a missing slug while a successful card is CDN-cached;
   D050 route-level 404/error/global-error/loading surfaces are product UI, skeletons are static and omit
   `id="main"`, the catalogue sits in a `(discover)` group so loading never hides a 404, one `Notice` panel serves
-  outages and empty states, and an error boundary logs only name and digest.
+  outages and empty states, and an error boundary logs only name and digest; D051 a per-request nonce CSP comes
+  from `proxy.ts`, mutating JSON routes require a same-origin `Origin`, bodies are capped at 16 KiB, rate limits
+  are in-process fixed windows, and Zod runs jitless so the policy logs no eval violation.
 
 ## Open Questions
 
@@ -495,10 +546,31 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - `profiles.user_id`, `applications.user_id` and `saved_filters.user_id` are plain text columns with no foreign
   key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; add the
   FKs (with a cleanup) before accounts can be closed by a user.
-- The applications API has no CSRF token: writes rely on Better Auth's SameSite cookie and a JSON content type.
-  P4-T05 must add an origin check or token and rate limits; until then a same-site page could attempt a write.
-  The six tracker child routes inherit the same gap. Saved-filter writes use server actions, which Next checks
-  against the request origin, so they are not part of this gap.
+- The applications API and its six tracker child routes now require a same-origin `Origin` header on every
+  mutation (a missing or foreign origin answers 403) and cap a JSON body at 16 KiB (413). A non-browser caller
+  such as `curl` must send `Origin` explicitly; a same-origin XSS could still issue an accepted request, which
+  is what the CSP is for. Saved-filter, profile, digest and reminder writes are server actions: they rely on
+  Next's own origin check plus a 60/min per-account budget, and carry no separate token.
+- Rate limits are in-process fixed windows (`src/http/rate-limit.ts`): 120 requests/min per account on the
+  JSON API, 60/min per account on server actions, 30/min per address on auth POSTs. A multi-instance
+  deployment needs a shared store (for example Redis) before the budget is global; the client address comes
+  from `X-Forwarded-For`/`X-Real-IP`, so a host that does not set either collapses every visitor into one
+  bucket. A large shared network (NAT) also shares the auth budget.
+- The root layout reads `headers()` for the CSP nonce, so every HTML route is dynamic (`ƒ`), including
+  `/_not-found`; `icon.svg` and `robots.txt` stay static. This is the cost of a nonce rather than a hash; a
+  hash-based policy could make the shell static again.
+- `style-src 'self' 'unsafe-inline'` is deliberate: Next and React write style attributes and a few style
+  elements in the error documents. Tightening it needs hashes for those and a fresh audit.
+- `Strict-Transport-Security` is sent from every response, including a local HTTP server (browsers ignore it
+  there). `preload` is a deployment decision: only add the domain to the preload list once it is permanently
+  HTTPS (P4-T08).
+- Zod's JIT is disabled in `packages/schema/src/zod.ts` because its `Function("")` probe is an eval attempt
+  that a strict CSP blocks and Chrome reports. Parsing stays correct; it simply uses the interpreted path on
+  both server and client at this catalogue size.
+- `pnpm audit --prod` reports one moderate advisory (GHSA-67mh-4wv8-2f99, `esbuild <=0.24.2`) reached through
+  `better-auth > drizzle-kit > @esbuild-kit/esm-loader`. It affects the esbuild development server, not a
+  production request path; no override was added (a dependency change needs a CR). Re-check when
+  `better-auth` or `drizzle-kit` updates.
 - Reminder delivery is on demand until P4-T06: `deliverRemindersAction` sends the signed-in account's due rows,
   while `deliverDueReminders` already accepts no `user_id` for the scheduled job. A reminder that fails stays
   `scheduled` with no attempt count, and the run stops at 50 rows; a successful run through the console
@@ -606,8 +678,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - The header wraps onto a second row below `sm` (~76 px tall) so the wordmark, three links and two icon buttons
   fit; below ~320 px the link list wraps again. An unwrapped row widened the mobile layout viewport, which put
   the filter sheet's footer below the visible screen (D042).
-- The inline theme bootstrap is a same-origin `<script>`; when P4-T05 adds a CSP it needs a nonce or hash, and a
-  visitor with JavaScript disabled keeps the light theme even when their OS is dark.
+- The inline theme bootstrap is a same-origin `<script>`; proxy.ts stamps the per-request CSP nonce on it, so a
+  strict policy accepts it. A visitor with JavaScript disabled still keeps the light theme even when their OS
+  is dark.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new
   repository's first push.
 - The `browser` CI job (migrate, seed, Chromium, Playwright, Lighthouse) adds a second Postgres service and a

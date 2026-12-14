@@ -3,6 +3,8 @@
 // the suite's Node configuration otherwise has no DOM globals.
 import { expect, test, type Locator } from "@playwright/test";
 
+import { openPalette } from "./palette";
+
 async function animationOf(
   locator: Locator,
 ): Promise<{ name: string; duration: string; transition: string }> {
@@ -29,8 +31,7 @@ test.describe("prefers-reduced-motion: no-preference", () => {
 
   test("the command palette scales in", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("Control+k");
-    await expect(page.locator("#palette-input")).toBeVisible();
+    await openPalette(page);
 
     const palette = page.locator('dialog[data-motion="palette"]');
     await expect(palette).toBeVisible();
@@ -52,8 +53,7 @@ test.describe("prefers-reduced-motion: reduce", () => {
 
   test("the palette and drawer open with no entry animation", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("Control+k");
-    await expect(page.locator("#palette-input")).toBeVisible();
+    await openPalette(page);
 
     const palette = page.locator('dialog[data-motion="palette"]');
     const paletteStyle = await animationOf(palette);

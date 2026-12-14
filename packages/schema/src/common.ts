@@ -4,7 +4,7 @@
  * Codes are validated by shape only. Membership in the taxonomy tables is a
  * database concern and is checked by the seed loader against `countries`.
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 export const iso2Code = z
   .string()

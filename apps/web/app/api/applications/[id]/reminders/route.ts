@@ -26,7 +26,7 @@ interface ReminderRouteProps {
  */
 export async function POST(request: Request, { params }: ReminderRouteProps) {
   const { id } = await params;
-  const auth = await authorisedApplication(id);
+  const auth = await authorisedApplication(request, id);
   if (!auth.ok) return auth.response;
 
   const body = await readBody(request, (input) => reminderInputSchema.safeParse(input));

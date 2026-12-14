@@ -8,7 +8,7 @@
  * change, so rolling the catalogue forward cannot silently move a goal the
  * applicant set (D020).
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 import { dateOnly, slug, timestamp } from "./common.js";
 import { APPLICATION_STAGES } from "./enums.js";

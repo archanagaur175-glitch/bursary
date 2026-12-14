@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openPalette } from "./palette";
+
 /**
  * The Discover journey on the production build: the catalogue, the URL as the
  * filter state, the display controls, the command palette and the empty states.
@@ -61,9 +63,8 @@ test.describe("discover", () => {
   test("applies a palette token to the URL and closes", async ({ page }) => {
     await page.goto("/");
 
-    await page.keyboard.press("Control+k");
+    await openPalette(page);
     const input = page.locator("#palette-input");
-    await expect(input).toBeVisible();
 
     await input.fill("level:pg");
     await input.press("Enter");

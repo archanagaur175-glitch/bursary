@@ -14,7 +14,7 @@ interface TaskRouteProps {
 /** Adds one checklist item to an owned application. */
 export async function POST(request: Request, { params }: TaskRouteProps) {
   const { id } = await params;
-  const auth = await authorisedApplication(id);
+  const auth = await authorisedApplication(request, id);
   if (!auth.ok) return auth.response;
 
   const body = await readBody(request, (input) => taskInputSchema.safeParse(input));

@@ -4,6 +4,8 @@ import { INVALID_BODY, jsonError, jsonOk, SIGNED_OUT, UNAVAILABLE } from "@/src/
 import { loadApplications, saveApplication } from "@/src/applications/query";
 import { getSession } from "@/src/auth/session";
 import { serverDatabase } from "@/src/db/server";
+import { readJson } from "@/src/http/body";
+import { authoriseMutation } from "@/src/http/guard";
 
 /** Both verbs read the session and the database, so nothing may be cached. */
 export const dynamic = "force-dynamic";
@@ -30,21 +32,17 @@ export async function GET() {
  * public endpoint; the browser is never trusted to have validated anything.
  */
 export async function POST(request: Request) {
-  const session = await getSession();
-  if (!session) return jsonError(SIGNED_OUT, 401);
+  const auth = await authoriseMutation(request, SIGNED_OUT);
+  if (!auth.ok) return auth.response;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError(INVALID_BODY, 400);
-  }
+  const body = await readJson(request);
+  if (!body.ok) return body.response;
 
-  const parsed = saveApplicationInputSchema.safeParse(body);
+  const parsed = saveApplicationInputSchema.safeParse(body.data);
   if (!parsed.success) return jsonError(INVALID_BODY, 400);
 
   try {
-    const result = await saveApplication(serverDatabase(), session.user.id, parsed.data);
+    const result = await saveApplication(serverDatabase(), auth.userId, parsed.data);
     if (!result) return jsonError("No such scholarship.", 404);
     return jsonOk({ application: result.application }, result.created ? 201 : 200);
   } catch (error) {

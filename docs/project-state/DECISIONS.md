@@ -2,6 +2,37 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D051 — A nonce CSP from proxy.ts, same-origin mutations, bounded bodies and in-process budgets
+
+- Why: the inline theme script and Next's own bootstrap scripts are inline, so a policy without a nonce or
+  hash would either block the product or fall back to `'unsafe-inline'`. The JSON API trusted any caller the
+  browser's SameSite cookie admitted and parsed any body size, and a signed-in account had no ceiling on
+  writes. The theme script also needed a policy that survives every document, not just the shell. Blocking
+  `Function("")` turned out to expose a third problem: Zod probes it to decide whether it may compile schemas,
+  and Chrome reports the blocked probe as an eval violation even though Zod safely falls back, which dropped
+  Lighthouse best practices from 1.0 to 0.96.
+- Consequence: `apps/web/proxy.ts` (Next 16's middleware entry) issues a fresh 32-character nonce per document
+  request, writes it to `x-nonce` and to a request `content-security-policy` header, and returns the same
+  policy on the response. The policy is `default-src 'self'`; scripts `'self' 'nonce-…' 'strict-dynamic'`;
+  styles `'self' 'unsafe-inline'` (Next and React write style attributes, so this is the one deliberate
+  relaxation); images `'self' data: blob:`; fonts and connections `'self'`; `object-src 'none'`; `base-uri
+  'none'`; `form-action 'self'`; `frame-ancestors 'none'`; and `upgrade-insecure-requests` only when
+  `NODE_ENV=production` so a local HTTP server still works. The matcher skips `_next/static`, `_next/image`,
+  `favicon.ico`, `robots.txt`, `sitemap.xml`, `icon.svg` and the OG card, which are assets or images rather
+  than documents. `app/layout.tsx` reads `headers()` and stamps the nonce on the theme script; Next reads the
+  same request header for its bootstrap scripts. That read makes every HTML route dynamic, including
+  `/_not-found`, which is accepted as the cost of a nonce. `next.config.ts` sends `X-Content-Type-Options:
+  nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a closed
+  `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` and a two-year HSTS on every route.
+  `src/http/guard.ts` runs session → origin → budget for every mutating applications and tracker child route:
+  401, 403 for a missing or foreign `Origin`, 429 with `Retry-After`; `src/http/body.ts` refuses a body over
+  16 KiB with 413 before parsing; `src/http/rate-limit.ts` is a fixed-window map with key pruning (120/min per
+  account on the API, 60/min on server actions, 30/min per address on auth POSTs). Zod's JIT is disabled in
+  `packages/schema/src/zod.ts`, which every schema module imports, so the probe never runs. No dependency or
+  schema change; the single moderate `esbuild` advisory through `better-auth > drizzle-kit` is recorded as an
+  accepted development-server risk because an override needs a CR. The limits are per process and need a
+  shared store before a multi-instance deployment.
+
 ## D050 — Route-level states are product surfaces, a loading boundary never covers a 404, and skeletons are silent
 
 - Why: a product that leaves Next's default error page, a blank wait or an empty string where a failure belongs

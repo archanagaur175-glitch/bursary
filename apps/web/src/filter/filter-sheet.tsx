@@ -64,6 +64,7 @@ export function FilterSheet({ filter, facets, total }: FilterSheetProps) {
         id="filter-sheet"
         ref={dialog}
         aria-labelledby="filter-sheet-title"
+        data-motion="sheet"
         onClose={() => setOpen(false)}
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();

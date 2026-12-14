@@ -2,6 +2,26 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D047 — Native dialogs name their surface, and the reduced-motion proof reads the browser's computed style
+
+- Why: the four native dialogs had one shared entrance and no way to tell a palette from a drawer, and a CSS
+  unit test can only prove that the stylesheet says what it says. A reader who asked for less motion deserves
+  no entrance animation at all rather than a shortened one, and the only evidence for that is what the browser
+  actually computes for the open dialog.
+- Consequence: `globals.css` keeps every `animation:` inside the single
+  `@media (prefers-reduced-motion: no-preference)` block and gives each `data-motion` value its own keyframes:
+  `palette` scales (`palette-in`), `sheet` and the mobile `drawer` rise (`sheet-in`), the desktop `drawer` slides
+  from the right inside a nested `@media (min-width: 40rem)` (`drawer-in`), and `modal` uses the generic
+  `dialog-in`; the bare `dialog[open]` rule stays as a fallback and `backdrop-in` is unchanged. All four
+  dialogs (`command-palette`, `filter-sheet`, `drawer-shell`, `save-filter-dialog`) declare `data-motion`.
+  `src/ui/motion-audit.test.ts` scans shipped TSX in both `src/` and `app/`, asserts every `<dialog>` declares
+  one of the four values, forbids `animate-*`, `transition-all`, `transition-transform` and hover scale/translate
+  utilities, permits only `transition-colors`, and proves defined keyframes exactly match those referenced in
+  the safe block. `e2e/motion.spec.ts` reads `getComputedStyle(dialog).animationName`: `palette-in` for the
+  default palette, `drawer-in` for the default desktop drawer, and `none` under `reducedMotion: "reduce"` for
+  both, with durations at or under 0.01 ms (Chromium reports `0.01ms` as `1e-05s`). The scope remains entry
+  motion on dialogs and the count ticker; there are no page transitions by design.
+
 ## D046 — Authorization is proved at the public boundary, and a foreign id answers like a missing one
 
 - Why: reading the query layer does not prove that a route or action calls it with the session's `user_id`; a

@@ -71,6 +71,7 @@ export function CommandPalette() {
       ref={dialog}
       aria-labelledby="palette-title"
       aria-describedby="palette-help"
+      data-motion="palette"
       onClose={closePalette}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current?.close();

@@ -1,29 +1,36 @@
-# STATUS (last updated: 2026-12-13T03:35:00Z)
+# STATUS (last updated: 2026-12-14T17:42:59Z)
 
 ## Active
 
-- Phase: 3 — Matching, tracker, alerts | **released at tag `v0.3.1`** on 2026-12-13, merged to `main` with
-  `--no-ff`. `v0.3.0` had a red CI Browser job (no `BETTER_AUTH_SECRET` in CI and a mismatched site origin);
-  `v0.3.1` fixes the workflow. The one GitHub-authored merge commit carrying a personal email was rewritten to
-  the noreply identity and force-pushed with the human's approval; rewritten `main` CI `49114820280` is green.
-  Awaiting `CONTINUE: PHASE 4`; nothing in Phase 4 starts before that phrase.
-- Current task: P3-T10 is done (phase gate, merge, tag, CI fix and the commit-email resolution).
-- Next Action (single concrete step): wait for `CONTINUE: PHASE 4`, then P4-T01 (motion polish and
-  reduced-motion audit).
-- Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
-  Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
-  `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
-  `status = 'scheduled' AND send_at <= now`, mails each row through `selectMailer()`, and marks it sent only
-  after the transport accepted — a refusal stays scheduled. The action names the console transport instead of
-  claiming an email. `/tracker/calendar.ics` exports the owned applications' stated deadlines as RFC 5545
-  (CRLF, escaping, 75-octet folding, an exclusive all-day `DTEND`, and scheduled reminders as `VALARM`), answers
-  401 signed out and 503 on a failed read. Saved filters and digests (P3-T06) remain on `/filters`.
-  `bursary-pipeline review list|resolve` is the admin surface, gated by `DATABASE_URL` rather than a web role;
-  it records a decision on one pending row and does not rewrite the catalogue. `src/applications/authorization.test.ts`
-  and `src/filters/authorization.test.ts` drive the shipped handlers and actions against Neon with a mocked
-  session, proving 401/400/404 parity and owner isolation (D046). Phase 3 is released; P4-T01 is next.
+- Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
+  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T01 is done; P4-T02 is next; the phase ends at P4-T10.
+- Current task: P4-T01 is complete and verified.
+- Next Action (single concrete step): P4-T02 (performance to budgets) on the same branch.
+- Resume Snapshot: P4-T01 differentiated the four native dialogs by `data-motion` inside the existing
+  `@media (prefers-reduced-motion: no-preference)` block: the command palette scales (`palette-in`), the phone
+  filter sheet and desktop drawer rise (`sheet-in`), the desktop drawer slides from the right at
+  `min-width: 40rem` (`drawer-in`), and the save-filter modal uses the generic `dialog-in`; the bare
+  `dialog[open]` rule remains the fallback and the `reduce` reset still caps any stray transition. The audit
+  test now scans shipped TSX in both `src` and `app`, requires every dialog to declare `data-motion`, forbids
+  unguarded motion utilities and non-colour transitions, and checks that defined keyframes match those
+  referenced in the motion-safe block. `e2e/motion.spec.ts` proves in Chromium that the default palette and
+  desktop drawer animate and that under `prefers-reduced-motion: reduce` both open with `animationName: none`
+  and durations capped at 0.01 ms. Baseline is now 98 files/677 tests and 28/28 Playwright.
 
 ## Completed (newest first)
+
+- [x] P4-T01 motion polish and reduced-motion audit — motion stays opt-in inside
+      `@media (prefers-reduced-motion: no-preference)`, and each native dialog now names its surface:
+      `palette-in` (scale) for the command palette, `sheet-in` (rise) for the phone filter sheet and the
+      mobile drawer, `drawer-in` (slide from the right at `min-width: 40rem`) for the desktop drawer, and
+      `dialog-in` for the save-filter modal; the bare `dialog[open]` rule remains a fallback. The reduced-motion
+      reset is unchanged. `src/ui/motion-audit.test.ts` grew from 5 to 8 tests: it scans shipped TSX in `app/`
+      and `src/`, requires every `<dialog>` to declare one of the four `data-motion` values, forbids
+      `animate-*`, `transition-all`, `transition-transform` and hover/scale/translate utilities, allows only
+      `transition-colors`, and proves defined keyframes exactly match those referenced in the safe block.
+      `e2e/motion.spec.ts` adds three Chromium cases: default palette computes `palette-in`, default desktop
+      drawer computes `drawer-in`, and `reducedMotion: "reduce"` opens both with `animationName: none` and
+      animation/transition durations <= 0.01 ms (Chromium reports `1e-05s`). No dependency or schema change.
 
 - [x] P3-T10 phase gate, merge and tag — the whole branch re-verified on its tip (`9c602e8`), then merged to
       `main` with `--no-ff` and tagged `v0.3.0`. Typecheck, lint, contrast (4), 98 files/674 tests, build and
@@ -157,6 +164,19 @@ the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 
 unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
+
+Phase 4 P4-T01 motion polish and reduced-motion audit (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **98 files, 677 tests** (3 new audit cases; the audit file is now 8 tests).
+- `pnpm build` → PASS — 21 routes, unchanged; no new page or dependency.
+- `pnpm exec playwright test` → PASS — **28/28** in 1.0 min on the second full run. The new motion spec proves
+  `palette-in` on the default palette, `drawer-in` on the default desktop drawer, and `animationName: none` with
+  capped durations under `reducedMotion: "reduce"`. The first focused rerun hit a transient Neon read failure
+  ("scholarship search failed") on all three workers; `pnpm db:ping` passed immediately afterwards and the
+  spec then passed 3/3 and the full suite 28/28, so it was infrastructure, not the code. Teardown left **0**
+  users, profiles, applications, tasks, notes, reminders, saved filters and digests (counted against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
 
 Phase 3 P3-T10 phase gate, merge and tag (2026-12-13):
 
@@ -321,6 +341,8 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `review list|resolve` command gated by `DATABASE_URL`, not a web role, and a decision changes only the queue row;
   D046 authorization is proved at the public boundary by driving the shipped routes and server actions against Neon
   with a mocked session, and a foreign id answers exactly like a missing one.
+- Phase 4 additions: D047 native dialogs name their surface with `data-motion`, all entry motion sits inside the
+  `no-preference` query, and the reduced-motion proof reads Chromium's computed `animationName`.
 
 ## Open Questions
 

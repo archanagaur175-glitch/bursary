@@ -86,7 +86,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 
 ## Phase 4 — Polish, testing, deployment
 
-- P4-T01 Motion polish and reduced-motion audit.
+- [x] P4-T01 Motion polish and reduced-motion audit.
 - P4-T02 Performance to budgets.
 - P4-T03 SEO: sitemap, robots, canonicals, OG.
 - P4-T04 Error, empty and loading states everywhere.

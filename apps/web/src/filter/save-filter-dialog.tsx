@@ -80,6 +80,7 @@ export function SaveFilterDialog({ idPrefix = "" }: { readonly idPrefix?: string
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
+        data-motion="modal"
         className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-6 text-ink shadow-pop backdrop:bg-black/40"
       >
         <h2 id={titleId} className="text-xl font-semibold">

@@ -30,6 +30,7 @@ export function DrawerShell({ children }: { readonly children: ReactNode }) {
     <dialog
       ref={dialog}
       aria-label="Scholarship details"
+      data-motion="drawer"
       onClose={dismiss}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current?.close();

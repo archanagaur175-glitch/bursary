@@ -50,6 +50,6 @@ describe("the shell", () => {
   });
 
   it("gives the page the landmark the skip link targets", () => {
-    expect(read("../../app/page.tsx")).toContain('id="main"');
+    expect(read("../../app/(discover)/page.tsx")).toContain('id="main"');
   });
 });

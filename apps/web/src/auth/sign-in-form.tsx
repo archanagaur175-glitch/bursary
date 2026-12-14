@@ -31,9 +31,19 @@ export function SignInForm() {
     setError(null);
     setBusy(true);
 
-    const result = signingUp
-      ? await authClient.signUp.email({ name, email, password })
-      : await authClient.signIn.email({ email, password });
+    // A dropped connection rejects the request instead of returning an error
+    // object. A null result is that failure, stated plainly so the reader can
+    // retry; nothing else is guessed.
+    const result = await (signingUp
+      ? authClient.signUp.email({ name, email, password })
+      : authClient.signIn.email({ email, password })
+    ).catch(() => null);
+
+    if (!result) {
+      setBusy(false);
+      setError("We could not reach the server. Check your connection and try again.");
+      return;
+    }
 
     if (result.error) {
       setBusy(false);
@@ -76,7 +86,7 @@ export function SignInForm() {
         </Button>
       </div>
 
-      <form className="mt-6 space-y-5" onSubmit={submit}>
+      <form className="mt-6 space-y-5" onSubmit={submit} aria-busy={busy}>
         {signingUp ? (
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-ink">

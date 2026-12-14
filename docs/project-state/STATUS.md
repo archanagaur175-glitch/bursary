@@ -1,24 +1,41 @@
-# STATUS (last updated: 2026-12-14T18:02:03Z)
+# STATUS (last updated: 2026-12-14T18:20:00Z)
 
 ## Active
 
 - Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
-  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T03 is done; P4-T04 is next; the phase ends at P4-T10.
-- Current task: P4-T03 is complete and verified.
-- Next Action (single concrete step): P4-T04 (error, empty and loading states everywhere) on the same branch.
+  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T04 is done; P4-T05 is next; the phase ends at P4-T10.
+- Current task: P4-T04 is complete and verified.
+- Next Action (single concrete step): P4-T05 (security: headers, CSP, rate limits, input validation,
+  dependency audit) on the same branch.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
-  (D047). P4-T02 made the public read paths wait for one database latency (D048), and P4-T03 added the search
-  engine surface: `app/sitemap.ts` lists the catalogue index and every non-deleted award from
-  `loadSitemapRecords`, using `last_verified_at` as `lastModified` and the newest such date for `/`;
-  `app/robots.ts` allows `/` and disallows `/api/`, `/onboarding`, `/matches`, `/tracker`, `/filters` and
-  `/sign-in` while pointing at the sitemap; `/` now canonicalises to the unfiltered index and carries website
-  Open Graph/Twitter tags; and the OG card 404s for a missing slug while a successful card is cached by a CDN
-  for a day (`s-maxage=86400`, stale-while-revalidate one week). The sitemap response is cached for an hour and
-  is dynamic so a later pipeline write is listed without a rebuild. Measured 2026-12-14: sitemap 22 awards /
-  4295 bytes; card 74 kB with the cache header. Baseline is now 101 files/693 tests and 32/32 Playwright.
-  P4-T04 reviews the error, empty and loading states across every surface.
+  (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
+  the catalogue canonical and the OG 404/cache behaviour (D049). P4-T04 added the product's own 404, route
+  error boundary and global error document, a static loading skeleton per data-bearing route, one shared
+  `Notice` panel for outages and empty states, and an offline answer on the sign-in form (D050). The catalogue
+  page moved into the `(discover)` route group so its loading boundary cannot cover `/s/[slug]`: a streamed
+  fallback would commit `200` before `notFound()` could answer `404`. Baseline is now 102 files/706 tests,
+  36/36 Playwright, and Lighthouse `/` 0.97 with the detail page 1.0. P4-T05 adds the security surface; the
+  inline theme script and the global-error inline styles will need a CSP nonce or hash.
 
 ## Completed (newest first)
+
+- [x] P4-T04 error, empty and loading states — the product now answers its own 404 and failures instead of
+      Next's defaults. `app/not-found.tsx` states the 404, keeps itself out of the index and offers the
+      catalogue and matches as ways forward; `app/error.tsx` is a client boundary inside the root layout with a
+      focused heading, a retry, a home link and a digest reference, logging only `error.name` and
+      `error.digest` (a driver message can carry the connection string); `app/global-error.tsx` supplies its
+      own document and repeats the audited light tokens because the theme script never ran. Every data-bearing
+      route has a static skeleton (`src/ui/loading.tsx` + six `loading.tsx` files): it names itself once in an
+      `sr-only` `role="status"`, carries a screen-reader heading and a `main` landmark with no `id="main"`
+      (the streamed fallback and the real page can briefly coexist, and duplicate ids would break the skip
+      link), hides the decoration from assistive technology, and animates nothing, so the reduced-motion audit
+      stays green. The catalogue moved into the `(discover)` route group so its loading boundary cannot cover
+      `/s/[slug]`; without that move a streamed fallback committed `200` before `notFound()` could answer
+      `404`. `/matches`, `/tracker`, `/filters` and `/onboarding` share one `src/ui/notice.tsx` panel for
+      outages and empty states, and the sign-in form turns a rejected request into "We could not reach the
+      server…", marks the form `aria-busy` and lets the reader retry. Tests: 6 loading surfaces, 2 route-error,
+      2 global-error, 2 not-found and 1 sign-in source case (13 new), plus a 4-case Playwright states spec.
+      No dependency or schema change.
 
 - [x] P4-T03 SEO — sitemap, robots, canonicals and OG. `src/seo/sitemap.ts` builds the entries from the live
       rows (`deleted_at IS NULL`), sorts by slug, keeps the index at priority 1 and an award at 0.8, and omits
@@ -192,6 +209,25 @@ the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 
 unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
+
+Phase 4 P4-T04 error, empty and loading states (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **102 files, 706 tests** (13 new: 6 loading surfaces, 2 route-error, 2 global-error,
+  2 not-found, 1 sign-in source case). Two earlier full runs lost 31 then 27 database tests to the 5 s default
+  timeout while `pnpm db:ping` passed and a single search suite passed 7/7; the green rerun took 11.8 s. The
+  three `review_queue` rows left by those interrupted runs (notes "created by a test") were deleted; 0 remain.
+- `pnpm build` → PASS — **23 routes**, with `/` still `ƒ` and `○ /_not-found`; no new page beyond the moved
+  catalogue group.
+- `pnpm exec playwright test` → PASS — **36/36** in 42.1 s (4 new states cases: the custom 404 with axe, the
+  same 404 for an unknown slug, the streamed loading skeleton in `/` HTML, and an aborted sign-in request that
+  keeps the retry enabled). Teardown left **0** users, profiles, applications, tasks, notes, reminders, saved
+  filters and digests (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1181 ms, TBT 4 ms, CLS 0, TTFB 316 ms), and the detail page scored
+  1.0 across all four (LCP 195 ms, TBT 0, CLS 0, TTFB 147 ms). An earlier run's detail page read 0.90 only
+  because that request waited 19.1 s on the database (TTFB) while its LCP stayed 165 ms; the rerun cleared it.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
 
 Phase 4 P4-T03 SEO — sitemap, robots, canonicals, OG (2026-12-14):
 
@@ -408,7 +444,10 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `no-preference` query, and the reduced-motion proof reads Chromium's computed `animationName`; D048 the read
   paths issue independent statements together, the digest line uses `DISTINCT ON`, and Lighthouse budgets are
   errors; D049 the sitemap lists live rows with verified dates only, `/` canonicalises filtered URLs, robots
-  disallows account paths, and the OG card 404s for a missing slug while a successful card is CDN-cached.
+  disallows account paths, and the OG card 404s for a missing slug while a successful card is CDN-cached;
+  D050 route-level 404/error/global-error/loading surfaces are product UI, skeletons are static and omit
+  `id="main"`, the catalogue sits in a `(discover)` group so loading never hides a 404, one `Notice` panel serves
+  outages and empty states, and an error boundary logs only name and digest.
 
 ## Open Questions
 

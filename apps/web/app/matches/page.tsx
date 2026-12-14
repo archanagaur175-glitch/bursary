@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
 
 import { getSession } from "@/src/auth/session";
 import { serverDatabase } from "@/src/db/server";
@@ -10,6 +9,7 @@ import { loadMatchCandidates, type MatchCandidate } from "@/src/match/query";
 import { rankMatches } from "@/src/match/rank";
 import { loadProfile } from "@/src/profile/query";
 import { ScholarshipCard } from "@/src/scholarship/scholarship-card";
+import { Notice } from "@/src/ui/notice";
 
 export const metadata: Metadata = {
   title: "Your matches",
@@ -19,15 +19,6 @@ export const metadata: Metadata = {
 
 const LIST_LIMIT = 50;
 const linkClass = "text-accent";
-
-function Notice({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  return (
-    <section className="mt-8 rounded-md border border-line bg-surface p-6 text-ink">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <div className="mt-2 text-sm text-ink-muted">{children}</div>
-    </section>
-  );
-}
 
 function ProfileUnavailable() {
   return (

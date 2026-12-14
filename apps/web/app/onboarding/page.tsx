@@ -10,6 +10,7 @@ import { profileToForm } from "@/src/profile/form";
 import { ProfileForm } from "@/src/profile/profile-form";
 import { loadProfile } from "@/src/profile/query";
 import { SignOutButton } from "@/src/profile/sign-out-button";
+import { Notice } from "@/src/ui/notice";
 
 export const metadata: Metadata = {
   title: "Your profile",
@@ -57,11 +58,8 @@ export default async function OnboardingPage() {
       </header>
 
       {unavailable ? (
-        <section className="mt-8 rounded-md border border-line bg-surface p-5">
-          <h2 className="font-display text-xl text-ink">
-            Your answers are not available right now.
-          </h2>
-          <p className="mt-2 text-ink-muted">
+        <Notice title="Your answers are not available right now.">
+          <p>
             We could not reach the profile store, and nothing was changed.{" "}
             <Link href="/onboarding" className="text-accent">
               Try again
@@ -72,7 +70,7 @@ export default async function OnboardingPage() {
             </Link>
             .
           </p>
-        </section>
+        </Notice>
       ) : (
         <ProfileForm initial={profileToForm(profile)} />
       )}

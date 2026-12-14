@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -34,5 +36,13 @@ describe("the sign-in surface", () => {
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('aria-pressed="false"');
     expect(html).not.toContain('role="tablist"');
+  });
+
+  it("turns a dropped connection into a message and lets the reader retry", () => {
+    const source = readFileSync(new URL("./sign-in-form.tsx", import.meta.url), "utf8");
+
+    expect(source).toContain(".catch(() => null)");
+    expect(source).toContain("We could not reach the server.");
+    expect(source).toContain("aria-busy={busy}");
   });
 });

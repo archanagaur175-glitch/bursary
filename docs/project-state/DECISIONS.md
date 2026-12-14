@@ -2,6 +2,26 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D050 — Route-level states are product surfaces, a loading boundary never covers a 404, and skeletons are silent
+
+- Why: a product that leaves Next's default error page, a blank wait or an empty string where a failure belongs
+  looks broken and hides whether anything was changed. The 404 for a missing slug and the 404 for an unknown path
+  must be the same answer, and a streamed loading fallback commits the HTTP status before the page runs, so a
+  parent loading boundary over `/s/[slug]` turned a real 404 into a 200. A skeleton that pulses is motion the
+  reader did not ask for, and one that carries `id="main"` collides with the real page for the moment both are
+  in the document.
+- Consequence: `app/not-found.tsx` renders the 404 with `noindex` and links to the catalogue and matches;
+  `app/error.tsx` is a client boundary inside the root layout that focuses its heading, offers retry and home,
+  and logs only `error.name` and `error.digest`; `app/global-error.tsx` supplies its own document and repeats
+  the audited light colours because the theme script never ran. `src/ui/loading.tsx` holds `LoadingPage`,
+  `SkeletonBlock` and `SkeletonCard`: static (no `animate-*` or transitions, so the motion audit accepts them),
+  one `sr-only` `role="status"`, an `sr-only` `h1` and a `main` landmark without `id="main"`, with all
+  decoration `aria-hidden`. Loading boundaries live beside the six data-bearing routes; the catalogue moved to
+  `app/(discover)/` so its boundary cannot wrap `/s/[slug]`, and neither the root nor the detail route has one.
+  `/matches`, `/tracker`, `/filters` and `/onboarding` share `src/ui/notice.tsx` for outages and empty states.
+  The sign-in form catches a rejected auth request (`.catch(() => null)`), says the server could not be
+  reached, marks the form `aria-busy` and re-enables the button. No dependency or schema change.
+
 ## D049 — The sitemap lists live rows with verified dates only, `/` canonicalises filtered URLs, and a missing OG card is a 404
 
 - Why: discovery should lead crawlers only to addresses that actually render, with change dates the

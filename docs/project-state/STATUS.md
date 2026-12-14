@@ -4,8 +4,11 @@
 
 - Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
   at `8eb3530` after `CONTINUE: PHASE 4`. P4-T06 is done; P4-T07 is next; the phase ends at P4-T10.
-- Current task: P4-T06 is complete and verified.
-- Next Action (single concrete step): P4-T07 (production dataset via the pipeline) on the same branch.
+- Current task: P4-T06 is complete and verified. P4-T07 is blocked on one approach decision, recorded in
+  Open Questions: the job now crawls the three approved entry pages but `MockExtractor([])` yields zero
+  candidates, so growing the catalogue needs a real extractor or a documented baseline decision.
+- Next Action (single concrete step): after the human answers the P4-T07 Open Question, implement the chosen
+  extractor (or record the baseline) and run it through the job.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
   (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
   the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
@@ -559,10 +562,14 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 - P4-T07 production dataset is now the only thing standing between the scheduled job and a larger catalogue:
   the cron records the three approved entry pages but `MockExtractor([])` yields zero candidates, and CR-5 only
-  limited the mock to Phase 1. Recommended default: add a deterministic link-following HTML extractor for the
-  approved sources in P4-T07 with the existing evidence verifier, no new dependency (the parsers are hand-written
-  already), and keep the mock for fixtures. This is in-plan work, so it needs no CR; a real third-party HTML
-  parser would need one.
+  limited the mock to Phase 1. Three paths, none taken yet:
+  (A, recommended) a deterministic same-host extractor for the approved Edinburgh funding index and the pages
+  it links, because the host is approved, robots.txt allows it, and those pages are the likeliest to state
+  amounts and deadlines; (B) a DAAD extractor over the IDs published in `scholarships.js`, which yields more
+  records but its detail pages state no deadline; (C) accept the 22-record baseline under the CR-10 option-A
+  precedent, record P4-T07 as a documented gap and continue to P4-T08. A, B and C are in-plan and need no CR;
+  a third-party HTML parser would need one, and following EACEA's consortium links would need new per-host
+  robots/ToS sign-offs.
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.

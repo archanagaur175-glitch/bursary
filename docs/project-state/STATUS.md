@@ -1,26 +1,37 @@
-# STATUS (last updated: 2026-12-14T17:52:47Z)
+# STATUS (last updated: 2026-12-14T18:02:03Z)
 
 ## Active
 
 - Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
-  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T02 is done; P4-T03 is next; the phase ends at P4-T10.
-- Current task: P4-T02 is complete and verified.
-- Next Action (single concrete step): P4-T03 (SEO: sitemap, robots, canonicals, OG) on the same branch.
+  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T03 is done; P4-T04 is next; the phase ends at P4-T10.
+- Current task: P4-T03 is complete and verified.
+- Next Action (single concrete step): P4-T04 (error, empty and loading states everywhere) on the same branch.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
-  (D047). P4-T02 made the public read paths wait for one database latency: `searchScholarships` starts its
-  total, six self-excluded facets and page together; `loadScholarshipDetail` joins eligibility and reads
-  evidence in parallel; the full page and the intercepted drawer start the detail and the viewer's
-  application state together; `/matches` settles the profile and the candidate catalogue together; `/filters`
-  reads the list and the latest sent digest in parallel, and `latestDigests` now uses `DISTINCT ON` with
-  `sent_at IS NOT NULL`, so it no longer loads every weekly digest. Measured on 2026-12-14: search 119 ms,
-  detail loader 229 ms, match candidates 121 ms, detail application state 149 ms, tracker board 228 ms average
-  against Neon; server totals over five runs were `/` 84 ms, a detail page 107 ms and its OG card 153 ms.
-  `lighthouserc.cjs` now treats performance (0.9), LCP (2.5 s), TBT (200 ms) and CLS (0.1) as errors; the run
-  passed with `/` and the detail page both at performance 1.0, LCP 243/194 ms, TBT 0 and CLS 0. Baseline is
-  now 98 files/682 tests and 28/28 Playwright. P4-T03 caches the OG card once the sitemap defines
-  missing-slug behaviour.
+  (D047). P4-T02 made the public read paths wait for one database latency (D048), and P4-T03 added the search
+  engine surface: `app/sitemap.ts` lists the catalogue index and every non-deleted award from
+  `loadSitemapRecords`, using `last_verified_at` as `lastModified` and the newest such date for `/`;
+  `app/robots.ts` allows `/` and disallows `/api/`, `/onboarding`, `/matches`, `/tracker`, `/filters` and
+  `/sign-in` while pointing at the sitemap; `/` now canonicalises to the unfiltered index and carries website
+  Open Graph/Twitter tags; and the OG card 404s for a missing slug while a successful card is cached by a CDN
+  for a day (`s-maxage=86400`, stale-while-revalidate one week). The sitemap response is cached for an hour and
+  is dynamic so a later pipeline write is listed without a rebuild. Measured 2026-12-14: sitemap 22 awards /
+  4295 bytes; card 74 kB with the cache header. Baseline is now 101 files/693 tests and 32/32 Playwright.
+  P4-T04 reviews the error, empty and loading states across every surface.
 
 ## Completed (newest first)
+
+- [x] P4-T03 SEO — sitemap, robots, canonicals and OG. `src/seo/sitemap.ts` builds the entries from the live
+      rows (`deleted_at IS NULL`), sorts by slug, keeps the index at priority 1 and an award at 0.8, and omits
+      `lastModified` rather than inventing a date when `last_verified_at` is absent or unparseable; the index
+      takes the newest verification date. `src/seo/query.ts` reads the slugs, `app/sitemap.ts` is
+      `force-dynamic` so a pipeline write appears without a rebuild, and `next.config.ts` caches the response
+      for an hour at a CDN. `src/seo/robots.ts` allows the catalogue and names the six account-only paths plus
+      the sitemap; `app/robots.ts` is static. The catalogue's canonical is `/` with website OG/Twitter tags, so
+      filtered permutations share one address. The OG card now answers 404 for a missing or deleted slug
+      (matching the page and the sitemap), keeps the branded fallback only for a database failure, and sets
+      `OG_CACHE_CONTROL` on the successful `ImageResponse` so a 404 is not cached as an image. Tests: 5 sitemap,
+      3 robots, 1 Neon-backed row test, 2 OG cases and a 4-case Playwright SEO spec; the metadata spec's
+      unknown-slug case now expects a 404 card. No dependency or schema change.
 
 - [x] P4-T02 performance to budgets — the read paths now issue independent statements together instead of
       waiting three times. `searchScholarships` runs the total, the six self-excluded facet counts and the page
@@ -181,6 +192,26 @@ the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 
 unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
+
+Phase 4 P4-T03 SEO — sitemap, robots, canonicals, OG (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **101 files, 693 tests** (11 new: 5 sitemap, 3 robots, 1 Neon-backed live-row check,
+  2 OG cases).
+- `pnpm build` → PASS — **23 routes**, adding `○ /robots.txt`, `ƒ /sitemap.xml` and the existing
+  `ƒ /s/[slug]/opengraph-image`; the build stayed database-free (the sitemap is force-dynamic).
+- Manual check on the built server: `/robots.txt` 200 (181 bytes with the six `Disallow` lines and the sitemap
+  URL), `/sitemap.xml` 200 `application/xml` (4295 bytes, 22 awards plus `/`, `Cache-Control` `s-maxage=3600,
+  stale-while-revalidate=86400`), `/s/<slug>/opengraph-image` 200 (74 kB, `s-maxage=86400,
+  stale-while-revalidate=604800`), unknown-slug card 404 with no cache header; `/` canonical and `og:url`
+  resolve to the origin root.
+- `pnpm exec playwright test` → PASS — **32/32** in 36.3 s (4 new SEO cases: robots, sitemap, homepage
+  canonical under a filtered URL, card cache header; the metadata unknown-slug case now asserts the card 404s).
+  Teardown left **0** users, profiles, applications, tasks, notes, reminders, saved filters and digests
+  (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) — assertion log empty; `/` and the detail page both scored
+  performance, SEO, accessibility and best practices 1.0, LCP 236 ms / 189 ms, TBT 0 / 0, CLS 0 / 0.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
 
 Phase 4 P4-T02 performance to budgets (2026-12-14):
 
@@ -376,7 +407,8 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - Phase 4 additions: D047 native dialogs name their surface with `data-motion`, all entry motion sits inside the
   `no-preference` query, and the reduced-motion proof reads Chromium's computed `animationName`; D048 the read
   paths issue independent statements together, the digest line uses `DISTINCT ON`, and Lighthouse budgets are
-  errors.
+  errors; D049 the sitemap lists live rows with verified dates only, `/` canonicalises filtered URLs, robots
+  disallows account paths, and the OG card 404s for a missing slug while a successful card is CDN-cached.
 
 ## Open Questions
 
@@ -517,9 +549,16 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - `next/og`'s Satori build in Next 16.5 cannot parse a variable font (fontkit never reads `name`, so every
   `fvar` table throws); `src/fonts/static.ts` flattens each face to its default instance, so only the default
   weight is drawn. Drop the flattening when the renderer reads `fvar`.
-- The OG card is rendered per request (no `Cache-Control` decided yet) and reads the database for every slug,
-  including unknown ones. It measured 153 ms average over 5 runs on the built app on 2026-12-14; P4-T03 can
-  cache it once the sitemap defines missing-slug behaviour.
+- The OG card reads the database on a cache miss, including for an unknown slug (it then answers 404) and for a
+  database failure (branded fallback, no cache header). A successful card sets `s-maxage=86400` with a
+  one-week stale-while-revalidate window, so a CDN holds it without a per-request render; it measured 153 ms
+  average over 5 runs on 2026-12-14, and the rendered PNG is ~74 kB. A browser always revalidates.
+- `/sitemap.xml` is dynamic and reads every non-deleted slug on a cache miss; a CDN holds the response for an
+  hour and may serve it stale for a day. A database failure answers 500 rather than a shorter list. The
+  sitemap does not list private pages, and `robots.txt` disallows them as well as their own `noindex`.
+- `/` canonicalises every filtered URL to the unfiltered index; only the filters that arrive as query
+  parameters share that canonical, because filter state lives in the URL (D029). A future path-based filter
+  route would need its own decision.
 - The intercepted drawer needs JavaScript; without it a card title is an ordinary full-page link, the supported
   no-JS path. Metadata, JSON-LD and the OG card are served only by the full page, so the drawer adds no second
   record. Personal matching lives on `/matches` (P3-T03); the drawer still shows what the provider states.

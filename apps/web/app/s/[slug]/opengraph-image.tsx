@@ -1,18 +1,20 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
 
 import { serverDatabase } from "@/src/db/server";
 import { flattenVariableFont } from "@/src/fonts/static";
 import { loadScholarshipDetail } from "@/src/scholarship/detail-query";
-import { OG_COLORS, OG_SIZE, ogCopy, type OgCopy } from "@/src/scholarship/og";
+import { OG_CACHE_CONTROL, OG_COLORS, OG_SIZE, ogCopy, type OgCopy } from "@/src/scholarship/og";
 
 export const alt = "A Bursary scholarship card with its award and deadline";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 export const runtime = "nodejs";
 
+/** Shown only when the database cannot be read: a branded card, never a guess. */
 const FALLBACK: OgCopy = {
   title: "Bursary",
   provider: "Verified scholarship discovery",
@@ -60,20 +62,30 @@ async function cardFonts() {
 
 /**
  * The social card for one scholarship. The same loader as the page supplies the
- * facts, so the image cannot disagree with the document. A missing record or a
- * database failure still produces a branded card rather than a broken image.
+ * facts, so the image cannot disagree with the document. A missing or deleted
+ * record is a 404, matching the page it belongs to (the sitemap lists the same
+ * live slugs); a database failure still produces a branded card rather than a
+ * broken image, because the record's existence is unknown, not absent.
  */
 export default async function OpengraphImage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const today = new Date().toISOString().slice(0, 10);
 
-  let copy = FALLBACK;
+  /*
+   * `undefined` means the read failed (draw the branded fallback), `null`
+   * means the record does not exist (404, like the page). Splitting the two
+   * keeps `notFound()` outside any catch, where its control-flow error would be
+   * mistaken for a database failure.
+   */
+  let detail: Awaited<ReturnType<typeof loadScholarshipDetail>> | undefined;
   try {
-    const detail = await loadScholarshipDetail(serverDatabase(), slug);
-    if (detail) copy = ogCopy(detail, today);
+    detail = await loadScholarshipDetail(serverDatabase(), slug);
   } catch (error) {
     console.error("open graph image failed:", error instanceof Error ? error.name : "unknown");
   }
+
+  if (detail === null) notFound();
+  const copy: OgCopy = detail ? ogCopy(detail, today) : FALLBACK;
 
   let faces: Awaited<ReturnType<typeof cardFonts>> | undefined;
   try {
@@ -152,6 +164,6 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
         ))}
       </div>
     </div>,
-    { ...OG_SIZE, fonts: faces },
+    { ...OG_SIZE, fonts: faces, headers: { "Cache-Control": OG_CACHE_CONTROL } },
   );
 }

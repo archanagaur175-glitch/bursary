@@ -88,7 +88,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 
 - [x] P4-T01 Motion polish and reduced-motion audit.
 - [x] P4-T02 Performance to budgets.
-- P4-T03 SEO: sitemap, robots, canonicals, OG.
+- [x] P4-T03 SEO: sitemap, robots, canonicals, OG.
 - P4-T04 Error, empty and loading states everywhere.
 - P4-T05 Security: headers, CSP, rate limits, input validation, dependency audit.
 - P4-T06 GitHub Actions cron for crawl, verify, rollover, alerts.

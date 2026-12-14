@@ -63,15 +63,13 @@ test.describe("scholarship metadata", () => {
     expect(body.length).toBeGreaterThan(20_000);
   });
 
-  test("answers 404 for an unknown slug but still draws its fallback card", async ({
-    page,
-    request,
-  }) => {
+  test("answers 404 for an unknown slug, and its card does too", async ({ page, request }) => {
     const response = await page.goto("/s/no-such-scholarship");
     expect(response?.status()).toBe(404);
 
+    // The sitemap and the OG card agree with the page: a slug that does not
+    // exist has no card, rather than a branded placeholder claiming it does.
     const card = await request.get("/s/no-such-scholarship/opengraph-image");
-    expect(card.status()).toBe(200);
-    expect(card.headers()["content-type"]).toContain("image/png");
+    expect(card.status()).toBe(404);
   });
 });

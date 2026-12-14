@@ -2,6 +2,29 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D049 — The sitemap lists live rows with verified dates only, `/` canonicalises filtered URLs, and a missing OG card is a 404
+
+- Why: discovery should lead crawlers only to addresses that actually render, with change dates the
+  provider page can prove; a soft-deleted record or an invented `lastModified` would be a false claim. Filters
+  live in the query string, so every permutation is the same catalogue page and should canonicalise to one
+  address rather than compete with it. And a card that answers 200 for a slug the page calls 404 tells social
+  crawlers an award exists when it does not. Caching the card was an open item until this missing-slug
+  behaviour was decided, because a cached fallback would have locked a placeholder to the slug.
+- Consequence: `src/seo/sitemap.ts` is pure and lists `/` at priority 1 plus each non-deleted slug at 0.8,
+  sorted by slug, with `lastModified` from `last_verified_at` only when it parses; the index takes the newest
+  verification date. `src/seo/query.ts` selects the live rows, `app/sitemap.ts` is `force-dynamic` so a
+  pipeline write needs no rebuild and a database failure answers 500 rather than a shorter list, and
+  `next.config.ts` sets `Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400` on
+  `/sitemap.xml`. `src/seo/robots.ts` allows `/`, disallows `/api/`, `/onboarding`, `/matches`, `/tracker`,
+  `/filters` and `/sign-in`, and names the sitemap; `app/robots.ts` is static because the rules are fixed and
+  the origin comes from `siteUrl()` at build. The catalogue metadata adds `alternates.canonical: "/"` and
+  website Open Graph/Twitter tags, so `/…?level=pg` canonicalises to the unfiltered index. The OG route calls
+  `notFound()` when the loader returns `null` (outside the catch, so the control-flow error is not mistaken
+  for a database failure), keeps the branded fallback only for an actual read failure, and sets
+  `OG_CACHE_CONTROL` (`public, max-age=0, s-maxage=86400, stale-while-revalidate=604800`) on the successful
+  `ImageResponse`, so a 404 carries no image cache header. Both cache headers depend on a CDN to act; Next's
+  own response is computed on a miss. No dependency or schema change.
+
 ## D048 — Independent reads start together, the digest line is bounded, and the performance budgets are errors
 
 - Why: several pages waited on a chain of database round-trips that did not depend on one another, so latency

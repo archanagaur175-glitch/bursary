@@ -145,4 +145,46 @@ describe.skipIf(!ready)("saved filter store", () => {
     // Another account cannot read this filter's digest line.
     expect(await latestDigests(db(), otherUser, [saved.id])).toHaveLength(0);
   });
+
+  it("reads the whole account's latest sent digests in one scoped call", async () => {
+    const saved = await saveFilter(db(), firstUser, { name: "Whole account", query: filter });
+    const payload = digestPayloadSchema.parse({
+      filterName: "Whole account",
+      periodStart: "2026-12-06",
+      periodEnd: "2026-12-13",
+      items: [],
+      total: 2,
+    });
+
+    await db()
+      .insert(alertDigests)
+      .values([
+        {
+          user_id: firstUser,
+          saved_filter_id: saved.id,
+          period_start: "2026-12-06",
+          period_end: "2026-12-13",
+          status: "sent",
+          sent_at: new Date("2026-12-13T09:00:00.000Z"),
+          payload,
+        },
+        {
+          user_id: firstUser,
+          saved_filter_id: saved.id,
+          period_start: "2026-12-13",
+          period_end: "2026-12-20",
+          status: "pending",
+          sent_at: null,
+          payload,
+        },
+      ]);
+
+    const summaries = await latestDigests(db(), firstUser);
+    expect(summaries.get(saved.id)).toEqual({
+      periodEnd: "2026-12-13",
+      sentAt: "2026-12-13T09:00:00.000Z",
+      total: 2,
+    });
+    expect((await latestDigests(db(), otherUser)).size).toBe(0);
+  });
 });

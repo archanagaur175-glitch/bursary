@@ -75,4 +75,21 @@ describe.skipIf(!ready)("the match query", () => {
       first.map((candidate) => candidate.row.slug),
     );
   });
+
+  it(
+    "loads every candidate inside the latency budget",
+    async () => {
+      if (!database) throw new Error("no database");
+      await loadMatchCandidates(database.db);
+      const runs = 3;
+      const started = performance.now();
+      for (let index = 0; index < runs; index += 1) {
+        await loadMatchCandidates(database.db);
+      }
+      const average = (performance.now() - started) / runs;
+      console.log(`match candidates average ${average.toFixed(1)} ms over ${runs} runs`);
+      expect(average).toBeLessThan(1500);
+    },
+    30_000,
+  );
 });

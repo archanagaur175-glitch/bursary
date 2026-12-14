@@ -146,4 +146,22 @@ describe.skipIf(!ready)("the application store", () => {
     expect(await removeApplication(db(), firstUser, application.id)).toBe(false);
     expect(await loadApplicationFor(db(), firstUser, application.scholarshipSlug)).toBeNull();
   });
+
+  it(
+    "reads the detail page's tracker state inside the latency budget",
+    async () => {
+      const { application } = await savedFor(firstUser);
+      const slug = application.scholarshipSlug;
+      await loadApplicationFor(db(), firstUser, slug);
+      const runs = 5;
+      const started = performance.now();
+      for (let index = 0; index < runs; index += 1) {
+        await loadApplicationFor(db(), firstUser, slug);
+      }
+      const average = (performance.now() - started) / runs;
+      console.log(`detail application state average ${average.toFixed(1)} ms over ${runs} runs`);
+      expect(average).toBeLessThan(1000);
+    },
+    30_000,
+  );
 });

@@ -3,8 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import type { Profile } from "@bursary/schema";
-
 import { getSession } from "@/src/auth/session";
 import { serverDatabase } from "@/src/db/server";
 import { isMatchProfileBlank } from "@/src/match/evaluate";
@@ -107,12 +105,22 @@ export default async function MatchesPage() {
   const session = await getSession();
   if (!session) redirect("/sign-in");
 
-  let profile: Profile | null;
-  try {
-    profile = await loadProfile(serverDatabase(), session.user.id);
-  } catch (error) {
+  const db = serverDatabase();
+
+  // Scoring needs the profile, but the profile and the candidates are
+  // independent reads: start both together so an active match page waits for
+  // one catalogue latency instead of two.
+  const [profileResult, candidatesResult] = await Promise.allSettled([
+    loadProfile(db, session.user.id),
+    loadMatchCandidates(db),
+  ]);
+
+  if (profileResult.status === "rejected") {
     // Name only: a driver message can carry the connection string.
-    console.error("profile load failed:", error instanceof Error ? error.name : "unknown");
+    console.error(
+      "profile load failed:",
+      profileResult.reason instanceof Error ? profileResult.reason.name : "unknown",
+    );
     return (
       <main id="main" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <h1 className="text-4xl sm:text-5xl">Your matches</h1>
@@ -121,6 +129,7 @@ export default async function MatchesPage() {
     );
   }
 
+  const profile = profileResult.value;
   if (!profile || isMatchProfileBlank(profile)) {
     return (
       <main id="main" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
@@ -130,11 +139,11 @@ export default async function MatchesPage() {
     );
   }
 
-  let candidates: MatchCandidate[];
-  try {
-    candidates = await loadMatchCandidates(serverDatabase());
-  } catch (error) {
-    console.error("match query failed:", error instanceof Error ? error.name : "unknown");
+  if (candidatesResult.status === "rejected") {
+    console.error(
+      "match query failed:",
+      candidatesResult.reason instanceof Error ? candidatesResult.reason.name : "unknown",
+    );
     return (
       <main id="main" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <h1 className="text-4xl sm:text-5xl">Your matches</h1>
@@ -142,6 +151,8 @@ export default async function MatchesPage() {
       </main>
     );
   }
+
+  const candidates: MatchCandidate[] = candidatesResult.value;
 
   const ranking = rankMatches(profile, candidates);
   const shown = ranking.matches.slice(0, LIST_LIMIT);

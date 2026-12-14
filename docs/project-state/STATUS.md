@@ -1,23 +1,40 @@
-# STATUS (last updated: 2026-12-14T17:42:59Z)
+# STATUS (last updated: 2026-12-14T17:52:47Z)
 
 ## Active
 
 - Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
-  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T01 is done; P4-T02 is next; the phase ends at P4-T10.
-- Current task: P4-T01 is complete and verified.
-- Next Action (single concrete step): P4-T02 (performance to budgets) on the same branch.
-- Resume Snapshot: P4-T01 differentiated the four native dialogs by `data-motion` inside the existing
-  `@media (prefers-reduced-motion: no-preference)` block: the command palette scales (`palette-in`), the phone
-  filter sheet and desktop drawer rise (`sheet-in`), the desktop drawer slides from the right at
-  `min-width: 40rem` (`drawer-in`), and the save-filter modal uses the generic `dialog-in`; the bare
-  `dialog[open]` rule remains the fallback and the `reduce` reset still caps any stray transition. The audit
-  test now scans shipped TSX in both `src` and `app`, requires every dialog to declare `data-motion`, forbids
-  unguarded motion utilities and non-colour transitions, and checks that defined keyframes match those
-  referenced in the motion-safe block. `e2e/motion.spec.ts` proves in Chromium that the default palette and
-  desktop drawer animate and that under `prefers-reduced-motion: reduce` both open with `animationName: none`
-  and durations capped at 0.01 ms. Baseline is now 98 files/677 tests and 28/28 Playwright.
+  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T02 is done; P4-T03 is next; the phase ends at P4-T10.
+- Current task: P4-T02 is complete and verified.
+- Next Action (single concrete step): P4-T03 (SEO: sitemap, robots, canonicals, OG) on the same branch.
+- Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
+  (D047). P4-T02 made the public read paths wait for one database latency: `searchScholarships` starts its
+  total, six self-excluded facets and page together; `loadScholarshipDetail` joins eligibility and reads
+  evidence in parallel; the full page and the intercepted drawer start the detail and the viewer's
+  application state together; `/matches` settles the profile and the candidate catalogue together; `/filters`
+  reads the list and the latest sent digest in parallel, and `latestDigests` now uses `DISTINCT ON` with
+  `sent_at IS NOT NULL`, so it no longer loads every weekly digest. Measured on 2026-12-14: search 119 ms,
+  detail loader 229 ms, match candidates 121 ms, detail application state 149 ms, tracker board 228 ms average
+  against Neon; server totals over five runs were `/` 84 ms, a detail page 107 ms and its OG card 153 ms.
+  `lighthouserc.cjs` now treats performance (0.9), LCP (2.5 s), TBT (200 ms) and CLS (0.1) as errors; the run
+  passed with `/` and the detail page both at performance 1.0, LCP 243/194 ms, TBT 0 and CLS 0. Baseline is
+  now 98 files/682 tests and 28/28 Playwright. P4-T03 caches the OG card once the sitemap defines
+  missing-slug behaviour.
 
 ## Completed (newest first)
+
+- [x] P4-T02 performance to budgets — the read paths now issue independent statements together instead of
+      waiting three times. `searchScholarships` runs the total, the six self-excluded facet counts and the page
+      in one `Promise.all` (eight statements, pool max 10); `loadScholarshipDetail` left-joins eligibility into
+      the record query and reads evidence through the slug in parallel; `app/s/[slug]/page.tsx` and the
+      intercepted drawer start `loadDetailApplicationState` before awaiting the detail, with the page handling
+      either error without an unhandled rejection; `/matches` uses `Promise.allSettled` for profile and
+      candidates while preserving the profile, catalogue and blank-profile states; `/filters` fetches the list
+      and the account's digest lines together, and `latestDigests` selects `DISTINCT ON (saved_filter_id)` with
+      `sent_at IS NOT NULL`, so an unsent row cannot hide the last sent one and the read is bounded by filters
+      rather than by every weekly digest. Latency assertions were added for detail (5 runs < 1500 ms), match
+      candidates (3 < 1500 ms), detail application state (5 < 1000 ms), the tracker board (3 < 1500 ms) and
+      the whole-account digest read (new Neon case). `lighthouserc.cjs` moves performance, LCP and TBT from
+      warnings to errors alongside CLS, accessibility, best practices and SEO. No dependency or schema change.
 
 - [x] P4-T01 motion polish and reduced-motion audit — motion stays opt-in inside
       `@media (prefers-reduced-motion: no-preference)`, and each native dialog now names its surface:
@@ -164,6 +181,21 @@ the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 
 unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
+
+Phase 4 P4-T02 performance to budgets (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **98 files, 682 tests** (5 new: detail, match candidates, detail application state and
+  tracker latency budgets, plus the whole-account digest read).
+- Measured loader averages against Neon (verbose runs): search 119.3 ms/5, detail 229.3 ms/5, match candidates
+  120.9 ms/3, detail application state 148.5 ms/5, tracker 227.5 ms/3. Server averages over 5 runs on the built
+  app: `/` 84 ms, `/s/<slug>` 107 ms, `/s/<slug>/opengraph-image` 153 ms.
+- `pnpm build` → PASS — 21 routes, unchanged.
+- `pnpm exec playwright test` → PASS — **28/28** in 46.0 s; teardown left **0** users, profiles, applications,
+  tasks, notes, reminders, saved filters and digests (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with the hard budgets: `/` and the detail page both scored
+  performance 1.0, LCP 243 ms / 194 ms, TBT 0 / 0, CLS 0 / 0, and the assertion log was empty (no failures).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
 
 Phase 4 P4-T01 motion polish and reduced-motion audit (2026-12-14):
 
@@ -342,7 +374,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   D046 authorization is proved at the public boundary by driving the shipped routes and server actions against Neon
   with a mocked session, and a foreign id answers exactly like a missing one.
 - Phase 4 additions: D047 native dialogs name their surface with `data-motion`, all entry motion sits inside the
-  `no-preference` query, and the reduced-motion proof reads Chromium's computed `animationName`.
+  `no-preference` query, and the reduced-motion proof reads Chromium's computed `animationName`; D048 the read
+  paths issue independent statements together, the digest line uses `DISTINCT ON`, and Lighthouse budgets are
+  errors.
 
 ## Open Questions
 
@@ -413,10 +447,13 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   between the insert and the mail leaves that period unsent until the row is removed. There is no retry,
   bounce or unsubscribe handling yet; a Resend failure surfaces as one generic message, and the console
   transport writes to stdout (a redacted recipient, never the body).
-- `/filters` reads the filters, the last digest per filter and the mailer kind on every request, and is dynamic.
-  `/matches` already scores every live award in process; P4-T02 should measure both before the catalogue grows.
-- `/tracker` reads four queries (the applications, their tasks, notes and reminders) on every request and is
-  dynamic. That is fine at this size; P4-T02 should measure it before the catalogue and the boards grow.
+- `/filters` reads the saved filters and the latest sent digest per filter in parallel on every request (one
+  `DISTINCT ON` query, bounded per filter) and is dynamic; the mailer kind is a local environment read.
+  `/matches` scores every live award in process; its candidate load measured 121 ms at 22 rows on 2026-12-14,
+  so re-measure the candidate query and the ranker when the catalogue grows.
+- `/tracker` reads four queries (the applications, then their tasks, notes and reminders in parallel) on every
+  request and is dynamic; a board with several applications measured 228 ms average over 3 runs at this size.
+  Re-measure when the boards grow.
 - The authorization suite (D046) mocks `getSession`, so it proves every handler scopes by the session's
   `user_id` but not Better Auth's cookie parsing or signature check. The Playwright signed-out and signed-in
   journeys cover that boundary; a direct forgery test would need the auth route in the loop.
@@ -428,11 +465,13 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   decision, not a silent rewrite.
 - `saved_scholarships` is unused: `applications.stage = 'saved'` is the save (D041). Drop the table in a future
   migration or give it a meaning that does not duplicate the tracker.
-- `/s/[slug]` and the drawer now read the session and one application row per render, a second round-trip on
-  top of the detail query. P4-T02 should measure it before the catalogue grows.
-- `/matches` scores every live award in process and shows the best 50. That is fine at 22 rows, but P4-T02 must
-  measure it before the catalogue grows; a hard mismatch removes an award, while a soft preference only moves it
-  down.
+- `/s/[slug]` and the drawer start the detail loader and the viewer's application state together; the detail
+  loader measured 229 ms and the owned-row query 149 ms average against Neon, and a server total was 107 ms
+  over 5 runs. The session lookup still precedes the owned-row query on a signed-in detail visit, so the page
+  waits for two latencies; re-measure before the catalogue grows.
+- `/matches` scores every live award in process and shows the best 50. The candidate load measured 121 ms at 22
+  rows on 2026-12-14; the ranker's in-process time is not separately asserted. Re-measure when the catalogue
+  grows; a hard mismatch removes an award, while a soft preference only moves it down.
 - No committed award names a field in `eligibility.disciplines`, so the field-of-study criterion is `unknown` for
   every current row and the profile's field choices change no score yet. The criterion stays because the pipeline
   can populate it; the seed is the gap.
@@ -466,7 +505,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `drizzle-kit → tsx`, and vite's optional peer) landed as an empty snapshot. The direct devDependency pin works
   around it; re-check a later pnpm release before unpinning, and keep `allowBuilds` in step with build scripts.
 - CSS virtualization is progressive enhancement: a browser without `content-visibility` renders every row, and
-  the current 48-row maximum makes the saving modest until the catalogue grows. P4-T02 measures the real cost.
+  the current 48-row maximum makes the saving modest until the catalogue grows. Lighthouse measured `/` at
+  performance 1.0 and LCP 243 ms on 2026-12-14 with the 22-row catalogue; re-measure the real cost when rows
+  grow.
 - A seed deadline that has already passed can sit beside its stored `Open now` status on the same card until
   rollover cycles are persisted (Phase 4). The two facts come from different columns; the card shows both rather
   than deriving one from the other or overwriting either.
@@ -477,7 +518,8 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `fvar` table throws); `src/fonts/static.ts` flattens each face to its default instance, so only the default
   weight is drawn. Drop the flattening when the renderer reads `fvar`.
 - The OG card is rendered per request (no `Cache-Control` decided yet) and reads the database for every slug,
-  including unknown ones. P4-T02 measures it; P4-T03 can cache once the sitemap defines missing-slug behaviour.
+  including unknown ones. It measured 153 ms average over 5 runs on the built app on 2026-12-14; P4-T03 can
+  cache it once the sitemap defines missing-slug behaviour.
 - The intercepted drawer needs JavaScript; without it a card title is an ordinary full-page link, the supported
   no-JS path. Metadata, JSON-LD and the OG card are served only by the full page, so the drawer adds no second
   record. Personal matching lives on `/matches` (P3-T03); the drawer still shows what the provider states.

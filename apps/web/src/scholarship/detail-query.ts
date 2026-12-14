@@ -21,51 +21,69 @@ export async function loadScholarshipDetail(
   db: SearchDatabase,
   slug: string,
 ): Promise<ScholarshipDetail | null> {
-  const [row] = await db
-    .select({
-      id: scholarships.id,
-      slug: scholarships.slug,
-      title: scholarships.title,
-      summary: scholarships.summary,
-      providerName: scholarships.provider_name,
-      providerCountry: scholarships.provider_country,
-      providerUrl: scholarships.provider_url,
-      sourceUrl: scholarships.source_url,
-      applyUrl: scholarships.apply_url,
-      awardType: scholarships.award_type,
-      amountMin: scholarships.amount_min,
-      amountMax: scholarships.amount_max,
-      currency: scholarships.currency,
-      awardsCount: scholarships.awards_count,
-      effort: scholarships.effort,
-      effortHoursEst: scholarships.effort_hours_est,
-      status: scholarships.status,
-      recurrence: scholarships.recurrence,
-      nextDeadline: scholarships.next_deadline,
-      confidence: scholarships.confidence,
-      lastVerifiedAt: scholarships.last_verified_at,
-    })
-    .from(scholarships)
-    .where(and(eq(scholarships.slug, slug), isNull(scholarships.deleted_at)))
-    .limit(1);
+  /*
+   * The page and the drawer both wait on this loader, so the scholarship with
+   * its eligibility and the evidence quotes are read together: the evidence
+   * query reaches the record through the slug, and neither statement needs the
+   * other's result. One database latency instead of three.
+   */
+  const [rows, quotes] = await Promise.all([
+    db
+      .select({
+        slug: scholarships.slug,
+        title: scholarships.title,
+        summary: scholarships.summary,
+        providerName: scholarships.provider_name,
+        providerCountry: scholarships.provider_country,
+        providerUrl: scholarships.provider_url,
+        sourceUrl: scholarships.source_url,
+        applyUrl: scholarships.apply_url,
+        awardType: scholarships.award_type,
+        amountMin: scholarships.amount_min,
+        amountMax: scholarships.amount_max,
+        currency: scholarships.currency,
+        awardsCount: scholarships.awards_count,
+        effort: scholarships.effort,
+        effortHoursEst: scholarships.effort_hours_est,
+        status: scholarships.status,
+        recurrence: scholarships.recurrence,
+        nextDeadline: scholarships.next_deadline,
+        confidence: scholarships.confidence,
+        lastVerifiedAt: scholarships.last_verified_at,
+        levels: eligibility.levels,
+        citizenshipIn: eligibility.citizenship_in,
+        citizenshipNotIn: eligibility.citizenship_not_in,
+        residencyIn: eligibility.residency_in,
+        studyCountries: eligibility.study_countries,
+        institutions: eligibility.institutions,
+        disciplines: eligibility.disciplines,
+        minGpa: eligibility.min_gpa,
+        gpaScale: eligibility.gpa_scale,
+        ageMin: eligibility.age_min,
+        ageMax: eligibility.age_max,
+        needBased: eligibility.need_based,
+        meritBased: eligibility.merit_based,
+        language: eligibility.language,
+        notes: eligibility.notes,
+      })
+      .from(scholarships)
+      .leftJoin(eligibility, eq(eligibility.scholarship_id, scholarships.id))
+      .where(and(eq(scholarships.slug, slug), isNull(scholarships.deleted_at)))
+      .limit(1),
+    db
+      .select({
+        fieldPath: evidence.field_path,
+        snippet: evidence.snippet,
+        sourceUrl: evidence.source_url,
+      })
+      .from(evidence)
+      .innerJoin(scholarships, eq(scholarships.id, evidence.scholarship_id))
+      .where(and(eq(scholarships.slug, slug), isNull(scholarships.deleted_at)))
+      .orderBy(asc(evidence.field_path)),
+  ]);
 
+  const row = rows[0];
   if (!row) return null;
-
-  const [eligibilityRow] = await db
-    .select()
-    .from(eligibility)
-    .where(eq(eligibility.scholarship_id, row.id))
-    .limit(1);
-
-  const quotes = await db
-    .select({
-      fieldPath: evidence.field_path,
-      snippet: evidence.snippet,
-      sourceUrl: evidence.source_url,
-    })
-    .from(evidence)
-    .where(eq(evidence.scholarship_id, row.id))
-    .orderBy(asc(evidence.field_path));
 
   return {
     slug: row.slug,
@@ -88,21 +106,21 @@ export async function loadScholarshipDetail(
     nextDeadline: row.nextDeadline,
     confidence: row.confidence,
     lastVerifiedAt: row.lastVerifiedAt,
-    levels: eligibilityRow?.levels ?? [],
-    citizenshipIn: eligibilityRow?.citizenship_in ?? [],
-    citizenshipNotIn: eligibilityRow?.citizenship_not_in ?? [],
-    residencyIn: eligibilityRow?.residency_in ?? [],
-    studyCountries: eligibilityRow?.study_countries ?? [],
-    institutions: eligibilityRow?.institutions ?? [],
-    disciplines: eligibilityRow?.disciplines ?? [],
-    minGpa: eligibilityRow?.min_gpa ?? null,
-    gpaScale: eligibilityRow?.gpa_scale ?? null,
-    ageMin: eligibilityRow?.age_min ?? null,
-    ageMax: eligibilityRow?.age_max ?? null,
-    needBased: eligibilityRow?.need_based ?? null,
-    meritBased: eligibilityRow?.merit_based ?? null,
-    language: eligibilityRow?.language ?? [],
-    notes: eligibilityRow?.notes ?? null,
+    levels: row.levels ?? [],
+    citizenshipIn: row.citizenshipIn ?? [],
+    citizenshipNotIn: row.citizenshipNotIn ?? [],
+    residencyIn: row.residencyIn ?? [],
+    studyCountries: row.studyCountries ?? [],
+    institutions: row.institutions ?? [],
+    disciplines: row.disciplines ?? [],
+    minGpa: row.minGpa ?? null,
+    gpaScale: row.gpaScale ?? null,
+    ageMin: row.ageMin ?? null,
+    ageMax: row.ageMax ?? null,
+    needBased: row.needBased ?? null,
+    meritBased: row.meritBased ?? null,
+    language: row.language ?? [],
+    notes: row.notes ?? null,
     evidence: quotes,
   };
 }

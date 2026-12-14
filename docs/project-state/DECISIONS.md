@@ -2,6 +2,29 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D048 — Independent reads start together, the digest line is bounded, and the performance budgets are errors
+
+- Why: several pages waited on a chain of database round-trips that did not depend on one another, so latency
+  scaled with the number of statements rather than with their work; a Neon round-trip is the dominant cost at
+  this catalogue size. `/filters` also loaded every weekly digest ever sent for its filters to display one
+  line per filter, so the read grew with time rather than with the page. And a budget that only warns cannot
+  fail a build: the measured headroom should become a gate once the surfaces are complete.
+- Consequence: `searchScholarships` starts the total, the six self-excluded facet counts and the page in one
+  `Promise.all` (eight concurrent statements against a pool of 10). `loadScholarshipDetail` left-joins
+  `scholarship_eligibility` into the record query and reads the evidence quotes through the slug in parallel,
+  so the detail loader is one database latency. `app/s/[slug]/page.tsx` and the intercepted drawer attach a
+  catch to `loadDetailApplicationState` and start it before awaiting the detail; both error branches await it,
+  so a rejection is never unhandled. `/matches` settles `loadProfile` and `loadMatchCandidates` together while
+  keeping the profile-unavailable, blank-profile and catalogue-unavailable states distinct. `/filters` fetches
+  its list and digest lines together, and `latestDigests` uses `DISTINCT ON (saved_filter_id)` with
+  `sent_at IS NOT NULL`, so a pending row cannot hide the last sent one and the result is one row per filter.
+  `lighthouserc.cjs` makes performance (0.9), LCP (2.5 s), TBT (200 ms) and CLS (0.1) errors, not warnings.
+  Latency assertions cover the detail loader (< 1500 ms over 5 runs), match candidates (< 1500 ms over 3),
+  the detail page's owned row (< 1000 ms over 5) and a tracker board with children (< 1500 ms over 3), each
+  with a 30 s harness timeout because the database is remote. The session lookup still precedes the owned-row
+  query, and the catalogue expansion points (ranker, boards, candidate query) remain to be re-measured as the
+  dataset grows. No dependency or schema change.
+
 ## D047 — Native dialogs name their surface, and the reduced-motion proof reads the browser's computed style
 
 - Why: the four native dialogs had one shared entrance and no way to tell a palette from a drawer, and a CSS

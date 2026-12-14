@@ -137,24 +137,6 @@ export async function searchScholarships(
   db: SearchDatabase,
   filter: ScholarshipFilter,
 ): Promise<SearchResult> {
-  const totalRows = asRows(
-    await db.execute(
-      sql`SELECT NULL::text AS value, count(*)::int AS count FROM ${join} WHERE ${whereFor(filter)}`,
-    ),
-  );
-  const total = totalRows[0]?.count ?? 0;
-
-  const counts = await Promise.all(FACETS.map((facet) => facetCounts(db, filter, facet)));
-  const facets: FacetCounts = {
-    levels: counts[0] ?? {},
-    studyCountries: counts[1] ?? {},
-    disciplines: counts[2] ?? {},
-    awardTypes: counts[3] ?? {},
-    effort: counts[4] ?? {},
-    status: counts[5] ?? {},
-    total,
-  };
-
   const orderBy =
     filter.sort === "amount"
       ? sql`${scholarships.amount_max} DESC NULLS LAST`
@@ -166,36 +148,59 @@ export async function searchScholarships(
             ? sql`${scholarships.confidence} DESC`
             : sql`${scholarships.next_deadline} ASC NULLS LAST`;
 
-  const rows = (await db
-    .select({
-      slug: scholarships.slug,
-      title: scholarships.title,
-      summary: scholarships.summary,
-      providerName: scholarships.provider_name,
-      providerCountry: scholarships.provider_country,
-      awardType: scholarships.award_type,
-      amountMin: scholarships.amount_min,
-      amountMax: scholarships.amount_max,
-      currency: scholarships.currency,
-      effort: scholarships.effort,
-      status: scholarships.status,
-      nextDeadline: scholarships.next_deadline,
-      confidence: scholarships.confidence,
-      lastVerifiedAt: scholarships.last_verified_at,
-      levels: eligibility.levels,
-      studyCountries: eligibility.study_countries,
-    })
-    .from(scholarships)
-    .innerJoin(eligibility, eq(eligibility.scholarship_id, scholarships.id))
-    .where(whereFor(filter))
-    .orderBy(orderBy, scholarships.id)
-    .limit(filter.pageSize)
-    .offset((filter.page - 1) * filter.pageSize)) as ScholarshipRow[];
+  /*
+   * Every statement is independent: the total, each self-excluded facet and
+   * the page all read the filter, not one another. Starting them together
+   * makes the page wait for one database latency instead of three, and the
+   * pool is sized (10) above the eight statements a filtered page issues.
+   */
+  const [totalRows, counts, pageRows] = await Promise.all([
+    db.execute(
+      sql`SELECT NULL::text AS value, count(*)::int AS count FROM ${join} WHERE ${whereFor(filter)}`,
+    ) as Promise<unknown>,
+    Promise.all(FACETS.map((facet) => facetCounts(db, filter, facet))),
+    db
+      .select({
+        slug: scholarships.slug,
+        title: scholarships.title,
+        summary: scholarships.summary,
+        providerName: scholarships.provider_name,
+        providerCountry: scholarships.provider_country,
+        awardType: scholarships.award_type,
+        amountMin: scholarships.amount_min,
+        amountMax: scholarships.amount_max,
+        currency: scholarships.currency,
+        effort: scholarships.effort,
+        status: scholarships.status,
+        nextDeadline: scholarships.next_deadline,
+        confidence: scholarships.confidence,
+        lastVerifiedAt: scholarships.last_verified_at,
+        levels: eligibility.levels,
+        studyCountries: eligibility.study_countries,
+      })
+      .from(scholarships)
+      .innerJoin(eligibility, eq(eligibility.scholarship_id, scholarships.id))
+      .where(whereFor(filter))
+      .orderBy(orderBy, scholarships.id)
+      .limit(filter.pageSize)
+      .offset((filter.page - 1) * filter.pageSize),
+  ]);
+
+  const total = asRows(totalRows)[0]?.count ?? 0;
+  const facets: FacetCounts = {
+    levels: counts[0] ?? {},
+    studyCountries: counts[1] ?? {},
+    disciplines: counts[2] ?? {},
+    awardTypes: counts[3] ?? {},
+    effort: counts[4] ?? {},
+    status: counts[5] ?? {},
+    total,
+  };
 
   return {
     total,
     pageCount: Math.ceil(total / filter.pageSize),
     facets,
-    rows,
+    rows: pageRows as ScholarshipRow[],
   };
 }

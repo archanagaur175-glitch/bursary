@@ -33,12 +33,10 @@ export default async function FiltersPage() {
   let items: SavedFilterItem[];
   try {
     const db = serverDatabase();
-    const filters = await loadSavedFilters(db, session.user.id);
-    const digests = await latestDigests(
-      db,
-      session.user.id,
-      filters.map((filter) => filter.id),
-    );
+    const [filters, digests] = await Promise.all([
+      loadSavedFilters(db, session.user.id),
+      latestDigests(db, session.user.id),
+    ]);
     items = filters.map((filter) => ({
       filter,
       lastDigest: digests.get(filter.id) ?? null,

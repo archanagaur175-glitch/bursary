@@ -91,7 +91,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P4-T03 SEO: sitemap, robots, canonicals, OG.
 - [x] P4-T04 Error, empty and loading states everywhere.
 - [x] P4-T05 Security: headers, CSP, rate limits, input validation, dependency audit.
-- P4-T06 GitHub Actions cron for crawl, verify, rollover, alerts.
+- [x] P4-T06 GitHub Actions cron for crawl, verify, rollover, alerts.
 - P4-T07 Production dataset via the pipeline (sources pre-approved).
 - P4-T08 Deployment config and docs.
 - P4-T09 Full e2e on Chromium + WebKit and fresh-clone test.

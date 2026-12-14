@@ -10,6 +10,7 @@ interface WorkflowStep {
 }
 
 interface WorkflowJob {
+  env?: Record<string, string>;
   steps?: WorkflowStep[];
 }
 
@@ -21,6 +22,14 @@ const root = join(import.meta.dirname, "..");
 const workflowPath = join(root, ".github/workflows/ci.yml");
 const workflowText = readFileSync(workflowPath, "utf8");
 const workflow = parse(workflowText) as Workflow;
+
+const cronPath = join(root, ".github/workflows/cron.yml");
+const cronText = readFileSync(cronPath, "utf8");
+const cron = parse(cronText) as Workflow;
+
+function commandsOf(job: WorkflowJob | undefined): string[] {
+  return job?.steps?.flatMap((step) => (step.run ? [step.run] : [])) ?? [];
+}
 
 describe("CI workflow", () => {
   it("runs the full verification gate", () => {
@@ -43,5 +52,34 @@ describe("CI workflow", () => {
   it("uses the pgvector service and scans for secrets", () => {
     expect(workflowText).toContain("pgvector/pgvector:pg16");
     expect(workflowText).toContain("gitleaks/gitleaks-action@v2");
+  });
+});
+
+describe("scheduled jobs workflow", () => {
+  it("runs daily and can be dispatched by hand", () => {
+    expect(cronText).toContain("schedule:");
+    expect(cronText).toContain('cron: "17 5 * * *"');
+    expect(cronText).toContain("workflow_dispatch:");
+  });
+
+  it("runs the pipeline and alerts jobs against the database secret", () => {
+    expect(commandsOf(cron.jobs?.pipeline)).toEqual(
+      expect.arrayContaining([
+        "pnpm install --frozen-lockfile",
+        "pnpm build:packages",
+        "pnpm --filter @bursary/pipeline start job --json",
+      ]),
+    );
+    expect(commandsOf(cron.jobs?.alerts)).toEqual(
+      expect.arrayContaining([
+        "pnpm install --frozen-lockfile",
+        "pnpm build:packages",
+        "pnpm job:alerts",
+      ]),
+    );
+    expect(cron.jobs?.pipeline?.env?.DATABASE_URL).toBe("${{ secrets.DATABASE_URL }}");
+    expect(cron.jobs?.alerts?.env?.DATABASE_URL).toBe("${{ secrets.DATABASE_URL }}");
+    expect(cron.jobs?.alerts?.env?.NEXT_PUBLIC_SITE_URL).toBe("${{ vars.NEXT_PUBLIC_SITE_URL }}");
+    expect(cronText).not.toContain("postgres://");
   });
 });

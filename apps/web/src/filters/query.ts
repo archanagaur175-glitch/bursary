@@ -25,9 +25,9 @@ import {
 
 import type { ServerDatabase } from "../db/server";
 
-type SavedFilterRow = typeof savedFilters.$inferSelect;
+export type SavedFilterRow = typeof savedFilters.$inferSelect;
 
-function toSavedFilter(row: SavedFilterRow): SavedFilter {
+export function toSavedFilter(row: SavedFilterRow): SavedFilter {
   const parsed = scholarshipFilterSchema.safeParse(row.query ?? {});
 
   return savedFilterSchema.parse({

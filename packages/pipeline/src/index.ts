@@ -52,19 +52,10 @@ export {
   type JsonLdNode,
 } from "./parse/jsonld.js";
 export { parseFeed, type FeedItem, type FeedKind, type ParsedFeed } from "./parse/rss.js";
-export {
-  MockExtractor,
-  type MockPage,
-} from "./extract/mock.js";
+export { MockExtractor, type MockPage } from "./extract/mock.js";
 export type { ExtractInput, Extractor } from "./extract/types.js";
-export {
-  snippetStatesCurrency,
-  snippetStatesNumber,
-} from "./verify/claims.js";
-export {
-  verifyExtraction,
-  type VerificationResult,
-} from "./verify/evidence.js";
+export { snippetStatesCurrency, snippetStatesNumber } from "./verify/claims.js";
+export { verifyExtraction, type VerificationResult } from "./verify/evidence.js";
 export {
   formatVerificationReport,
   verifyAndScore,
@@ -169,3 +160,13 @@ export {
   type ReviewResolveArgs,
 } from "./review/args.js";
 export { formatResolvedReview, formatReviewList } from "./review/format.js";
+export {
+  formatJobReport,
+  runPipelineJob,
+  type CrawledDocumentSummary,
+  type DocumentOutcome,
+  type PipelineDatabase,
+  type PipelineJobOptions,
+  type PipelineJobResult,
+  type PipelineJobSummary,
+} from "./job/index.js";

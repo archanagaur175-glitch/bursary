@@ -2,6 +2,41 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D052 — The daily job persists pipeline facts, and the alerts run uses the same mail path
+
+- Why: the pipeline's crawl, verification, dedupe and rollover stages proved their wiring offline, but nothing
+  wrote them to Postgres and nothing scheduled reminders or digests. A cron that claimed to run the pipeline
+  while leaving crawl state on a runner's disk, or that duplicated a review item or a cycle on each run, would
+  be worse than no cron. The alerts job also has two kinds of promise: an unscoped due-reminder sweep that
+  must not be narrowed to one account, and a weekly digest whose period must chain from the last *sent*
+  digest rather than from a fixed weekday. And the workflow has to be able to run with the secrets the
+  deployment actually holds, without pretending a console log is an email.
+- Consequence: `.github/workflows/cron.yml` runs daily at `17 5 * * *` and on `workflow_dispatch`, serialised
+  by one concurrency group. Its `pipeline` job runs `pnpm --filter @bursary/pipeline start job --json` after
+  `pnpm build:packages` with `secrets.DATABASE_URL`; its `alerts` job runs `pnpm job:alerts` with the same
+  database secret, `vars.NEXT_PUBLIC_SITE_URL` and the optional `secrets.RESEND_API_KEY` / `MAIL_FROM` (absent,
+  `selectMailer()` keeps the console transport). `packages/pipeline/src/job/*` upserts the YAML registry into
+  `sources`; reads and writes crawl validators in `source_documents` keyed by `(source_id, url_hash)` where
+  `url_hash = sha256Hex(url)`, so `crawlSource` takes `previousState` (and an optional `statePath`) from the
+  database instead of the local JSON file; keeps the last known hash, validators and fetch date when a fetch
+  fails; and records the raw body on the crawl outcome for the extractor. `runEndToEnd` now returns each
+  candidate's verification `event` and, for an accepted candidate, the verified record with its rolled-over
+  status and `last_verified_at` defaulting to the page's fetch day. The job writes an accepted scholarship
+  whole (row, eligibility, evidence with the document's `content_hash`, cycles via
+  `onConflictDoNothing`), writes one `verification_events` row per candidate plus an `unreachable` event for a
+  failed or skipped crawl, queues a review item only when no `pending` row with the same reason, source and
+  `payload->>'candidate_url'` exists, and finally runs `rolloverCatalogue` over every non-deleted award
+  (status update plus idempotent cycles, never rewriting `next_deadline`). The `job` command accepts
+  `--today <YYYY-MM-DD>` and `--json`, opens the database under `DATABASE_URL`, prints only the error name on
+  failure, and still uses `MockExtractor([])` (CR-5): a real run honestly records three documents and zero
+  candidates. On the web side `src/jobs/digest-due.ts` is pure (`weekly` only, never due within seven days or
+  from an unreadable date), `deliverDigests` joins enabled filters to their account, reads the last sent
+  period with `DISTINCT ON (saved_filter_id)`, isolates a failing filter (logging only the error name), and
+  relies on `sendDigest` deleting a pending row on transport failure so the next daily run retries it;
+  `runAlertsJob` runs the unscoped `deliverDueReminders` first. `apps/web/scripts/alerts-job.mjs` bundles the
+  entry with the root esbuild devDependency into git-ignored `apps/web/.jobs/alerts.mjs`, keeping packages
+  external. No dependency or schema change.
+
 ## D051 — A nonce CSP from proxy.ts, same-origin mutations, bounded bodies and in-process budgets
 
 - Why: the inline theme script and Next's own bootstrap scripts are inline, so a policy without a nonce or

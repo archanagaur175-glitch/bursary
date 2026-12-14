@@ -1,25 +1,49 @@
-# STATUS (last updated: 2026-12-14T18:50:00Z)
+# STATUS (last updated: 2026-12-15T00:35:00Z)
 
 ## Active
 
 - Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
-  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T05 is done; P4-T06 is next; the phase ends at P4-T10.
-- Current task: P4-T05 is complete and verified.
-- Next Action (single concrete step): P4-T06 (GitHub Actions cron for crawl, verify, rollover and alerts) on
-  the same branch.
+  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T06 is done; P4-T07 is next; the phase ends at P4-T10.
+- Current task: P4-T06 is complete and verified.
+- Next Action (single concrete step): P4-T07 (production dataset via the pipeline) on the same branch.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
   (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
   the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
-  error boundary, global error document, loading skeletons and `Notice` panels (D050). P4-T05 added a
+  error boundary, global error document, loading skeletons and `Notice` panels (D050); P4-T05 added a
   per-request nonce Content-Security-Policy from `apps/web/proxy.ts`, static security headers, a same-origin
-  check plus 16 KiB body limit on every mutating JSON route, per-user/per-IP rate limits on APIs, auth and
-  server actions, and disabled Zod's JIT so the CSP logs no eval violation (D051). The root layout now reads
-  `headers()`, so every HTML route is dynamic (`ƒ`), including `/_not-found`; `icon.svg` and `robots.txt`
-  stay static. Baseline is now 104 files/721 tests, 39/39 Playwright, and Lighthouse `/` 0.97 with the detail
-  page 1.0 (best practices back to 1.0). P4-T06 schedules the pipeline jobs and is the first writer of
-  `review_queue`.
+  check plus 16 KiB body limit on every mutating JSON route, per-user/per-IP rate limits and a jitless Zod
+  (D051). P4-T06 made the daily job real: `.github/workflows/cron.yml` runs the pipeline `job` command
+  (registry, crawl with database validators, verification events, scholarships, review items, rollover) and the
+  bundled alerts run (due reminders and weekly digests) under `secrets.DATABASE_URL` (D052). Baseline is now
+  108 files/735 tests, 39/39 Playwright and Lighthouse `/` 0.97 with the detail page 1.0. P4-T07 must grow the
+  catalogue, which still needs a real extractor because the job runs `MockExtractor([])`.
 
 ## Completed (newest first)
+
+- [x] P4-T06 scheduled crawl, verification, rollover and alerts — `.github/workflows/cron.yml` runs every day
+      at `17 5 * * *` and by hand. Two jobs share `secrets.DATABASE_URL`: `pipeline` installs, builds the
+      packages and runs `pnpm --filter @bursary/pipeline start job --json`; `alerts` also reads
+      `vars.NEXT_PUBLIC_SITE_URL` and the optional `secrets.RESEND_API_KEY` / `MAIL_FROM`, then runs
+      `pnpm job:alerts`. `packages/pipeline/src/job/*` upserts the approved registry into `sources`, keeps crawl
+      validators in `source_documents` (`(source_id, url_hash)` from `sha256Hex(url)`), classifies each crawl as
+      `parsed`/`unchanged`/`skipped`/`failed`, hands a fetched body to `runEndToEnd`, persists every accepted
+      scholarship whole (eligibility, evidence with the page's `content_hash`, idempotent cycles), writes one
+      verification event per candidate plus `unreachable` events for failed and skipped fetches, queues a review
+      item only once per pending candidate URL, and then rolls over every non-deleted award without rewriting a
+      stated deadline. A failed fetch preserves the last known validators, hash and fetch date. `crawlSource`
+      accepts `previousState` (and an optional `statePath`) and returns the body; `runEndToEnd` returns the
+      accepted record and its event; `pnpm job:pipeline` is the same command. The alerts side is
+      `apps/web/src/jobs/*`: `digestDue` holds a weekly digest until the last sent period ended seven days ago
+      (an unreadable date never resends), `deliverDigests` reads enabled filters joined to their account,
+      chains the period from `DISTINCT ON (saved_filter_id)` sent rows, carries the failing filter's period for
+      a retry and logs only the error name, and `runAlertsJob` first delivers unscoped due reminders. The cron
+      entry is bundled by `apps/web/scripts/alerts-job.mjs` into git-ignored `apps/web/.jobs/alerts.mjs` with
+      esbuild and workspace packages external. `MockExtractor([])` remains the only extractor (CR-5), so a real
+      run records documents and zero candidates honestly. Tests: 14 new (3 job-argument, 2 source-row and crawl
+      classification, 1 Neon-guarded full run with a cloned candidate, second-run dedupe, pending review-item
+      idempotency and a synthetic passed deadline rolled over once, 5 digest cadence, 1 Neon-guarded
+      send/skip/retry with a scoped filter, 2 cron-workflow cases). No dependency or schema change; the esbuild
+      bundle script reuses the root devDependency.
 
 - [x] P4-T05 security — headers, CSP, origin checks, bounded bodies, rate limits and a dependency audit.
       `apps/web/proxy.ts` issues a fresh nonce per document request on `x-nonce` and returns the matching
@@ -234,6 +258,34 @@ the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 
 unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
+
+Phase 4 P4-T06 scheduled jobs (2026-12-15):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **108 files, 735 tests** (14 new: 3 job-argument, 2 source-row/classification, 1
+  Neon-guarded full pipeline run, 5 digest cadence, 1 Neon-guarded digest send/skip/retry, 2 cron-workflow
+  cases). Two earlier full runs failed the existing tracker store suite because the new job test's transient
+  award slug sorted before the seed awards while the tracker suite picked the first dated award; the clone is
+  now titled `Zz Job Test …` (slug last), the two suites were run together green, and the full suite then
+  passed 108/108. Earlier focused runs hit the default 5 s timeout on the two new database tests; both suites
+  now carry the 30 s harness timeout used by the other remote-Neon suites. One later run after Prettier formatting
+  lost 11 database tests across 6 files to Neon; the immediate rerun passed 108/108 with no code change.
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged; no page was added.
+- `pnpm exec playwright test` → PASS — **39/39** in 51.7 s. Teardown left **0** `playwright-*@example.org`
+  accounts, profiles and applications, and **0** `review_queue` rows (counted against Neon).
+- Manual `pnpm job:alerts` → bundled `apps/web/.jobs/alerts.mjs` with esbuild and ran: reminders due 0 / sent 0
+  / failed 0, digest filters 0 / sent 0 / skipped 0 / failed 0 (no enabled filters in the dev database).
+- Manual `pnpm --filter @bursary/pipeline start job --json --today 2026-01-01` → **3 sources** registered and
+  crawled, all **parsed** (HTTP 200; hashes `74a944…` EACEA, `9a4771…` DAAD, `d374f7…` Edinburgh), **0
+  candidates** with `MockExtractor([])`, **0** rollover changes at the frozen `--today` (the seed's passed
+  `2026-12-08` deadline is left for the first real cron run; the rollover write path is proved by the test).
+  Neon afterwards holds 3 approved `sources`, 3 `source_documents`, an empty `review_queue` and no test rows.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1223 ms, TBT 0, CLS 0, TTFB 237 ms), and the detail page scored
+  1.0 across all four (LCP 190 ms, TBT 1 ms, CLS 0, TTFB 195 ms). A first run exited 1 with an empty
+  `assertion-results.json` and no failing assertion; the immediate rerun was clean.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only (402 tracked text files before the
+  commit).
 
 Phase 4 P4-T05 security: headers, CSP, origin checks, rate limits (2026-12-14):
 
@@ -498,10 +550,19 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `id="main"`, the catalogue sits in a `(discover)` group so loading never hides a 404, one `Notice` panel serves
   outages and empty states, and an error boundary logs only name and digest; D051 a per-request nonce CSP comes
   from `proxy.ts`, mutating JSON routes require a same-origin `Origin`, bodies are capped at 16 KiB, rate limits
-  are in-process fixed windows, and Zod runs jitless so the policy logs no eval violation.
+  are in-process fixed windows, and Zod runs jitless so the policy logs no eval violation; D052 the daily
+  GitHub Actions job persists registry, database crawl state, verification events, scholarships, review items
+  and rollover, and the bundled alerts run delivers unscoped reminders plus weekly period-chained digests under
+  `DATABASE_URL` with a console mail fallback when Resend secrets are absent.
 
 ## Open Questions
 
+- P4-T07 production dataset is now the only thing standing between the scheduled job and a larger catalogue:
+  the cron records the three approved entry pages but `MockExtractor([])` yields zero candidates, and CR-5 only
+  limited the mock to Phase 1. Recommended default: add a deterministic link-following HTML extractor for the
+  approved sources in P4-T07 with the existing evidence verifier, no new dependency (the parsers are hand-written
+  already), and keep the mock for fixtures. This is in-plan work, so it needs no CR; a real third-party HTML
+  parser would need one.
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
@@ -571,21 +632,26 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `better-auth > drizzle-kit > @esbuild-kit/esm-loader`. It affects the esbuild development server, not a
   production request path; no override was added (a dependency change needs a CR). Re-check when
   `better-auth` or `drizzle-kit` updates.
-- Reminder delivery is on demand until P4-T06: `deliverRemindersAction` sends the signed-in account's due rows,
-  while `deliverDueReminders` already accepts no `user_id` for the scheduled job. A reminder that fails stays
-  `scheduled` with no attempt count, and the run stops at 50 rows; a successful run through the console
-  transport marks the row `sent` even though the message only reached the server log (the action says so). There
-  is no bounce, unsubscribe or in-app channel yet (`channel` is stored, only `email` is sent). A reminder keeps
-  the instant derived from the saved deadline; a later catalogue rollover does not move it (D041).
+- Reminder delivery is scheduled: `.github/workflows/cron.yml` runs `pnpm job:alerts` daily at `17 5 * * *` and
+  delivers every due reminder unscoped through `deliverDueReminders`, followed by weekly digests; the
+  signed-in `deliverRemindersAction` still sends the account's own due rows on demand. A reminder that fails
+  stays `scheduled` with no attempt count, and the run stops at 50 rows; a successful run through the console
+  transport marks the row `sent` even though the message only reached the server log (the action says so). The
+  workflow needs `secrets.DATABASE_URL` and the optional `secrets.RESEND_API_KEY`/`MAIL_FROM` for real mail
+  (without them the console transport applies); `vars.NEXT_PUBLIC_SITE_URL` sets the origin used in links and
+  falls back to `http://localhost:3000`. There is no bounce, unsubscribe or in-app channel yet (`channel` is
+  stored, only `email` is sent). A reminder keeps the instant derived from the saved deadline; a later
+  catalogue rollover does not move it (D041).
 - The calendar export is date-only and has no `VTIMEZONE`: an all-day event with an exclusive `DTEND` is read in
   the viewer's zone, which is what a deadline means, and the alarms are absolute UTC instants. There is no
   `RRULE`, no update sequence and no caching, so a client that subscribed to the URL instead of downloading it
   would poll the same file; the route is an attachment on purpose. A silent deadline is skipped, and an
   application removed from the tracker disappears on the next download.
-- Alerts are on demand until P4-T06: `saved_filters.frequency` is stored as `weekly`, but nothing schedules a
-  send yet, so `/filters` says the job lands later and offers Send now. A digest counts awards by `created_at`,
-  so the current seed rows only enter a period close to the day they were loaded; a later seed run is what puts
-  new rows in a future window.
+- Alerts are scheduled too: the daily cron runs `deliverDigests`, which holds a weekly filter until its last
+  sent period ended seven days ago (`digestDue`) and chains the next period from that end, so a missed day
+  still covers the gap. `/filters`' Send now remains the same path on demand. A digest counts awards by
+  `created_at`, so the current seed rows only enter a period close to the day they were loaded; a later seed
+  run or pipeline write is what puts new rows in a future window.
 - `alert_digests` has no `created_at` and a `pending` row is reported as already sent, so a process that dies
   between the insert and the mail leaves that period unsent until the row is removed. There is no retry,
   bounce or unsubscribe handling yet; a Resend failure surfaces as one generic message, and the console
@@ -623,9 +689,16 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   has no institution or tag field and the award's `language` list names languages, not scores.
 - The dataset is 22 against the 60 target; growth depends on new in-session verified fetches.
 - The only extractor is `MockExtractor` (CR-5), so the offline chain proves wiring, not extraction quality.
-- Verification events, review items, cycles and crawl state are built and validated but not persisted; the
-  scheduled crawl and database writes land with the Phase 4 cron task. `review_queue` rows can now be read and
-  resolved from the CLI (D045), but nothing writes them yet, so the queue stays empty until P4-T06.
+- The scheduled pipeline job persists what it can prove: registry rows in `sources`, crawl state in
+  `source_documents`, one `verification_events` row per candidate plus `unreachable` events for failed or
+  skipped fetches, accepted scholarships with eligibility, evidence and cycles, pending and deduplicated
+  `review_queue` rows, and rollover changes. It still runs `MockExtractor([])` (CR-5), so a real run records
+  the three approved entry pages and produces zero candidates; it crawls each source's entry page only (no
+  link-following) and leaves the passed `2026-12-08` seed deadline to roll over on the first real cron run.
+  `--today <YYYY-MM-DD>` overrides the rollover day for a manual run. `pnpm job:alerts` bundles the web alerts
+  entry to git-ignored `apps/web/.jobs/alerts.mjs` with esbuild and workspace packages external. The workflow
+  only runs on the default branch (schedules and `workflow_dispatch`); its `DATABASE_URL` secret is the trust
+  boundary, and a fork or clone can dispatch only after configuring its own repository secrets.
 - The review CLI is read/resolve only: `review approve` records the decision on the queue row and never publishes,
   merges or edits a scholarship, so the catalogue still grows only through the pipeline's verified write path
   (P4-T06). `resolved_by` is a free-text `--actor` that defaults to `admin` and is not authenticated — the

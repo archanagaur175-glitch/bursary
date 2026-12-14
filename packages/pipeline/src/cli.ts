@@ -7,6 +7,7 @@
  */
 import { runCrawl } from "./commands/crawl.js";
 import { runExtract } from "./commands/extract.js";
+import { runJob } from "./commands/job.js";
 import { runParse } from "./commands/parse.js";
 import { runReport } from "./commands/report.js";
 import { runReview } from "./commands/review.js";
@@ -34,6 +35,8 @@ Commands:
   review resolve --id <uuid> --decision <approve|reject|merge> [--notes <text>]
               [--actor <name>] [--json]
                                      Record a decision for one pending row
+  job [--today <YYYY-MM-DD>] [--json]
+                                     Crawl, verify, record and roll over the catalogue
 
 Options:
   -h, --help                         Show this message
@@ -55,6 +58,7 @@ async function main(argv: readonly string[]): Promise<number> {
   if (command === "rollover") return runRollover(rest);
   if (command === "extract") return runExtract(rest);
   if (command === "review") return runReview(rest);
+  if (command === "job") return runJob(rest);
 
   console.error(`Unknown command: ${command}`);
   console.error(USAGE);

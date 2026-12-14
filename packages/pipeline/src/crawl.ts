@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { createHostRateLimiter, fetchDocument, fetchRobots } from "./fetch/document.js";
 import { isPathAllowed, type RobotsRules } from "./fetch/robots.js";
-import { loadCrawlState, saveCrawlState } from "./fetch/state.js";
+import { loadCrawlState, saveCrawlState, type DocumentState } from "./fetch/state.js";
 
 /** `packages/pipeline/var/crawl-state.json`; the directory is git-ignored. */
 export const DEFAULT_CRAWL_STATE_PATH = fileURLToPath(
@@ -27,7 +27,13 @@ export class CrawlRefusedError extends Error {
 
 export interface CrawlOptions {
   source: SourceDefinition;
-  statePath: string;
+  /** Local JSON state file; omitted when the database holds crawl state. */
+  statePath?: string;
+  /**
+   * Stored validators from `source_documents`. When provided (even as `null`),
+   * no local state file is read or written.
+   */
+  previousState?: DocumentState | null;
   url?: string;
   fetchImpl?: typeof fetch;
   now?: () => number;
@@ -49,21 +55,23 @@ export interface CrawlOutcome {
   etag: string | null;
   lastModified: string | null;
   fetchedAt: string | null;
+  /** Raw body when the response carried one; null on 304, robots refusal or failure. */
+  body: string | null;
   error: string | null;
 }
 
 export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> {
-  const { source, statePath, url = source.base_url } = options;
+  const { source, url = source.base_url } = options;
   if (!source.enabled || source.approval_status !== "approved") {
-    throw new CrawlRefusedError(
-      `${source.slug} is not enabled and approved; refusing to crawl it`,
-    );
+    throw new CrawlRefusedError(`${source.slug} is not enabled and approved; refusing to crawl it`);
   }
 
   const now = options.now ?? Date.now;
   const wait = createHostRateLimiter({ now, sleep: options.sleep });
-  const state = await loadCrawlState(statePath);
-  const previous = state[url];
+  const persistState = options.statePath !== undefined && options.previousState === undefined;
+  const state = persistState && options.statePath ? await loadCrawlState(options.statePath) : {};
+  const previous =
+    options.previousState !== undefined ? (options.previousState ?? undefined) : state[url];
 
   let robots: RobotsRules;
   try {
@@ -95,6 +103,7 @@ export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> 
       etag: null,
       lastModified: null,
       fetchedAt: null,
+      body: null,
       error: "robots.txt disallows this path",
     };
   }
@@ -114,25 +123,27 @@ export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> 
       ? (previous?.contentHash ?? null)
       : document.contentHash;
 
-    if (document.notModified && previous) {
-      state[url] = {
-        ...previous,
-        etag: document.etag,
-        lastModified: document.lastModified,
-        httpStatus: document.status,
-        fetchedAt: document.fetchedAt,
-      };
-      await saveCrawlState(statePath, state);
-    } else if (document.contentHash) {
-      state[url] = {
-        url,
-        etag: document.etag,
-        lastModified: document.lastModified,
-        contentHash: document.contentHash,
-        httpStatus: document.status,
-        fetchedAt: document.fetchedAt,
-      };
-      await saveCrawlState(statePath, state);
+    if (persistState && options.statePath) {
+      if (document.notModified && previous) {
+        state[url] = {
+          ...previous,
+          etag: document.etag,
+          lastModified: document.lastModified,
+          httpStatus: document.status,
+          fetchedAt: document.fetchedAt,
+        };
+        await saveCrawlState(options.statePath, state);
+      } else if (document.contentHash) {
+        state[url] = {
+          url,
+          etag: document.etag,
+          lastModified: document.lastModified,
+          contentHash: document.contentHash,
+          httpStatus: document.status,
+          fetchedAt: document.fetchedAt,
+        };
+        await saveCrawlState(options.statePath, state);
+      }
     }
 
     return {
@@ -150,6 +161,7 @@ export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> 
       etag: document.etag,
       lastModified: document.lastModified,
       fetchedAt: document.fetchedAt,
+      body: document.body,
       error: null,
     };
   } catch (error) {
@@ -178,6 +190,7 @@ function failed(
     etag: null,
     lastModified: null,
     fetchedAt: null,
+    body: null,
     error: error instanceof Error ? error.message : String(error),
   };
 }
@@ -190,7 +203,9 @@ export function formatCrawlOutcome(outcome: CrawlOutcome): string {
     `robots:  ${outcome.robots.allowed ? "allowed" : "blocked"} (${outcome.robots.notes}` +
       `${outcome.robots.crawlDelayMs === null ? "" : `; ${outcome.robots.crawlDelayMs} ms delay`})`,
   );
-  lines.push(`HTTP:    ${outcome.status ?? "no response"}${outcome.notModified ? " (not modified)" : ""}`);
+  lines.push(
+    `HTTP:    ${outcome.status ?? "no response"}${outcome.notModified ? " (not modified)" : ""}`,
+  );
   if (outcome.contentHash) lines.push(`sha256:  ${outcome.contentHash}`);
   if (outcome.etag) lines.push(`etag:    ${outcome.etag}`);
   if (outcome.fetchedAt) lines.push(`fetched: ${outcome.fetchedAt}`);

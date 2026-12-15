@@ -23,8 +23,12 @@ Newest first. Each decision records what, why, and any consequence.
   up the same account in one tick. `scripts/fresh-clone.mjs` (`pnpm check:fresh-clone`) clones the current branch
   into a temp directory, strips `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_SECRET`, `HSTS_PRELOAD` and
   the mail pair from its environment, then runs install → typecheck → lint → test → build; the database suites
-  skip honestly (98 files/717 tests pass, 13 files/58 tests skip) and the build never needs a database. It keeps
-  the clone on failure and removes it on success. No dependency or schema change.
+  skip honestly (98 files/719 tests pass, 13 files/58 tests skip) and the build never needs a database. It keeps
+  the clone on failure and removes it on success. No dependency or schema change. Follow-up `v1.0.1`: that
+  gate's first push-to-main run failed one WebKit copy of the account journey because a hard `page.goto` started
+  while the app's own `router.refresh()` was still in flight, so `e2e/auth.spec.ts` now waits for the network to
+  settle and retries only that "interrupted by another navigation" error; three consecutive WebKit runs and the
+  full 78/78 then passed.
 
 ## D054 — HSTS preload is an explicit opt-in, the deployment check is a plain script, and the guide names no host
 

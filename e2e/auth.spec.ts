@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { expectNoA11yViolations } from "./a11y";
 
@@ -18,6 +18,31 @@ const PASSWORD = "playwright-only-password";
 // The same spec runs once per browser project, so the address carries a random
 // suffix as well as the clock: two workers can load this module in one tick.
 const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+/**
+ * Navigates after an action that made the app refresh itself.
+ *
+ * Saving to the tracker, changing a stage and removing the award all call
+ * `router.refresh()`. A hard navigation started while that soft refresh is in
+ * flight is cancelled by it, and WebKit reports the cancellation as
+ * "interrupted by another navigation" — the CI runner hit exactly that three
+ * times in a row while a laptop did not. Wait for the network to settle, then
+ * navigate; retry if the refresh was still landing.
+ */
+async function gotoAfterRefresh(page: Page, url: string): Promise<void> {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await page.waitForLoadState("networkidle");
+    try {
+      await page.goto(url);
+      return;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt === 3 || !message.includes("interrupted by another navigation")) {
+        throw error;
+      }
+    }
+  }
+}
 
 test.describe("account onboarding", () => {
   test("sends a signed-out visitor from onboarding to sign in", async ({ page }) => {
@@ -76,7 +101,7 @@ test.describe("account onboarding", () => {
     test.setTimeout(120_000);
     const email = `playwright-${stamp}@example.org`;
 
-    await page.goto("/sign-in");
+    await gotoAfterRefresh(page, "/sign-in");
     await expectNoA11yViolations(page, "sign-in");
 
     await page.getByLabel("Name").fill("Playwright Applicant");
@@ -130,7 +155,7 @@ test.describe("account onboarding", () => {
       timeout: 20_000,
     });
 
-    await page.goto(href!);
+    await gotoAfterRefresh(page, href!);
     await expect(page.getByLabel("Application stage")).toHaveValue("preparing");
     await expectNoA11yViolations(page, "detail page");
 
@@ -151,7 +176,7 @@ test.describe("account onboarding", () => {
     const title = body.applications[0]?.scholarshipTitle ?? "";
     expect(title).not.toBe("");
 
-    await page.goto("/tracker");
+    await gotoAfterRefresh(page, "/tracker");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       /every application in one place/i,
     );
@@ -236,7 +261,7 @@ test.describe("account onboarding", () => {
     await expect(page.getByRole("row").filter({ hasText: title })).toContainText("Submitted");
     await expectNoA11yViolations(page, "tracker list");
 
-    await page.goto(href!);
+    await gotoAfterRefresh(page, href!);
     await expect(page.getByLabel("Application stage")).toHaveValue("submitted");
 
     await page.getByRole("button", { name: "Remove from tracker" }).click();
@@ -249,7 +274,7 @@ test.describe("account onboarding", () => {
     // A saved filter is the canonical filter object, not a copy of a page. The
     // account stores it, alerts can be turned on, and Send now records a digest
     // (the console transport when no Resend credentials are configured).
-    await page.goto("/?level=pg");
+    await gotoAfterRefresh(page, "/?level=pg");
     const rail = page.locator('aside[aria-label="Filters"]:visible').first();
     await rail.getByRole("button", { name: "Save filter" }).click();
 
@@ -281,7 +306,7 @@ test.describe("account onboarding", () => {
     await savedRow.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page.getByText("No saved filters yet")).toBeVisible({ timeout: 20_000 });
 
-    await page.goto("/onboarding");
+    await gotoAfterRefresh(page, "/onboarding");
     await expect(page.getByRole("link", { name: "See your matches" })).toBeVisible();
     await expect(page.getByLabel("Education level")).toHaveValue("pg");
     await expect(page.getByLabel("GPA", { exact: true })).toHaveValue("3.55");

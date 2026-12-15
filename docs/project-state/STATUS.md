@@ -1,11 +1,12 @@
-# STATUS (last updated: 2026-12-15T06:45:00Z)
+# STATUS (last updated: 2026-12-16T00:25:00Z)
 
 ## Active
 
-- Phase: 4 — Polish, testing, deployment — complete and released as `v1.0.0`. The approved plan has no further
-  task; work stops here for the human's next instruction.
-- Current task: P4-T10 is complete. The branch was re-verified on its tip, merged to `main` with `--no-ff`,
-  tagged `v1.0.0` and pushed.
+- Phase: 4 — Polish, testing, deployment — complete and released as `v1.0.1` (the `v1.0.0` tag carried one
+  WebKit navigation race in the browser suite; the fix is on `main`). The approved plan has no further task;
+  work stops here for the human's next instruction.
+- Current task: P4-T10 is complete. The branch was re-verified on its tip, merged to `main` with `--no-ff` and
+  tagged `v1.0.0`; push-to-main CI then failed one WebKit journey, which was fixed and released as `v1.0.1`.
 - Next Action (single concrete step): none inside the approved plan. A new phase, a change request, or a hosting
   decision is the human's call.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
@@ -368,6 +369,21 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+Release follow-up v1.0.1 (2026-12-16):
+
+- Push-to-main CI `49613181948` on merge `39b356e` was **red**: Verify passed, Browser failed the WebKit copy of
+  `e2e/auth.spec.ts` on all three attempts with `page.goto` "interrupted by another navigation". The test navigated
+  while the app's own `router.refresh()` — triggered by saving, moving and removing a tracker row — was still in
+  flight; WebKit cancels the hard navigation, a laptop run did not reproduce it. The fix waits for the network to
+  settle and retries the navigation only for that error (`gotoAfterRefresh` in `e2e/auth.spec.ts`).
+- `pnpm exec playwright test --project=webkit e2e/auth.spec.ts` → PASS **three consecutive runs** (6/6 each,
+  49.9–54.6 s) after the fix.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm test` → PASS — **111 files, 777 tests** (one earlier
+  run lost `match/query.test.ts` to a transient Neon failure; the focused suite passed 4/4 and the rerun 777/777).
+- `pnpm exec playwright test` → PASS — **78/78** in 1.2 min; teardown left **0** test accounts, profiles and
+  applications.
+- `pnpm prepush:check` → PASS. Merged the fix branch to `main` with `--no-ff`, tagged `v1.0.1` and pushed.
 
 Phase 4 P4-T10 phase gate, merge and release (2026-12-15):
 
@@ -924,6 +940,11 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `@lhci/cli@0.17.0` needs Node ≥22.19.0 (local 22.22.3; the engines floor is `>=22`), and its scores are one run
   on whatever machine executes them, so treat them as a trend. `.lighthouseci/` is git-ignored; Docker is absent,
   so compose is untested locally.
+- The browser suite runs on Chromium and WebKit (78/78). WebKit is the stricter engine for timing: a hard
+  `page.goto` started while the app's own `router.refresh()` is in flight is cancelled by it ("interrupted by
+  another navigation"), which the account journey hit only on the CI runner. `gotoAfterRefresh` waits for the
+  network to settle and retries that error only; the app itself was not changed. WebKit also keeps Safari's
+  Tab-to-links preference off, so the skip-link spec proves document order there rather than focus.
 - pnpm 11 records a peer-provided package without its optional dependencies: `esbuild@0.28.2` (via
   `drizzle-kit → tsx`, and vite's optional peer) landed as an empty snapshot. The direct devDependency pin works
   around it; re-check a later pnpm release before unpinning, and keep `allowBuilds` in step with build scripts.

@@ -4,7 +4,7 @@
 
 Hyper-tailored scholarship discovery and application tracking.
 
-> Status: `v1.0.0` — all four phases are released. The catalogue, matching, tracker, alerts, the sourcing job and
+> Status: `v1.0.1` — all four phases are released. The catalogue, matching, tracker, alerts, the sourcing job and
 > the deployment story are complete; a deployment still has to provide its own database, origin, secret and
 > optional mail credentials, described in [docs/deployment.md](docs/deployment.md).
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { readJson } from "./body";
-import { contentSecurityPolicy } from "./csp";
+import { contentSecurityPolicy, isSecureRequest } from "./csp";
 import { clientKey } from "./limiters";
 import { isSameOrigin } from "./origin";
 import { FixedWindowLimiter } from "./rate-limit";
@@ -85,8 +85,16 @@ describe("the Content-Security-Policy", () => {
     expect(policy).not.toContain("upgrade-insecure-requests");
   });
 
-  it("upgrades insecure requests only in production", () => {
+  it("upgrades insecure requests only for an HTTPS request", () => {
     expect(contentSecurityPolicy("abc123", true)).toContain("upgrade-insecure-requests");
+  });
+
+  it("recognises a secure request from the URL or the proxy header", () => {
+    expect(isSecureRequest("https:", null)).toBe(true);
+    expect(isSecureRequest("http:", "https")).toBe(true);
+    expect(isSecureRequest("http:", "https, http")).toBe(true);
+    expect(isSecureRequest("http:", null)).toBe(false);
+    expect(isSecureRequest("http:", "http")).toBe(false);
   });
 });
 

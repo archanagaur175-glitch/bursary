@@ -15,7 +15,9 @@ import { expectNoA11yViolations } from "./a11y";
  * its profile, tracker rows, saved filters and digests.
  */
 const PASSWORD = "playwright-only-password";
-const stamp = Date.now();
+// The same spec runs once per browser project, so the address carries a random
+// suffix as well as the clock: two workers can load this module in one tick.
+const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 test.describe("account onboarding", () => {
   test("sends a signed-out visitor from onboarding to sign in", async ({ page }) => {

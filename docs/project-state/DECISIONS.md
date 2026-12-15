@@ -2,6 +2,30 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D055 — The browser gate runs Chromium and WebKit, a secure request decides `upgrade-insecure-requests`, and a fresh clone proves itself without a database
+
+- Why: every browser check so far ran only on Chromium, so nothing proved the product on the engine Safari ships.
+  Adding WebKit exposed a real defect rather than a test artefact: `upgrade-insecure-requests` was tied to
+  `NODE_ENV=production`, and `next start` is production on a plain HTTP server, so WebKit rewrote every
+  stylesheet, font and script request to `https://localhost:3000`, failed them, and rendered an unstyled page
+  (Chromium exempts a trustworthy origin, WebKit does not). A deployment behind a TLS proxy needs the directive;
+  a local production build does not. The plan also asks for a fresh-clone proof, and the only honest way to show
+  a clone works is to build it from committed files with no database and no secrets.
+- Consequence: `playwright.config.ts` keeps `chromium` and adds `webkit` (`Desktop Safari`), and `.github/workflows/ci.yml`
+  installs both browsers (`playwright install --with-deps chromium webkit`) so the job runs the suite 39 times per
+  engine. `contentSecurityPolicy(nonce, secureRequest)` adds `upgrade-insecure-requests` only when the request
+  arrived over HTTPS, decided by `isSecureRequest(url.protocol, x-forwarded-proto)`; the local suite now asserts
+  the directive is **absent** on plain HTTP and **present** when `x-forwarded-proto: https` is sent, so both
+  branches are proven. Two specs needed engine-aware wording: the skip-link test proves document order on WebKit
+  (Safari keeps "Tab highlights links" off) and focus on Chromium, and the sign-in outage test retries the whole
+  interaction because WebKit hydrates the controlled form later and a pre-hydration fill is wiped by the first
+  re-render. The onboarding address carries a random suffix as well as the clock, so the two projects cannot sign
+  up the same account in one tick. `scripts/fresh-clone.mjs` (`pnpm check:fresh-clone`) clones the current branch
+  into a temp directory, strips `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_SECRET`, `HSTS_PRELOAD` and
+  the mail pair from its environment, then runs install → typecheck → lint → test → build; the database suites
+  skip honestly (98 files/717 tests pass, 13 files/58 tests skip) and the build never needs a database. It keeps
+  the clone on failure and removes it on success. No dependency or schema change.
+
 ## D054 — HSTS preload is an explicit opt-in, the deployment check is a plain script, and the guide names no host
 
 - Why: `Strict-Transport-Security: …; preload` was sent by every response, including a local HTTP server, and a
@@ -114,7 +138,8 @@ Newest first. Each decision records what, why, and any consequence.
   styles `'self' 'unsafe-inline'` (Next and React write style attributes, so this is the one deliberate
   relaxation); images `'self' data: blob:`; fonts and connections `'self'`; `object-src 'none'`; `base-uri
   'none'`; `form-action 'self'`; `frame-ancestors 'none'`; and `upgrade-insecure-requests` only when
-  `NODE_ENV=production` so a local HTTP server still works. The matcher skips `_next/static`, `_next/image`,
+  `NODE_ENV=production` so a local HTTP server still works _(the directive's condition is now the request's
+  own protocol rather than `NODE_ENV`, because WebKit upgrades every subresource on an HTTP server: see D055)_. The matcher skips `_next/static`, `_next/image`,
   `favicon.ico`, `robots.txt`, `sitemap.xml`, `icon.svg` and the OG card, which are assets or images rather
   than documents. `app/layout.tsx` reads `headers()` and stamps the nonce on the theme script; Next reads the
   same request header for its bootstrap scripts. That read makes every HTML route dynamic, including

@@ -96,7 +96,8 @@ community stats · i18n · PWA/push · counselor views · public API · predator
       _(Edinburgh extractor; live catalogue 47 awards from 25 new records.)_
 - [x] P4-T08 Deployment config and docs.
       _(`pnpm deploy:check`, HSTS preload opt-in, `docs/deployment.md`, README.)_
-- P4-T09 Full e2e on Chromium + WebKit and fresh-clone test.
+- [x] P4-T09 Full e2e on Chromium + WebKit and fresh-clone test.
+      _(78/78 across both engines; `pnpm check:fresh-clone`.)_
 - P4-T10 Final status and tag `v1.0.0`.
 
 ## Definition of done (every phase)

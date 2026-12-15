@@ -53,6 +53,17 @@ describe("CI workflow", () => {
     expect(workflowText).toContain("pgvector/pgvector:pg16");
     expect(workflowText).toContain("gitleaks/gitleaks-action@v2");
   });
+
+  it("installs both engines the browser gate runs", () => {
+    const commands = commandsOf(workflow.jobs?.browser);
+
+    expect(commands).toEqual(
+      expect.arrayContaining([
+        "pnpm exec playwright install --with-deps chromium webkit",
+        "pnpm exec playwright test",
+      ]),
+    );
+  });
 });
 
 describe("scheduled jobs workflow", () => {

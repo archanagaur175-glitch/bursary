@@ -32,7 +32,12 @@ test.describe("security headers and CSP", () => {
     expect(firstPolicy).toContain("strict-dynamic");
     expect(firstPolicy).toContain("frame-ancestors 'none'");
     expect(firstPolicy).toContain("object-src 'none'");
-    expect(firstPolicy).toContain("upgrade-insecure-requests");
+    // This suite serves plain HTTP, so the directive is correctly absent; a
+    // request a TLS proxy forwarded must carry it.
+    expect(firstPolicy).not.toContain("upgrade-insecure-requests");
+
+    const secure = await request.get("/", { headers: { "x-forwarded-proto": "https" } });
+    expect(secure.headers()["content-security-policy"]).toContain("upgrade-insecure-requests");
 
     const nonceOf = (policy: string): string => {
       const match = /'nonce-([^']+)'/.exec(policy);

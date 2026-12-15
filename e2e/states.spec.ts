@@ -40,13 +40,20 @@ test.describe("not-found, loading and sign-in states", () => {
     await page.route("**/api/auth/**", (route) => route.abort());
     await page.goto("/sign-in");
 
-    await page.locator("#name").fill("Playwright Offline");
-    await page.locator("#email").fill(`playwright-offline-${Date.now()}@example.org`);
-    await page.locator("#password").fill("correct horse battery staple");
-    await page.locator("form").getByRole("button", { name: "Create account" }).click();
-
+    // A controlled input keeps its React state, not the DOM value, so a fill
+    // that lands before hydration is wiped by the first re-render, and WebKit
+    // hydrates this page noticeably later than Chromium. Retry the whole
+    // interaction until the form answers with its message (the same class of
+    // race the palette helper covers, D047).
     const alert = page.locator('form [role="alert"]');
-    await expect(alert).toBeVisible();
+    await expect(async () => {
+      await page.locator("#name").fill("Playwright Offline");
+      await page.locator("#email").fill(`playwright-offline-${Date.now()}@example.org`);
+      await page.locator("#password").fill("correct horse battery staple");
+      await page.locator("form").getByRole("button", { name: "Create account" }).click();
+      await expect(alert).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+
     await expect(alert).toContainText(/could not|try again|failed/i);
     await expect(page.locator('form button[type="submit"]')).toBeEnabled();
   });

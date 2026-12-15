@@ -46,6 +46,12 @@ pnpm db:ping
 
 On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
+The browser suite runs on Chromium and WebKit, so install both engines once:
+
+```bash
+pnpm exec playwright install chromium webkit
+```
+
 ## Commands
 
 | Command | Purpose |

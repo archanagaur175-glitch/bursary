@@ -31,6 +31,7 @@
     "job:alerts": "node apps/web/scripts/alerts-job.mjs",
     "prepush:check": "node scripts/prepush-check.mjs",
     "deploy:check": "node scripts/deploy-check.mjs",
+    "check:fresh-clone": "node scripts/fresh-clone.mjs",
     "db:seed:validate": "pnpm --filter @bursary/db seed:validate",
     "db:seed:scholarships": "pnpm --filter @bursary/db seed:scholarships"
   },

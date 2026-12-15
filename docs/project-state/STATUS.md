@@ -1,13 +1,13 @@
-# STATUS (last updated: 2026-12-15T05:10:00Z)
+# STATUS (last updated: 2026-12-15T06:05:00Z)
 
 ## Active
 
 - Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
-  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T08 is done; P4-T09 is next; the phase ends at P4-T10.
-- Current task: P4-T08 is complete and verified. A deployment now has one check (`pnpm deploy:check`), an
-  explicit HSTS `preload` opt-in, a guide in `docs/deployment.md` and a current README.
-- Next Action (single concrete step): implement P4-T09 — run the full e2e suite on Chromium and WebKit and prove
-  a fresh clone installs, migrates, seeds, builds and passes.
+  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T09 is done; P4-T10 is next and ends the phase.
+- Current task: P4-T09 is complete and verified. The browser suite runs on Chromium and WebKit (78/78), and a
+  fresh clone with no database or secrets installs, checks, tests and builds (`pnpm check:fresh-clone`).
+- Next Action (single concrete step): implement P4-T10 — final status, merge the phase branch to `main` with
+  `--no-ff`, tag `v1.0.0`, push, and stop for the phase gate.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
   (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
   the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
@@ -20,11 +20,31 @@
   the mock extractor with a deterministic same-host Edinburgh extractor over the approved funding subsite and
   grew the catalogue to 47 live awards (D053). P4-T08 added `scripts/deployment-rules.mjs` shared by
   `next.config.ts` and `pnpm deploy:check`, gated HSTS `preload` behind `HSTS_PRELOAD=true` on an HTTPS origin,
-  and documented requirements, variables, scheduled-job secrets and single-instance limits (D054). Baseline is
-  now 111 files/775 tests, 39/39 Playwright and Lighthouse `/` 0.97 with the detail page 1.0. P4-T09 is the
-  cross-browser and fresh-clone proof.
+  and documented requirements, variables, scheduled-job secrets and single-instance limits (D054). P4-T09 added
+  the WebKit project beside Chromium, made `upgrade-insecure-requests` follow the request's own HTTPS-ness
+  rather than `NODE_ENV` (WebKit upgraded every subresource on an HTTP `next start`), and added
+  `pnpm check:fresh-clone` (D055). Baseline is 111 files/777 tests, 78/78 Playwright and Lighthouse `/` 0.97
+  with the detail page 1.0. Only P4-T10 (final status, merge, tag `v1.0.0`) remains.
 
 ## Completed (newest first)
+
+- [x] P4-T09 cross-browser gate and fresh-clone proof — the browser suite now runs on Chromium and WebKit, and a
+      clone with no database or secrets proves itself. `playwright.config.ts` adds `webkit` (`Desktop Safari`)
+      beside `chromium`, so all 39 cases run twice, and `.github/workflows/ci.yml` installs both engines
+      (`playwright install --with-deps chromium webkit`). Adding WebKit exposed a real defect: the CSP tied
+      `upgrade-insecure-requests` to `NODE_ENV=production`, and `next start` is production on a plain HTTP
+      server, so WebKit rewrote every stylesheet, font and script request to `https://localhost:3000`, failed
+      them and rendered an unstyled page. `contentSecurityPolicy(nonce, secureRequest)` now adds the directive
+      only when the request arrived over HTTPS, decided by `isSecureRequest` over the URL protocol and
+      `X-Forwarded-Proto` (D055); `e2e/security.spec.ts` asserts it is absent on plain HTTP and present for
+      `x-forwarded-proto: https`. Two specs became engine-aware: the skip-link test proves document order on
+      WebKit (Safari keeps Tab-to-links off) and focus on Chromium, and the sign-in outage test retries the whole
+      interaction because WebKit hydrates the controlled form later and wipes a pre-hydration fill. The
+      onboarding address carries a random suffix as well as the clock, so the two projects cannot sign up the
+      same account in one tick. `scripts/fresh-clone.mjs` (`pnpm check:fresh-clone`) clones the branch into a
+      temp directory, strips `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_SECRET`, `HSTS_PRELOAD` and
+      the mail pair, then runs install → typecheck → lint → test → build, keeping the clone on failure and
+      removing it on success; the database suites skip honestly. No dependency or schema change.
 
 - [x] P4-T08 deployment config and docs — a deployment now has one check, one opt-in and one guide.
       `scripts/deployment-rules.mjs` holds the rules in plain JavaScript with JSDoc types, because
@@ -317,6 +337,27 @@ the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 
 unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
+
+Phase 4 P4-T09 cross-browser gate and fresh clone (2026-12-15):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **111 files, 777 tests** (2 new: a secure-request case for `isSecureRequest` and a
+  workflow case proving both engines are installed; the CSP case now names the request rather than `NODE_ENV`).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged; no dependency or schema change.
+- `pnpm exec playwright test` → PASS — **78/78** (39 cases on Chromium and 39 on WebKit) in 1.0 min. WebKit
+  27.2 is installed locally and `playwright.config.ts` selects `Desktop Safari`. Teardown left **0**
+  `playwright-*@example.org` accounts, profiles and applications (counted against Neon).
+- WebKit's first run failed 27 cases with SSL errors: `upgrade-insecure-requests` on a plain HTTP `next start`
+  rewrote every stylesheet, font and script to `https://localhost:3000`. After the request-protocol fix the
+  engine ran 39/39; the skip-link and sign-in-outage specs then needed engine-aware handling on WebKit, and the
+  full suite passed 78/78 with no other change.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1266 ms, TBT 4 ms, CLS 0, TTFB 312 ms), and the detail page scored
+  1.0 across all four (LCP 197 ms, TBT 5 ms, CLS 0, TTFB 133 ms).
+- `pnpm check:fresh-clone` → PASS on the committed tip — a clone with no database and no secrets installed
+  (9.6 s), type-checked (26.4 s), linted (7.3 s), tested (20.2 s: **98 files/719 tests passed, 13 files/58
+  skipped** without a database) and built (26.8 s). The clone directory was removed on success.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
 
 Phase 4 P4-T08 deployment config and docs (2026-12-15):
 

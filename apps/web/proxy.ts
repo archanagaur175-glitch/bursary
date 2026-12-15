@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { contentSecurityPolicy } from "@/src/http/csp";
+import { contentSecurityPolicy, isSecureRequest } from "@/src/http/csp";
 
 /**
  * Issues a fresh CSP nonce per document request.
@@ -12,7 +12,11 @@ import { contentSecurityPolicy } from "@/src/http/csp";
  */
 export function proxy(request: NextRequest) {
   const nonce = crypto.randomUUID().replaceAll("-", "");
-  const policy = contentSecurityPolicy(nonce, process.env.NODE_ENV === "production");
+  const secure = isSecureRequest(
+    request.nextUrl.protocol,
+    request.headers.get("x-forwarded-proto"),
+  );
+  const policy = contentSecurityPolicy(nonce, secure);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

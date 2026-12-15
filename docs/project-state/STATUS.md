@@ -383,7 +383,10 @@ Release follow-up v1.0.1 (2026-12-16):
   run lost `match/query.test.ts` to a transient Neon failure; the focused suite passed 4/4 and the rerun 777/777).
 - `pnpm exec playwright test` → PASS — **78/78** in 1.2 min; teardown left **0** test accounts, profiles and
   applications.
-- `pnpm prepush:check` → PASS. Merged the fix branch to `main` with `--no-ff`, tagged `v1.0.1` and pushed.
+- `pnpm prepush:check` → PASS. Merged the fix branch to `main` with `--no-ff` (`5e318e9`), tagged `v1.0.1`
+  and pushed `main`, the fix branch and the tag.
+- Push-to-main CI `49615981916` on `5e318e9` → **PASS**: Verify success and Browser success with
+  **78 passed** (1.6 min) across Chromium and WebKit.
 
 Phase 4 P4-T10 phase gate, merge and release (2026-12-15):
 

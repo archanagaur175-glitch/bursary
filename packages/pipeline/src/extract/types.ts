@@ -18,8 +18,21 @@ export interface ExtractInput {
   fetchedAt: string;
 }
 
+export interface DiscoverInput {
+  /** Final URL of the fetched document. */
+  url: string;
+  /** Raw body, as returned by the fetcher. */
+  body: string;
+}
+
 export interface Extractor {
   /** Stable name recorded with the extraction result. */
   readonly name: string;
   extract(input: ExtractInput): Promise<ScholarshipExtraction[]>;
+  /**
+   * Optional same-host link discovery. When present, the scheduled job follows
+   * the returned URLs after the extractor's own host and path checks; a source
+   * whose extractor omits it is crawled on its entry page only.
+   */
+  discover?(input: DiscoverInput): readonly string[];
 }

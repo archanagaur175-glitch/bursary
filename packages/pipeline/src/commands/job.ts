@@ -9,7 +9,7 @@ import { dateOnly } from "@bursary/schema";
 
 import { createDatabase } from "@bursary/db";
 
-import { MockExtractor } from "../extract/mock.js";
+import { EdinburghExtractor } from "../extract/edinburgh/index.js";
 import { formatJobReport } from "../job/format.js";
 import { runPipelineJob } from "../job/run.js";
 import { loadSourceRegistry } from "../sources.js";
@@ -77,7 +77,7 @@ export async function runJob(argv: readonly string[]): Promise<number> {
     const result = await runPipelineJob({
       db: connection.db,
       registry,
-      extractor: new MockExtractor([]),
+      extractor: new EdinburghExtractor(),
       today: args.today ?? undefined,
     });
 

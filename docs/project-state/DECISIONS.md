@@ -2,6 +2,43 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D053 — A deterministic same-host Edinburgh extractor grows the catalogue, and every skipped page is skipped for a stated reason
+
+- Why: the scheduled job was honest but empty — it crawled the three approved entry pages and recorded zero
+  candidates, because `MockExtractor([])` only ever proved wiring (CR-5, D052). The catalogue stood at 22 against
+  the 60 target (CR-10). Growing it needed a real extractor, and the approved Edinburgh funding subsite was the
+  likeliest host to work: it is already approved, robots.txt allows it, and its award pages state amounts and
+  deadlines. The rules that keep the seed honest (D004, D012, D013) had to hold at the extractor boundary too, so
+  a page that does not state a fact must leave it null or be dropped, never guessed. A library HTML parser would
+  have been a new dependency and a CR; the Drupal pages are regular enough that a small reader is enough.
+- Consequence: `packages/pipeline/src/extract/edinburgh/` is the second `Extractor`.
+  `page.ts` recognises a detail page by exactly one `<main>`, an `<h1>`, a lead paragraph and an `Eligibility`
+  heading — a category or school listing carries the heading and lead but no eligibility section — clips title
+  and lead to the 300-character contract, splits sentences without breaking `11.00am`, and bounds each evidence
+  snippet to 30 words/380 characters. `fields.ts` reads amounts, deadline and status, levels, countries, study
+  country, merit/need, award type and recurrence with these refusals: an amount sentence that says "to be
+  confirmed", a past-year "this was", a top-up or "will also be awarded" supplement leaves the amount null; a
+  deadline needs a deadline/closing sentence, two distinct dates leave it null while the stated dates decide
+  status, and a single future date outranks "has now passed" for another school; a level is claimed only from
+  the sentence naming the most levels and only for levels the bounded snippet itself contains, after skipping
+  related links, widening-access text, prior-degree exclusions, undergraduate qualification clauses, pathway
+  wording and document lists, with "postgraduate" counted only before a course noun and "research degree" no
+  longer read as doctoral. A page that states no effort level (D013) or no level is skipped, not filled.
+  `discover.ts` follows only links inside `<main>`, normalises `www.ed.ac.uk` to `registryservices.ed.ac.uk` (its
+  301 target), accepts only `/student-funding/` and `/scholarships-and-student-funding/` paths, and drops files,
+  fragments, mail and off-site links. `index.ts` is the `Extractor` with its own 0.55/0.65/0.75 confidence, which
+  still enters the 60/40 verifier (D019). `crawl.ts` takes a shared rate limiter `wait` and an optional
+  `robotsFor(url)`, re-checks robots on the redirect host, discards a disallowed body and exposes `finalUrl`.
+  `job/run.ts` crawls breadth-first with one limiter and one robots cache per origin, keys `source_documents` by
+  `(source_id, url_hash)`, and caps discovery at five levels/150 pages per source per run. `sources.seed.yaml`
+  records `registryservices.ed.ac.uk` with its 2026-12-15 findings (same Drupal robots.txt, same terms, the 301
+  explained), and `commands/job.ts` constructs `EdinburghExtractor`. Live run (2026-12-14): 152 crawled, 151
+  parsed, 1 dead link (AHRC 404), 39 candidates, 25 accepted, 3 duplicates, 11 pending near-duplicate review
+  items, 0 rejected, 9 cycles, and the catalogue is 47 live awards (22 seed `source_id IS NULL` + 25 Edinburgh)
+  with the seed's passed deadline rolled over. A corrected extractor cannot re-insert an existing URL, so the
+  two earlier runs' Edinburgh rows, events, review items and crawl state were deleted before republishing. No
+  dependency or schema change.
+
 ## D052 — The daily job persists pipeline facts, and the alerts run uses the same mail path
 
 - Why: the pipeline's crawl, verification, dedupe and rollover stages proved their wiring offline, but nothing

@@ -38,16 +38,29 @@ describe.skipIf(!ready)("the sitemap rows", () => {
   it("lists every live record once, and soft-deleted rows stay out", async () => {
     if (!database) throw new Error("no database");
 
-    const records = await loadSitemapRecords(database.db);
+    // One repeatable-read snapshot for the loader and the expected set: the
+    // pipeline suites insert and remove transient awards in parallel, and two
+    // separate reads could see different catalogues.
+    const db = database.db;
+    const { records, live } = await db.transaction(
+      async (tx) => {
+        const snapshot = tx as unknown as typeof db;
+        return {
+          records: await loadSitemapRecords(snapshot),
+          live: await snapshot
+            .select({ slug: scholarships.slug })
+            .from(scholarships)
+            .where(sql`${scholarships.deleted_at} IS NULL`),
+        };
+      },
+      { isolationLevel: "repeatable read" },
+    );
+
     const slugs = records.map((record) => record.slug);
     expect(slugs.length).toBeGreaterThan(0);
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(slugs.every((slug) => slug.length > 0)).toBe(true);
 
-    const live = await database.db
-      .select({ slug: scholarships.slug })
-      .from(scholarships)
-      .where(sql`${scholarships.deleted_at} IS NULL`);
     expect(slugs.sort()).toEqual(live.map((row) => row.slug).sort());
 
     const entries = buildSitemap(records, "https://bursary.example");

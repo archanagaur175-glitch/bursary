@@ -105,6 +105,7 @@ function outcome(overrides: Partial<CrawlOutcome>): CrawlOutcome {
   return {
     source: "example-source",
     url: "https://example.org/scholarships",
+    finalUrl: "https://example.org/scholarships",
     robots: {
       fetched: true,
       allowed: true,

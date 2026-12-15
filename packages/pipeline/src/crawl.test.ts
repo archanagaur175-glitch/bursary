@@ -142,6 +142,60 @@ describe("crawl source", () => {
     );
   });
 
+  it("re-checks robots on the host a redirect lands on", async () => {
+    const fetchImpl = stubFetch((url) => {
+      if (url.pathname === "/robots.txt") {
+        return url.host === "example.org"
+          ? robotsResponse("User-agent: *\nAllow: /")
+          : robotsResponse("User-agent: *\nDisallow: /");
+      }
+      const response = new Response("<html>final</html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      });
+      Object.defineProperty(response, "url", { value: "https://other.example/final" });
+      return response;
+    });
+
+    const outcome = await crawlSource({
+      source: definition(),
+      statePath,
+      fetchImpl,
+      sleep: async () => undefined,
+    });
+
+    expect(outcome.finalUrl).toBe("https://other.example/final");
+    expect(outcome.robots.allowed).toBe(false);
+    expect(outcome.body).toBeNull();
+    expect(outcome.error).toMatch(/final host/);
+    expect(formatCrawlOutcome(outcome)).toContain("Final:   https://other.example/final");
+  });
+
+  it("keeps the body when the redirect host allows the path", async () => {
+    const body = "<html>allowed final</html>";
+    const fetchImpl = stubFetch((url) => {
+      if (url.pathname === "/robots.txt") return robotsResponse();
+      const response = new Response(body, {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      });
+      Object.defineProperty(response, "url", { value: "https://other.example/final" });
+      return response;
+    });
+
+    const outcome = await crawlSource({
+      source: definition(),
+      statePath,
+      fetchImpl,
+      sleep: async () => undefined,
+    });
+
+    expect(outcome.finalUrl).toBe("https://other.example/final");
+    expect(outcome.robots.allowed).toBe(true);
+    expect(outcome.body).toBe(body);
+    expect(outcome.contentHash).toBe(hashBody(body));
+  });
+
   it("records an HTTP failure without writing crawl state", async () => {
     const fetchImpl = stubFetch((url) =>
       url.pathname === "/robots.txt"

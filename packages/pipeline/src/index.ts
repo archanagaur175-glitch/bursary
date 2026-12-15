@@ -53,7 +53,12 @@ export {
 } from "./parse/jsonld.js";
 export { parseFeed, type FeedItem, type FeedKind, type ParsedFeed } from "./parse/rss.js";
 export { MockExtractor, type MockPage } from "./extract/mock.js";
-export type { ExtractInput, Extractor } from "./extract/types.js";
+export {
+  EdinburghExtractor,
+  discoverFundingLinks,
+  type EdinburghExtractorOptions,
+} from "./extract/edinburgh/index.js";
+export type { DiscoverInput, ExtractInput, Extractor } from "./extract/types.js";
 export { snippetStatesCurrency, snippetStatesNumber } from "./verify/claims.js";
 export { verifyExtraction, type VerificationResult } from "./verify/evidence.js";
 export {

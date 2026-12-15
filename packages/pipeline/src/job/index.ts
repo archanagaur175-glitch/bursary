@@ -1,4 +1,5 @@
 export { formatJobReport } from "./format.js";
+export { MAX_DISCOVERY_DEPTH, MAX_DISCOVERY_PAGES } from "./run.js";
 export { runPipelineJob } from "./run.js";
 export {
   classifyCrawl,

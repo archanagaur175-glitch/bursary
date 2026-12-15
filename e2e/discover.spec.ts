@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { openPalette } from "./palette";
 
@@ -16,11 +16,15 @@ test.describe("discover", () => {
       page.getByRole("heading", { level: 1, name: /find a scholarship/i }),
     ).toBeVisible();
 
+    const total = await statedTotal(page);
+    expect(total).toBeGreaterThan(1);
+    await expect(page.locator("main")).toContainText(`${total} scholarships`);
+
     const rows = page.locator(".result-row");
     await expect(rows.first()).toBeVisible();
-    const count = await rows.count();
-    expect(count).toBeGreaterThan(1);
-    await expect(page.locator("main")).toContainText(`${count} scholarships`);
+    // The catalogue states its size and the first page holds the page size,
+    // or every award when the catalogue is smaller than one page.
+    expect(await rows.count()).toBe(Math.min(total, 24));
   });
 
   test("applies a facet through the URL and clears it again", async ({ page }) => {
@@ -48,16 +52,20 @@ test.describe("discover", () => {
     test.skip(filteredTotal === 0, "no postgraduate records to page through");
 
     await page.goto("/?size=12");
+    const total = await statedTotal(page);
+    const pages = Math.ceil(total / 12);
+    test.skip(pages < 2, "the catalogue fits on one page");
+
     await expect(page.locator(".result-row")).toHaveCount(12);
-    await expect(page.getByText("Page 1 of 2")).toBeVisible();
+    await expect(page.getByText(`Page 1 of ${pages}`)).toBeVisible();
 
     await page.getByRole("link", { name: "Next" }).click();
     await expect(page).toHaveURL(/page=2/);
-    await expect(page.getByText("Page 2 of 2")).toBeVisible();
-    expect(await page.locator(".result-row").count()).toBeLessThan(12);
+    await expect(page.getByText(`Page 2 of ${pages}`)).toBeVisible();
+    await expect(page.locator(".result-row")).toHaveCount(Math.min(12, total - 12));
 
     await page.getByRole("link", { name: "Previous" }).click();
-    await expect(page.getByText("Page 1 of 2")).toBeVisible();
+    await expect(page.getByText(`Page 1 of ${pages}`)).toBeVisible();
   });
 
   test("applies a palette token to the URL and closes", async ({ page }) => {
@@ -118,3 +126,17 @@ test.describe("discover", () => {
     await expect(html).toHaveAttribute("data-theme", "light");
   });
 });
+
+/**
+ * The size the catalogue states, read from the count ticker. Nothing here
+ * hard-codes a row count: the pipeline grows the catalogue, so a deletion or a
+ * new source must not fail a browser test that is really about layout.
+ */
+async function statedTotal(page: Page): Promise<number> {
+  // `#main` is the real page; a streamed loading skeleton also renders a bare
+  // `main` for a moment, which is why the skeleton omits the id (D050).
+  const text = (await page.locator("#main").textContent()) ?? "";
+  const match = /(\d[\d,]*)\s+scholarships?/.exec(text);
+  if (!match?.[1]) throw new Error("the catalogue did not state its size");
+  return Number(match[1].replace(/,/g, ""));
+}

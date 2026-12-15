@@ -1,22 +1,25 @@
 /**
- * The scheduled pipeline run: registry → crawl → verify/dedupe → persist →
- * rollover.
+ * The scheduled pipeline run: registry → crawl (entry page + discovered
+ * pages) → verify/dedupe → persist → rollover.
  *
- * Each approved source's entry page is crawled with its stored validators,
- * classified and recorded in `source_documents`. A fetched body goes through
- * `runEndToEnd` with the configured extractor; accepted records, verification
- * events and review items are written to Postgres. Rollover then walks the live
- * catalogue. The runs overlap on one page today (the entry page) and the
- * extractor boundary is still `MockExtractor`, so a real run honestly records
- * documents with zero candidates until a real extractor exists.
+ * Each approved source is crawled breadth-first from its entry page with one
+ * shared per-host limiter and one cached robots lookup per origin. Every page's
+ * validators, hash and outcome live in `source_documents` under its own URL. A
+ * fetched body goes through `runEndToEnd` with the configured extractor; an
+ * extractor that implements `discover` contributes same-host funding links up
+ * to five levels deep, capped at 150 pages per source per run. Rollover then
+ * walks the live catalogue.
  */
 import { isNull } from "drizzle-orm";
 
 import { scholarships } from "@bursary/db";
-import type { DedupeIdentity } from "../dedupe/dedupe.js";
 
 import { crawlSource } from "../crawl.js";
+import type { DedupeIdentity } from "../dedupe/dedupe.js";
 import { runEndToEnd } from "../e2e/run.js";
+import { createHostRateLimiter, fetchRobots } from "../fetch/document.js";
+import type { RobotsRules } from "../fetch/robots.js";
+import { applyTally, persistCandidates } from "./candidates.js";
 import { classifyCrawl, loadDocumentState, upsertSourceDocument } from "./documents.js";
 import { unreachableEvent, writeVerificationEvent } from "./events.js";
 import { rolloverCatalogue } from "./rollover.js";
@@ -28,10 +31,18 @@ import type {
   PipelineJobResult,
   PipelineJobSummary,
 } from "./types.js";
-import { writeAcceptedScholarship, writeReviewItem } from "./write.js";
+
+/** Discovery limits per source per run; depth 0 is the entry page. */
+export const MAX_DISCOVERY_DEPTH = 5;
+export const MAX_DISCOVERY_PAGES = 150;
 
 interface CatalogueEntry extends DedupeIdentity {
   id: string;
+}
+
+interface QueueEntry {
+  url: string;
+  depth: number;
 }
 
 async function loadCatalogue(db: PipelineDatabase): Promise<CatalogueEntry[]> {
@@ -76,11 +87,15 @@ export async function runPipelineJob(options: PipelineJobOptions): Promise<Pipel
   const today = options.today ?? checkedAt.slice(0, 10);
 
   const registered = await upsertRegistry(db, options.registry, current);
+  const sourceIds = new Map(
+    [...registered.entries()].map(([slug, row]) => [slug, row.id] as const),
+  );
   const catalogue = await loadCatalogue(db);
   const existing: DedupeIdentity[] = [...catalogue];
   const idBySlug = new Map(catalogue.map((row) => [row.slug, row.id]));
   const summary = emptySummary(registered.size);
   const documents: CrawledDocumentSummary[] = [];
+  const wait = createHostRateLimiter({ now: () => current.getTime(), sleep: options.sleep });
 
   for (const source of options.registry) {
     if (!source.enabled || source.approval_status !== "approved") continue;
@@ -88,124 +103,112 @@ export async function runPipelineJob(options: PipelineJobOptions): Promise<Pipel
     if (!sourceRow) continue;
     const sourceId = sourceRow.id;
 
-    const previous = await loadDocumentState(db, sourceId, source.base_url);
-    const outcome = await crawlSource({
-      source,
-      url: source.base_url,
-      previousState: previous ?? null,
-      fetchImpl: options.fetchImpl,
-      sleep: options.sleep,
-      now: () => current.getTime(),
-    });
+    const robotsCache = new Map<string, Promise<RobotsRules>>();
+    const robotsFor = (target: URL): Promise<RobotsRules> => {
+      const origin = target.origin;
+      let pending = robotsCache.get(origin);
+      if (!pending) {
+        pending = fetchRobots(origin, {
+          userAgent: source.user_agent,
+          rateLimitMs: source.rate_limit_ms,
+          wait,
+          fetchImpl: options.fetchImpl,
+        });
+        robotsCache.set(origin, pending);
+      }
+      return pending;
+    };
 
-    const classification = classifyCrawl(outcome);
-    await upsertSourceDocument({ db, sourceId, outcome, classification });
+    const queue: QueueEntry[] = [{ url: source.base_url, depth: 0 }];
+    const visited = new Set<string>();
+    let crawledForSource = 0;
 
-    summary.crawled += 1;
-    summary[classification.outcome] += 1;
-    documents.push({
-      source: source.slug,
-      url: outcome.url,
-      outcome: classification.outcome,
-      status: outcome.status,
-      contentHash: outcome.contentHash,
-      error: classification.error,
-    });
+    while (queue.length > 0 && crawledForSource < MAX_DISCOVERY_PAGES) {
+      const next = queue.shift();
+      if (!next || visited.has(next.url)) continue;
+      visited.add(next.url);
+      crawledForSource += 1;
 
-    if (classification.outcome === "parsed" && outcome.body !== null) {
-      const result = await runEndToEnd({
-        extractor: options.extractor,
-        documents: [
-          {
-            url: outcome.url,
-            body: outcome.body,
-            fetchedAt: (outcome.fetchedAt ?? checkedAt).slice(0, 10),
-            httpStatus: outcome.status,
-            contentHash: outcome.contentHash,
-          },
-        ],
-        sourceSlug: source.slug,
-        checkedAt,
-        today,
-        existing,
+      const previous = await loadDocumentState(db, sourceId, next.url);
+      const outcome = await crawlSource({
+        source,
+        url: next.url,
+        previousState: previous ?? null,
+        fetchImpl: options.fetchImpl,
+        sleep: options.sleep,
+        now: () => current.getTime(),
+        wait,
+        robotsFor,
       });
 
-      for (const candidate of result.documents.flatMap((document) => document.results)) {
-        summary.candidates += 1;
+      const classification = classifyCrawl(outcome);
+      await upsertSourceDocument({ db, sourceId, outcome, classification });
 
-        if (candidate.outcome === "accepted") {
-          const record = candidate.record;
-          const slug = candidate.slug;
-          if (!record || !slug) {
-            throw new Error("Accepted candidate is missing its record or slug");
-          }
+      summary.crawled += 1;
+      summary[classification.outcome] += 1;
+      documents.push({
+        source: source.slug,
+        url: outcome.finalUrl,
+        outcome: classification.outcome,
+        status: outcome.status,
+        contentHash: outcome.contentHash,
+        error: classification.error,
+      });
 
-          const written = await writeAcceptedScholarship({
-            db,
-            sourceId,
-            slug,
-            record,
-            confidence: candidate.confidence,
-            cycles: candidate.cycles,
-            checkedAt: current,
-            contentHash: outcome.contentHash,
-          });
-          summary.accepted += 1;
-          summary.cycles += written.cycles;
-          idBySlug.set(slug, written.id);
-          existing.push({
-            slug,
-            title: record.title,
-            provider_name: record.provider_name,
-            provider_country: record.provider_country,
-            source_url: record.source_url,
-          });
-          await writeVerificationEvent({
-            db,
-            event: candidate.event,
-            sourceId,
-            scholarshipId: written.id,
-          });
-        } else {
-          if (candidate.outcome === "duplicate") summary.duplicates += 1;
-          else if (candidate.outcome === "review") summary.reviews += 1;
-          else summary.rejected += 1;
-
-          await writeVerificationEvent({
-            db,
-            event: candidate.event,
-            sourceId,
-            scholarshipId: null,
-          });
-        }
-      }
-
-      for (const item of result.reviewItems) {
-        const itemSourceId =
-          item.source_slug === null ? null : (registered.get(item.source_slug)?.id ?? null);
-        const scholarshipId =
-          item.scholarship_slug === null ? null : (idBySlug.get(item.scholarship_slug) ?? null);
-        const written = await writeReviewItem({
-          db,
-          item,
-          sourceId: itemSourceId,
-          scholarshipId,
-        });
-        if (written.inserted) summary.reviewItems += 1;
-      }
-    } else if (classification.outcome === "failed" || classification.outcome === "skipped") {
-      await writeVerificationEvent({
-        db,
-        event: unreachableEvent({
+      if (classification.outcome === "parsed" && outcome.body !== null) {
+        const result = await runEndToEnd({
+          extractor: options.extractor,
+          documents: [
+            {
+              url: outcome.finalUrl,
+              body: outcome.body,
+              fetchedAt: (outcome.fetchedAt ?? checkedAt).slice(0, 10),
+              httpStatus: outcome.status,
+              contentHash: outcome.contentHash,
+            },
+          ],
           sourceSlug: source.slug,
           checkedAt,
-          httpStatus: outcome.status,
+          today,
+          existing,
+        });
+
+        const tally = await persistCandidates({
+          db,
+          sourceId,
+          result,
+          existing,
+          idBySlug,
+          sourceIds,
+          checkedAt: current,
           contentHash: outcome.contentHash,
-          notes: classification.error,
-        }),
-        sourceId,
-        scholarshipId: null,
-      });
+        });
+        applyTally(summary, tally);
+
+        if (options.extractor.discover && next.depth < MAX_DISCOVERY_DEPTH) {
+          const links = options.extractor.discover({
+            url: outcome.finalUrl,
+            body: outcome.body,
+          });
+          for (const link of links) {
+            if (visited.has(link)) continue;
+            queue.push({ url: link, depth: next.depth + 1 });
+          }
+        }
+      } else if (classification.outcome === "failed" || classification.outcome === "skipped") {
+        await writeVerificationEvent({
+          db,
+          event: unreachableEvent({
+            sourceSlug: source.slug,
+            checkedAt,
+            httpStatus: outcome.status,
+            contentHash: outcome.contentHash,
+            notes: classification.error,
+          }),
+          sourceId,
+          scholarshipId: null,
+        });
+      }
     }
   }
 

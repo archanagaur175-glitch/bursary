@@ -1,14 +1,13 @@
-# STATUS (last updated: 2026-12-15T00:35:00Z)
+# STATUS (last updated: 2026-12-15T02:30:00Z)
 
 ## Active
 
 - Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
-  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T06 is done; P4-T07 is next; the phase ends at P4-T10.
-- Current task: P4-T06 is complete and verified. P4-T07 is blocked on one approach decision, recorded in
-  Open Questions: the job now crawls the three approved entry pages but `MockExtractor([])` yields zero
-  candidates, so growing the catalogue needs a real extractor or a documented baseline decision.
-- Next Action (single concrete step): after the human answers the P4-T07 Open Question, implement the chosen
-  extractor (or record the baseline) and run it through the job.
+  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T07 is done; P4-T08 is next; the phase ends at P4-T10.
+- Current task: P4-T07 is complete and verified. The scheduled job now extracts real awards from the approved
+  Edinburgh funding subsite; the live run published 25 awards beside the 22 seed rows, so the catalogue is 47.
+- Next Action (single concrete step): implement P4-T08 — deployment configuration and docs (`NEXT_PUBLIC_SITE_URL`,
+  `BETTER_AUTH_SECRET`, the cron secrets, HSTS `preload` only once permanently HTTPS, README/deployment guide).
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
   (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
   the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
@@ -17,11 +16,48 @@
   check plus 16 KiB body limit on every mutating JSON route, per-user/per-IP rate limits and a jitless Zod
   (D051). P4-T06 made the daily job real: `.github/workflows/cron.yml` runs the pipeline `job` command
   (registry, crawl with database validators, verification events, scholarships, review items, rollover) and the
-  bundled alerts run (due reminders and weekly digests) under `secrets.DATABASE_URL` (D052). Baseline is now
-  108 files/735 tests, 39/39 Playwright and Lighthouse `/` 0.97 with the detail page 1.0. P4-T07 must grow the
-  catalogue, which still needs a real extractor because the job runs `MockExtractor([])`.
+  bundled alerts run (due reminders and weekly digests) under `secrets.DATABASE_URL` (D052). P4-T07 replaced
+  the mock extractor with a deterministic same-host Edinburgh extractor over the approved funding subsite and
+  grew the catalogue to 47 live awards (D053). Baseline is now 110 files/762 tests, 39/39 Playwright and
+  Lighthouse `/` 0.97 with the detail page 1.0. P4-T08 is deployment configuration and docs.
 
 ## Completed (newest first)
+
+- [x] P4-T07 production dataset — the daily job now extracts real awards from the approved Edinburgh funding
+      subsite instead of recording documents with zero candidates. `packages/pipeline/src/extract/edinburgh/`
+      is a deterministic same-host reader: `page.ts` recognises a detail page by one `<main>`, an `<h1>`, a
+      lead paragraph and an `Eligibility` heading (a category or school listing has no eligibility section),
+      clips title and lead to the 300-character contract, splits sentences without breaking `11.00am`, and
+      bounds every evidence snippet to 30 words/380 characters; `fields.ts` reads amounts, deadline and status,
+      levels, countries, study country, merit/need, award type and recurrence; `discover.ts` follows only links
+      inside `<main>` on the approved host, normalises `www.ed.ac.uk` to `registryservices.ed.ac.uk` (the
+      301 target), accepts only `/student-funding/` and `/scholarships-and-student-funding/` paths, and drops
+      files, fragments, mail and off-site links; `index.ts` is the `Extractor` with its own 0.55/0.65/0.75
+      confidence, which still enters the 60/40 verifier. Honesty rules: an amount sentence that is
+      "to be confirmed", a past-year "this was", a top-up or "will also be awarded" supplement leaves the
+      amount null; a deadline needs a deadline/closing sentence and two distinct dates leave it null while the
+      stated dates decide status (a single future date outranks "has now passed" for another school); a level is
+      claimed only from the sentence that names the most levels and only for levels that the bounded snippet
+      itself contains, after skipping related links, widening-access text, prior-degree exclusions,
+      undergraduate qualification clauses, pathway wording and document lists; "postgraduate" counts only
+      before a course noun, and "research degree" no longer counts as doctoral; a page that states no effort
+      level (D013) or no level is skipped. `crawlSource` takes a shared `wait` and an optional `robotsFor(url)`,
+      re-checks robots on the redirect host, discards a disallowed body and exposes `finalUrl` (printed as
+      `Final:`); `runPipelineJob` crawls breadth-first with one limiter and one robots cache per origin, writes
+      one `source_documents` row per URL, and caps discovery at five levels/150 pages per source per run.
+      `sources.seed.yaml` records `registryservices.ed.ac.uk` with 2026-12-15 findings (same Drupal robots.txt,
+      same terms, the 301 explained), and `commands/job.ts` constructs `EdinburghExtractor`. Live run
+      (2026-12-14): 152 pages crawled, 151 parsed, 1 HTTP 404 dead link, 39 candidates, 25 accepted,
+      3 duplicates, 11 near-duplicate review items, 0 rejected, 9 cycles; the catalogue is now 47 live awards
+      and rollover has closed the seed's passed deadline. The first two runs' Edinburgh rows, events, review
+      items and crawl state were deleted before republishing, because a corrected extractor cannot re-insert a
+      URL that already exists. Tests: 27 new (24 Edinburgh unit cases including snippet-proven levels, the
+      supplement refusal, both-levels and listing/no-effort skips, discovery filtering; 2 redirect-robots crawl
+      cases; 1 Neon-guarded discovery run that crawls a discovered page and persists its record). The
+      live-count web tests (`seo`, `match`, `search`) now read the loader and the expected set in one
+      repeatable-read transaction, and the level-facet assertion accepts a sum above the award total when an
+      award states two levels. `e2e/discover.spec.ts` reads the stated catalogue size instead of hard-coding 22.
+      No dependency or schema change.
 
 - [x] P4-T06 scheduled crawl, verification, rollover and alerts — `.github/workflows/cron.yml` runs every day
       at `17 5 * * *` and by hand. Two jobs share `secrets.DATABASE_URL`: `pipeline` installs, builds the
@@ -261,6 +297,33 @@ the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 
 unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
+
+Phase 4 P4-T07 production dataset (2026-12-15):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **110 files, 762 tests** (27 new: 24 Edinburgh unit cases, 2 redirect-robots crawl
+  cases, 1 Neon-guarded discovery run). The Edinburgh cases cover snippet-proven levels, the supplement refusal,
+  both-levels and listing/no-effort skips, and discovery filtering; the discovery run crawls a discovered page
+  and persists its record. The live-count web tests (`seo`, `match`, `search`) read the loader and the expected
+  set in one repeatable-read transaction, and the level-facet assertion accepts a sum above the award total when
+  an award states two levels. Three consecutive full runs were green after that fix; a focused discover-spec run
+  first failed a hard-coded page count and passed once the spec read the stated total.
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged; no dependency or schema change.
+- `pnpm exec playwright test` → PASS — **39/39** in 43.3 s. Teardown left **0** `playwright-*@example.org`
+  accounts, profiles and applications; the **11** pending `review_queue` rows are the live run's, not test rows
+  (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1224 ms, TBT 9 ms, CLS 0, TTFB 317 ms), and the detail page scored
+  1.0 across all four (LCP 200 ms, TBT 5 ms, CLS 0, TTFB 230 ms). A first run exited 1 with an empty
+  `assertion-results.json` and no failing assertion; the immediate rerun was clean.
+- Live run `pnpm --filter @bursary/pipeline start job --json` (asOf 2026-12-14) → **152** pages crawled, **151**
+  parsed, **1** failed (HTTP 404 `…/uk-eu/research-councils/ahrc`), **39** candidates, **25** accepted, **3**
+  duplicates, **11** pending near-duplicate review items, **0** rejected, **9** cycles; the catalogue is **47**
+  live awards (22 seed + 25 Edinburgh) and rollover closed the seed's passed `2026-12-08` deadline. Neon holds
+  3 `sources`, 47 live `scholarships`, 152 `source_documents`, 39 verified + 2 unreachable events, 11 pending
+  review items and 0 test accounts/applications. The two earlier runs' Edinburgh rows, events, review items and
+  crawl state were deleted first, because a corrected extractor cannot re-insert an existing URL.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only (421 tracked text files).
 
 Phase 4 P4-T06 scheduled jobs (2026-12-15):
 
@@ -560,23 +623,20 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Open Questions
 
-- P4-T07 production dataset is now the only thing standing between the scheduled job and a larger catalogue:
-  the cron records the three approved entry pages but `MockExtractor([])` yields zero candidates, and CR-5 only
-  limited the mock to Phase 1. Three paths, none taken yet:
-  (A, recommended) a deterministic same-host extractor for the approved Edinburgh funding index and the pages
-  it links, because the host is approved, robots.txt allows it, and those pages are the likeliest to state
-  amounts and deadlines; (B) a DAAD extractor over the IDs published in `scholarships.js`, which yields more
-  records but its detail pages state no deadline; (C) accept the 22-record baseline under the CR-10 option-A
-  precedent, record P4-T07 as a documented gap and continue to P4-T08. A, B and C are in-plan and need no CR;
-  a third-party HTML parser would need one, and following EACEA's consortium links would need new per-host
-  robots/ToS sign-offs.
+- P4-T07 production dataset is resolved (2026-12-15): the human chose option A, and a deterministic same-host
+  Edinburgh extractor (D053) ran through the job, publishing 25 awards beside the 22 seed rows for a 47-record
+  live catalogue. Options B (a DAAD extractor) and C (accept the baseline) were not taken. Growing further still
+  needs either a DAAD reader over `scholarships.js`, a second approved host with signed-off robots/ToS, or more
+  in-session verified seed fetches; none of those is scheduled.
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
-- Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`.
+- Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`; the
+  Edinburgh approval was extended to its `registryservices.ed.ac.uk` 301 target on 2026-12-15.
 - Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
   fetches (Oxford, Melbourne, Monash return HTTP 403), pages that state no `effort`, and pages with no stated
-  level; they stay dropped rather than guessed (CR-10 option A).
+  level; they stay dropped rather than guessed (CR-10 option A). The pipeline now adds live records beside the
+  seed, so the catalogue is 47 while the hand-verified seed is still 22.
 
 ## Change Requests (pending / approved / rejected)
 
@@ -665,8 +725,8 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   transport writes to stdout (a redacted recipient, never the body).
 - `/filters` reads the saved filters and the latest sent digest per filter in parallel on every request (one
   `DISTINCT ON` query, bounded per filter) and is dynamic; the mailer kind is a local environment read.
-  `/matches` scores every live award in process; its candidate load measured 121 ms at 22 rows on 2026-12-14,
-  so re-measure the candidate query and the ranker when the catalogue grows.
+  `/matches` scores every live award in process; its candidate load measured 121 ms at 22 rows on 2026-12-14 and
+  the catalogue is now 47, so re-measure the candidate query and the ranker.
 - `/tracker` reads four queries (the applications, then their tasks, notes and reminders in parallel) on every
   request and is dynamic; a board with several applications measured 228 ms average over 3 runs at this size.
   Re-measure when the boards grow.
@@ -684,35 +744,44 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - `/s/[slug]` and the drawer start the detail loader and the viewer's application state together; the detail
   loader measured 229 ms and the owned-row query 149 ms average against Neon, and a server total was 107 ms
   over 5 runs. The session lookup still precedes the owned-row query on a signed-in detail visit, so the page
-  waits for two latencies; re-measure before the catalogue grows.
+  waits for two latencies; the catalogue is now 47, so re-measure at the larger size.
 - `/matches` scores every live award in process and shows the best 50. The candidate load measured 121 ms at 22
-  rows on 2026-12-14; the ranker's in-process time is not separately asserted. Re-measure when the catalogue
-  grows; a hard mismatch removes an award, while a soft preference only moves it down.
+  rows on 2026-12-14; the catalogue is now 47, and the ranker's in-process time is not separately asserted.
+  Re-measure at the larger size; a hard mismatch removes an award, while a soft preference only moves it down.
 - No committed award names a field in `eligibility.disciplines`, so the field-of-study criterion is `unknown` for
   every current row and the profile's field choices change no score yet. The criterion stays because the pipeline
   can populate it; the seed is the gap.
 - The matcher reads level, citizenship, residency, GPA, age, destination, field and need. It ignores
   `institutions`, `tags_required`/`tags_any`, `language` and the applicant's language tests, because the profile
   has no institution or tag field and the award's `language` list names languages, not scores.
-- The dataset is 22 against the 60 target; growth depends on new in-session verified fetches.
-- The only extractor is `MockExtractor` (CR-5), so the offline chain proves wiring, not extraction quality.
+- The catalogue is 47 live awards (22 hand-verified seed rows with `source_id IS NULL` plus 25 Edinburgh rows from
+  the pipeline) against the 60 plan target. The seed stays 22 until more pages are fetched in-session; the
+  pipeline is now the growth path, but only for the approved Edinburgh host.
+- There are two extractors: the deterministic Edinburgh reader (D053) and `MockExtractor` (CR-5, still used by
+  the offline fixture chain). The Edinburgh reader skips a page that states no effort level or no level, refuses
+  "to be confirmed", past-year and top-up amounts, and leaves a deadline with two distinct stated dates null, so
+  its coverage is deliberately conservative.
 - The scheduled pipeline job persists what it can prove: registry rows in `sources`, crawl state in
   `source_documents`, one `verification_events` row per candidate plus `unreachable` events for failed or
   skipped fetches, accepted scholarships with eligibility, evidence and cycles, pending and deduplicated
-  `review_queue` rows, and rollover changes. It still runs `MockExtractor([])` (CR-5), so a real run records
-  the three approved entry pages and produces zero candidates; it crawls each source's entry page only (no
-  link-following) and leaves the passed `2026-12-08` seed deadline to roll over on the first real cron run.
-  `--today <YYYY-MM-DD>` overrides the rollover day for a manual run. `pnpm job:alerts` bundles the web alerts
-  entry to git-ignored `apps/web/.jobs/alerts.mjs` with esbuild and workspace packages external. The workflow
-  only runs on the default branch (schedules and `workflow_dispatch`); its `DATABASE_URL` secret is the trust
-  boundary, and a fork or clone can dispatch only after configuring its own repository secrets.
+  `review_queue` rows, and rollover changes. It runs `EdinburghExtractor`, crawls breadth-first within the
+  Edinburgh host (five levels/150 pages per source per run, one limiter and robots cache per origin), and the
+  two other sources still crawl their entry page only. `--today <YYYY-MM-DD>` overrides the rollover day for a
+  manual run. A corrected extractor cannot re-insert an existing URL, so a re-run needs the source's prior rows
+  deleted first. `pnpm job:alerts` bundles the web alerts entry to git-ignored `apps/web/.jobs/alerts.mjs` with
+  esbuild and workspace packages external. The workflow only runs on the default branch (schedules and
+  `workflow_dispatch`); its `DATABASE_URL` secret is the trust boundary, and a fork or clone can dispatch only
+  after configuring its own repository secrets.
 - The review CLI is read/resolve only: `review approve` records the decision on the queue row and never publishes,
   merges or edits a scholarship, so the catalogue still grows only through the pipeline's verified write path
   (P4-T06). `resolved_by` is a free-text `--actor` that defaults to `admin` and is not authenticated — the
   `DATABASE_URL` holder is the trust boundary, so the column records an asserted name, not a proven identity.
   There is deliberately no web admin page or role column; adding either is a new auth surface and needs a CR.
-- The approved entry pages carry no scholarship JSON-LD; real discovery needs the link-following extractor or
-  the DAAD data file before a scheduled crawl.
+  The first live run left **11** pending near-duplicate review items (candidates between the 0.55 review and 0.9
+  duplicate trigram thresholds); `review list` shows them and they stay pending until an operator resolves them.
+- The Edinburgh funding pages carry no scholarship JSON-LD, so reading them needs the deterministic same-host
+  extractor (D053) rather than the JSON-LD/RSS parsers; the DAAD `scholarships.js` data file remains the other
+  possible source. A third-party HTML parser would be a new dependency and need a CR.
 - EACEA sends no validators and Edinburgh answers `200` despite `If-None-Match`; hashing still detects change.
 - robots.txt parsing and claim checks exist twice (`packages/db/src/seed/*` and `packages/pipeline/src/*`);
   consolidate when the one-off seed scripts retire.

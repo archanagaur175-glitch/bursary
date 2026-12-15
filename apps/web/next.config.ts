@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { hstsValue } from "../../scripts/deployment-rules.mjs";
+
 /**
  * `next dev` otherwise writes its own `AGENTS.md` into `apps/web` and appends
  * upgrade reminders to tracked files on every run. This repository keeps its
@@ -35,7 +37,9 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           {
             key: "Strict-Transport-Security",
-            value: "max-age=63072000; includeSubDomains; preload",
+            // `preload` is an explicit opt-in on a permanent HTTPS origin (D054);
+            // the list is effectively irreversible once a browser has shipped it.
+            value: hstsValue(process.env),
           },
         ],
       },

@@ -1,13 +1,13 @@
-# STATUS (last updated: 2026-12-15T02:30:00Z)
+# STATUS (last updated: 2026-12-15T05:10:00Z)
 
 ## Active
 
 - Phase: 4 — Polish, testing, deployment | branch `phase/4-polish-testing-deployment`, created from `main`
-  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T07 is done; P4-T08 is next; the phase ends at P4-T10.
-- Current task: P4-T07 is complete and verified. The scheduled job now extracts real awards from the approved
-  Edinburgh funding subsite; the live run published 25 awards beside the 22 seed rows, so the catalogue is 47.
-- Next Action (single concrete step): implement P4-T08 — deployment configuration and docs (`NEXT_PUBLIC_SITE_URL`,
-  `BETTER_AUTH_SECRET`, the cron secrets, HSTS `preload` only once permanently HTTPS, README/deployment guide).
+  at `8eb3530` after `CONTINUE: PHASE 4`. P4-T08 is done; P4-T09 is next; the phase ends at P4-T10.
+- Current task: P4-T08 is complete and verified. A deployment now has one check (`pnpm deploy:check`), an
+  explicit HSTS `preload` opt-in, a guide in `docs/deployment.md` and a current README.
+- Next Action (single concrete step): implement P4-T09 — run the full e2e suite on Chromium and WebKit and prove
+  a fresh clone installs, migrates, seeds, builds and passes.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
   (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
   the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
@@ -18,10 +18,30 @@
   (registry, crawl with database validators, verification events, scholarships, review items, rollover) and the
   bundled alerts run (due reminders and weekly digests) under `secrets.DATABASE_URL` (D052). P4-T07 replaced
   the mock extractor with a deterministic same-host Edinburgh extractor over the approved funding subsite and
-  grew the catalogue to 47 live awards (D053). Baseline is now 110 files/762 tests, 39/39 Playwright and
-  Lighthouse `/` 0.97 with the detail page 1.0. P4-T08 is deployment configuration and docs.
+  grew the catalogue to 47 live awards (D053). P4-T08 added `scripts/deployment-rules.mjs` shared by
+  `next.config.ts` and `pnpm deploy:check`, gated HSTS `preload` behind `HSTS_PRELOAD=true` on an HTTPS origin,
+  and documented requirements, variables, scheduled-job secrets and single-instance limits (D054). Baseline is
+  now 111 files/775 tests, 39/39 Playwright and Lighthouse `/` 0.97 with the detail page 1.0. P4-T09 is the
+  cross-browser and fresh-clone proof.
 
 ## Completed (newest first)
+
+- [x] P4-T08 deployment config and docs — a deployment now has one check, one opt-in and one guide.
+      `scripts/deployment-rules.mjs` holds the rules in plain JavaScript with JSDoc types, because
+      `apps/web/next.config.ts` and a Node script must import the same file (D003, D054): `deploymentOrigin`
+      normalises `NEXT_PUBLIC_SITE_URL`, `hstsPreloadEnabled` is true only for `HSTS_PRELOAD=true` plus an
+      `https` origin, `hstsValue` returns `max-age=63072000; includeSubDomains[; preload]`, and
+      `deploymentProblems` names a missing or non-postgres `DATABASE_URL`, a missing or sub-32-character
+      `BETTER_AUTH_SECRET`, a missing/malformed/path-bearing/non-HTTPS origin, a non-boolean `HSTS_PRELOAD`, a
+      preload opt-in that cannot take effect, and a half-set `RESEND_API_KEY`/`MAIL_FROM` pair — never a value.
+      `scripts/deploy-check.mjs` (`pnpm deploy:check`) prints `PASS` or `FAIL <problem>` and exits 1; it reads the
+      process environment only, so the guide says a local `.env` is not consulted. `next.config.ts` now sends
+      `hstsValue(process.env)` instead of a hard-coded `preload`, and `.env.example` documents the opt-in's
+      "permanently HTTPS" gate and the rebuild it needs. `docs/deployment.md` covers requirements, the variable
+      table (with build-time vs runtime), the build/run sequence, database seeding, the cron secrets and
+      variables, headers/caching/rendering, health checks and the known single-instance limits; it names no
+      hosting vendor. `README.md` states the current phase, links the guide, lists the real commands and adds
+      `docs/deployment.md` to the layout. No dependency or schema change.
 
 - [x] P4-T07 production dataset — the daily job now extracts real awards from the approved Edinburgh funding
       subsite instead of recording documents with zero candidates. `packages/pipeline/src/extract/edinburgh/`
@@ -297,6 +317,27 @@ the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 
 unset until P4-T08. Blocked: nothing.
 
 ## Verification Log
+
+Phase 4 P4-T08 deployment config and docs (2026-12-15):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **111 files, 775 tests** (13 new deployment-configuration cases: required values, secret
+  length and non-echo, origin shape and trailing slash, mail pair, invalid `HSTS_PRELOAD`, the four preload
+  branches, and two cases that import `next.config.ts` and read its headers).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged; the config imports the shared
+  `.mjs` module without a new dependency.
+- HSTS proved on real builds: the local build answered `max-age=63072000; includeSubDomains` on `/`; a build with
+  `HSTS_PRELOAD=true` and `NEXT_PUBLIC_SITE_URL=https://bursary.example` answered
+  `max-age=63072000; includeSubDomains; preload`. Both servers answered with a nonce CSP. The build was then
+  rebuilt without the opt-in for the suite.
+- `pnpm deploy:check` in a bare shell → exit 1 with exactly three problems (`DATABASE_URL`,
+  `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`); with placeholder values exported → `PASS`, exit 0. No value is
+  printed in either case.
+- `pnpm exec playwright test` → PASS — **39/39** in 47.0 s. Teardown left **0** `playwright-*@example.org`
+  accounts, profiles and applications (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1231 ms, TBT 9 ms, CLS 0, TTFB 315 ms), and the detail page scored
+  1.0 across all four (LCP 200 ms, TBT 6 ms, CLS 0, TTFB 421 ms).
 
 Phase 4 P4-T07 production dataset (2026-12-15):
 
@@ -667,10 +708,11 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - The onboarding form does not render language tests: a stored `languageTests` value is carried through a save,
   but there is no control to enter it yet. The matcher reads need from the single tri-state answer and ignores
   language tests entirely.
-- `BETTER_AUTH_SECRET` lives only in the untracked `.env` locally; the CI browser job now generates an ephemeral
+- `BETTER_AUTH_SECRET` lives only in the untracked `.env` locally; the CI browser job generates an ephemeral
   one per run. Better Auth refuses to sign or read a session on its default secret in production (the v0.3.0
   Browser run failed on exactly that), so a deployment must set a persistent secret or sessions will not work at
-  all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL` (still localhost until P4-T08).
+  all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL`; `pnpm deploy:check` names both if they are
+  missing (`scripts/deployment-rules.mjs`).
 - `profiles.user_id`, `applications.user_id` and `saved_filters.user_id` are plain text columns with no foreign
   key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; add the
   FKs (with a cleanup) before accounts can be closed by a user.
@@ -690,8 +732,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - `style-src 'self' 'unsafe-inline'` is deliberate: Next and React write style attributes and a few style
   elements in the error documents. Tightening it needs hashes for those and a fresh audit.
 - `Strict-Transport-Security` is sent from every response, including a local HTTP server (browsers ignore it
-  there). `preload` is a deployment decision: only add the domain to the preload list once it is permanently
-  HTTPS (P4-T08).
+  there). `preload` is now an explicit opt-in: `HSTS_PRELOAD=true` adds it only when `NEXT_PUBLIC_SITE_URL` is
+  `https`, otherwise the header omits it (D054). The value is read at build time, so changing the opt-in needs a
+  rebuild; a domain should be submitted to the preload list only once it is permanently HTTPS.
 - Zod's JIT is disabled in `packages/schema/src/zod.ts` because its `Function("")` probe is an eval attempt
   that a strict CSP blocks and Chrome reports. Parsing stays correct; it simply uses the interpreted path on
   both server and client at this catalogue size.
@@ -804,8 +847,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   rollover cycles are persisted (Phase 4). The two facts come from different columns; the card shows both rather
   than deriving one from the other or overwriting either.
 - Canonical links, `og:url` and the JSON-LD `url` come from `NEXT_PUBLIC_SITE_URL`; unset, they fall back to
-  `http://localhost:3000` (honest for local builds, wrong for a public deployment). The deployment task P4-T08 must
-  set it, and `pnpm build` inlines it, so changing it needs a rebuild rather than a restart.
+  `http://localhost:3000` (honest for local builds, wrong for a public deployment). A deployment must set it —
+  `pnpm deploy:check` reports the fallback — and `pnpm build` inlines it, so changing it needs a rebuild rather
+  than a restart.
 - `next/og`'s Satori build in Next 16.5 cannot parse a variable font (fontkit never reads `name`, so every
   `fvar` table throws); `src/fonts/static.ts` flattens each face to its default instance, so only the default
   weight is drawn. Drop the flattening when the renderer reads `fvar`.

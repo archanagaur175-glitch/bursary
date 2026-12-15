@@ -4,8 +4,9 @@
 
 Hyper-tailored scholarship discovery and application tracking.
 
-> Status: Phase 0 complete — repository, tooling, CI and database checks are in place. The Discover
-> surface and the sourcing pipeline follow in Phases 1–2.
+> Status: Phase 4 — polish, testing and deployment. Phases 0–3 are released (`v0.3.1`); the catalogue is
+> served from Postgres and the sourcing job runs daily in GitHub Actions. Deployment is described in
+> [docs/deployment.md](docs/deployment.md).
 
 ## What this will be
 
@@ -55,7 +56,12 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 | `pnpm lint` | ESLint |
 | `pnpm test` | Vitest unit tests |
 | `pnpm e2e` | Playwright end-to-end tests |
+| `pnpm check:contrast` | Audit every token pair against WCAG 2.2 |
+| `pnpm lighthouse` | Build and check the Lighthouse budgets |
 | `pnpm db:ping` | Verify database connectivity and extensions |
+| `pnpm job:pipeline` | Run the crawl, verification, write and rollover job |
+| `pnpm job:alerts` | Deliver due reminders and weekly digests |
+| `pnpm deploy:check` | Check a deployment's environment without printing values |
 | `pnpm prepush:check` | Public-repo safety checklist (run before every push) |
 
 ## Layout
@@ -66,7 +72,15 @@ packages/schema       Shared Zod contracts and types
 packages/db           Drizzle schema, migrations and seeds
 packages/pipeline     Sourcing pipeline CLI
 docs/project-state    Rules, plan, status and decisions
+docs/deployment.md    What a deployment needs and how to verify it
 ```
+
+## Deployment
+
+Bursary runs on any Node 22 host with a Postgres database that provides
+`pg_trgm` and `vector`. The required variables, the build and run sequence, the
+scheduled-job secrets and the known single-instance limits are all in
+[docs/deployment.md](docs/deployment.md).
 
 ## Quality gates
 

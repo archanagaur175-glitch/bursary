@@ -2,6 +2,31 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D054 — HSTS preload is an explicit opt-in, the deployment check is a plain script, and the guide names no host
+
+- Why: `Strict-Transport-Security: …; preload` was sent by every response, including a local HTTP server, and a
+  preload submission is effectively irreversible once browsers distribute it — so a domain that was not
+  permanently HTTPS could be locked into HTTPS mistakes it cannot recall. Separately, the values a deployment
+  must supply (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, the mail pair) were only described
+  in prose, and a missing secret fails silently by signing everyone out on each restart. A deployment guide also
+  had to avoid two traps: guessing a hosting vendor the human never chose, and adding a runtime dependency for a
+  check that is one function.
+- Consequence: `scripts/deployment-rules.mjs` is plain JavaScript with JSDoc types, shared by
+  `apps/web/next.config.ts` (which now sends `hstsValue(process.env)`) and `scripts/deploy-check.mjs`
+  (`pnpm deploy:check`). `hstsPreloadEnabled` returns true only for `HSTS_PRELOAD=true` **and** an `https`
+  `NEXT_PUBLIC_SITE_URL`, so the header keeps `max-age=63072000; includeSubDomains` otherwise; both branches
+  were proved on a real build (local build omitted `preload`, an `HSTS_PRELOAD=true` build with an `https`
+  origin sent it). `deploymentProblems` reports a missing or non-postgres `DATABASE_URL`, a missing or short
+  `BETTER_AUTH_SECRET`, a missing, malformed, path-bearing or non-HTTPS origin, a non-boolean `HSTS_PRELOAD`, a
+  preload opt-in that cannot take effect, and a half-set `RESEND_API_KEY`/`MAIL_FROM` pair — never a value.
+  The check reads the process environment only, so a local `.env` is not consulted; the guide says so and shows
+  the exported-values form. `HSTS_PRELOAD` is documented in `.env.example` with the "permanently HTTPS" gate, and
+  is read at build time like `NEXT_PUBLIC_SITE_URL`, so changing it needs a rebuild. `docs/deployment.md` covers
+  requirements, the variable table, the build/run sequence, the cron secrets and variables, headers and rendering,
+  health checks, and the known single-instance limits (in-process rate limits, no email verification or reset, no
+  `user_id` foreign keys, console mail, 50-row reminder batch); it deliberately names no hosting vendor. `README`
+  now shows the current phase, links the guide, and lists the real command set. No dependency or schema change.
+
 ## D053 — A deterministic same-host Edinburgh extractor grows the catalogue, and every skipped page is skipped for a stated reason
 
 - Why: the scheduled job was honest but empty — it crawled the three approved entry pages and recorded zero

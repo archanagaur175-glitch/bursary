@@ -15,6 +15,7 @@ import { revalidatePath } from "next/cache";
 
 import { getSession } from "../auth/session";
 import { serverDatabase } from "../db/server";
+import { ACTION_LIMIT, ACTION_TOO_MANY } from "../http/limiters";
 import { selectMailer } from "../mail/mailer";
 import { siteUrl } from "../site";
 
@@ -35,6 +36,9 @@ function plural(count: number): string {
 export async function deliverRemindersAction(): Promise<ReminderDeliveryResult> {
   const session = await getSession();
   if (!session) return { ok: false, message: ENDED };
+  if (!ACTION_LIMIT.check(session.user.id).allowed) {
+    return { ok: false, message: ACTION_TOO_MANY };
+  }
 
   try {
     const mailer = selectMailer();

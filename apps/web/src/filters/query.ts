@@ -10,7 +10,7 @@
  * The row keeps the column's default weekly frequency; the digest job that
  * consumes it is P4-T06, so no control pretends to schedule one.
  */
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 
 import { alertDigests, savedFilters } from "@bursary/db";
 import {
@@ -25,9 +25,9 @@ import {
 
 import type { ServerDatabase } from "../db/server";
 
-type SavedFilterRow = typeof savedFilters.$inferSelect;
+export type SavedFilterRow = typeof savedFilters.$inferSelect;
 
-function toSavedFilter(row: SavedFilterRow): SavedFilter {
+export function toSavedFilter(row: SavedFilterRow): SavedFilter {
   const parsed = scholarshipFilterSchema.safeParse(row.query ?? {});
 
   return savedFilterSchema.parse({
@@ -121,17 +121,25 @@ export async function removeFilter(
   return rows.length > 0;
 }
 
-/** The latest sent digest per filter, for the "last digest" line. */
+/**
+ * The latest sent digest per filter, for the "last digest" line.
+ *
+ * When `filterIds` is omitted the account's whole list is read in one query,
+ * so the page can fetch the filters and their digest lines together. The
+ * `DISTINCT ON` keeps one row per filter at the database instead of loading
+ * every weekly digest the account ever received, and an unsent (pending) row
+ * is excluded so it never hides the last sent one.
+ */
 export async function latestDigests(
   db: ServerDatabase,
   userId: string,
-  filterIds: readonly string[],
+  filterIds?: readonly string[],
 ): Promise<Map<string, DigestSummary>> {
   const summaries = new Map<string, DigestSummary>();
-  if (filterIds.length === 0) return summaries;
+  if (filterIds && filterIds.length === 0) return summaries;
 
   const rows = await db
-    .select({
+    .selectDistinctOn([alertDigests.saved_filter_id], {
       savedFilterId: alertDigests.saved_filter_id,
       periodEnd: alertDigests.period_end,
       sentAt: alertDigests.sent_at,
@@ -139,12 +147,16 @@ export async function latestDigests(
     })
     .from(alertDigests)
     .where(
-      and(eq(alertDigests.user_id, userId), inArray(alertDigests.saved_filter_id, [...filterIds])),
+      and(
+        eq(alertDigests.user_id, userId),
+        isNotNull(alertDigests.sent_at),
+        filterIds ? inArray(alertDigests.saved_filter_id, [...filterIds]) : undefined,
+      ),
     )
-    .orderBy(desc(alertDigests.period_end));
+    .orderBy(alertDigests.saved_filter_id, desc(alertDigests.period_end));
 
   for (const row of rows) {
-    if (!row.sentAt || summaries.has(row.savedFilterId)) continue;
+    if (!row.sentAt) continue;
 
     const payload = digestPayloadSchema.safeParse(row.payload);
     summaries.set(row.savedFilterId, {

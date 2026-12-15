@@ -18,12 +18,23 @@ interface InterceptedDetailProps {
 export default async function InterceptedScholarshipPage({ params }: InterceptedDetailProps) {
   const { slug } = await params;
   const today = new Date().toISOString().slice(0, 10);
+  const db = serverDatabase();
+
+  // The record and the viewer's tracker state are independent; read them in
+  // parallel so opening the drawer waits for one database latency, not two.
+  const applicationPromise: Promise<ApplicationState> = loadDetailApplicationState(db, slug).catch(
+    (error) => {
+      console.error("application state failed:", error instanceof Error ? error.name : "unknown");
+      return { status: "unavailable" } as const;
+    },
+  );
 
   let detail: Awaited<ReturnType<typeof loadScholarshipDetail>>;
   try {
-    detail = await loadScholarshipDetail(serverDatabase(), slug);
+    detail = await loadScholarshipDetail(db, slug);
   } catch (error) {
     console.error("scholarship detail failed:", error instanceof Error ? error.name : "unknown");
+    await applicationPromise;
     return (
       <DrawerShell>
         <DetailUnavailable />
@@ -31,15 +42,12 @@ export default async function InterceptedScholarshipPage({ params }: Intercepted
     );
   }
 
-  if (!detail) notFound();
-
-  let application: ApplicationState;
-  try {
-    application = await loadDetailApplicationState(serverDatabase(), slug);
-  } catch (error) {
-    console.error("application state failed:", error instanceof Error ? error.name : "unknown");
-    application = { status: "unavailable" };
+  if (!detail) {
+    await applicationPromise;
+    notFound();
   }
+
+  const application = await applicationPromise;
 
   return (
     <DrawerShell>

@@ -236,4 +236,21 @@ describe.skipIf(!ready)("the tracker store", { timeout: 30_000 }, () => {
     expect(entry?.notes.some((row) => row.id === note.id)).toBe(true);
     expect(entry?.reminders.some((row) => row.id === reminder.reminder.id)).toBe(true);
   });
+
+  it(
+    "reads a board with its children inside the latency budget",
+    async () => {
+      await savedAward(firstUser);
+      await loadTracker(db(), firstUser);
+      const runs = 3;
+      const started = performance.now();
+      for (let index = 0; index < runs; index += 1) {
+        await loadTracker(db(), firstUser);
+      }
+      const average = (performance.now() - started) / runs;
+      console.log(`tracker average ${average.toFixed(1)} ms over ${runs} runs`);
+      expect(average).toBeLessThan(1500);
+    },
+    30_000,
+  );
 });

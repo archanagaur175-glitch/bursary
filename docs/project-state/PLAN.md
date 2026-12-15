@@ -86,16 +86,20 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 
 ## Phase 4 — Polish, testing, deployment
 
-- P4-T01 Motion polish and reduced-motion audit.
-- P4-T02 Performance to budgets.
-- P4-T03 SEO: sitemap, robots, canonicals, OG.
-- P4-T04 Error, empty and loading states everywhere.
-- P4-T05 Security: headers, CSP, rate limits, input validation, dependency audit.
-- P4-T06 GitHub Actions cron for crawl, verify, rollover, alerts.
-- P4-T07 Production dataset via the pipeline (sources pre-approved).
-- P4-T08 Deployment config and docs.
-- P4-T09 Full e2e on Chromium + WebKit and fresh-clone test.
-- P4-T10 Final status and tag `v1.0.0`.
+- [x] P4-T01 Motion polish and reduced-motion audit.
+- [x] P4-T02 Performance to budgets.
+- [x] P4-T03 SEO: sitemap, robots, canonicals, OG.
+- [x] P4-T04 Error, empty and loading states everywhere.
+- [x] P4-T05 Security: headers, CSP, rate limits, input validation, dependency audit.
+- [x] P4-T06 GitHub Actions cron for crawl, verify, rollover, alerts.
+- [x] P4-T07 Production dataset via the pipeline (sources pre-approved).
+      _(Edinburgh extractor; live catalogue 47 awards from 25 new records.)_
+- [x] P4-T08 Deployment config and docs.
+      _(`pnpm deploy:check`, HSTS preload opt-in, `docs/deployment.md`, README.)_
+- [x] P4-T09 Full e2e on Chromium + WebKit and fresh-clone test.
+      _(78/78 across both engines; `pnpm check:fresh-clone`.)_
+- [x] P4-T10 Final status and tag `v1.0.0`.
+      _(Phase gate green; merged `--no-ff`, tag `v1.0.0`.)_
 
 ## Definition of done (every phase)
 

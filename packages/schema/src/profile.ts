@@ -7,7 +7,7 @@
  * in `profiles` (snake_case); this module is the shared shape the form, the
  * savers and P3-T03's matcher all agree on.
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 import { gpaValue, iso2Code } from "./common.js";
 import { EDUCATION_LEVELS } from "./enums.js";

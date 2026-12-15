@@ -14,7 +14,7 @@ interface NoteRouteProps {
 /** Adds one note to an owned application. */
 export async function POST(request: Request, { params }: NoteRouteProps) {
   const { id } = await params;
-  const auth = await authorisedApplication(id);
+  const auth = await authorisedApplication(request, id);
   if (!auth.ok) return auth.response;
 
   const body = await readBody(request, (input) => noteInputSchema.safeParse(input));

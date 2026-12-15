@@ -12,6 +12,15 @@ import type { ScholarshipDetail } from "./detail";
 
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
+/**
+ * A card changes only when its record is re-verified, and the slug is its whole
+ * address, so a CDN may hold it for a day and keep serving it while refreshing.
+ * Browsers revalidate every time, which keeps a corrected card from lingering on
+ * the device that asked for it next.
+ */
+export const OG_CACHE_CONTROL =
+  "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800";
+
 export const OG_COLORS = {
   paper: "#faf6ee",
   surface: "#ffffff",

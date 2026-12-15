@@ -7,7 +7,12 @@
  * skipped; a near-duplicate goes to the review list; only a genuinely new
  * record is accepted and rolled over.
  */
-import type { ReviewItem, ScholarshipExtraction, ScholarshipStatus } from "@bursary/schema";
+import type {
+  ReviewItem,
+  ScholarshipExtraction,
+  ScholarshipStatus,
+  VerificationEvent,
+} from "@bursary/schema";
 
 import { sha256Hex } from "../dedupe/canonical.js";
 import { dedupeCandidate, type DedupeIdentity } from "../dedupe/dedupe.js";
@@ -52,6 +57,10 @@ export interface CandidateResult {
   matched_slug: string | null;
   reason: string | null;
   cycles: CycleDraft[];
+  /** Verified record (with its rolled-over status) for an accepted candidate; null otherwise. */
+  record: ScholarshipExtraction | null;
+  /** Verification event for this candidate, ready to persist. */
+  event: VerificationEvent;
 }
 
 export interface DocumentResult {
@@ -113,6 +122,7 @@ function rejected(
   candidate: ScholarshipExtraction,
   reason: string | null,
   confidence: number,
+  event: VerificationEvent,
 ): CandidateResult {
   return {
     slug: null,
@@ -125,6 +135,8 @@ function rejected(
     matched_slug: null,
     reason,
     cycles: [],
+    record: null,
+    event,
   };
 }
 
@@ -169,7 +181,7 @@ export async function runEndToEnd(input: EndToEndInput): Promise<EndToEndResult>
 
       if (!report.ok || !record) {
         summary.rejected += 1;
-        results.push(rejected(candidate, report.rejectedReason, report.confidence));
+        results.push(rejected(candidate, report.rejectedReason, report.confidence, report.event));
         continue;
       }
 
@@ -190,6 +202,8 @@ export async function runEndToEnd(input: EndToEndInput): Promise<EndToEndResult>
           matched_slug: dedupe.matched?.slug ?? null,
           reason: dedupe.reason,
           cycles: [],
+          record: null,
+          event: report.event,
         });
         continue;
       }
@@ -208,12 +222,21 @@ export async function runEndToEnd(input: EndToEndInput): Promise<EndToEndResult>
           matched_slug: dedupe.matched?.slug ?? null,
           reason: dedupe.reason,
           cycles: [],
+          record: null,
+          event: report.event,
         });
         continue;
       }
 
       const rollover = rolloverRecord(record, input.today);
       const status = rollover.status;
+      const stored: ScholarshipExtraction = {
+        ...record,
+        status,
+        // The page was fetched this session; stamp that day when the extractor
+        // did not state one.
+        last_verified_at: record.last_verified_at ?? document.fetchedAt,
+      };
       accepted.push(identity);
       taken.add(slug);
       summary.accepted += 1;
@@ -230,6 +253,8 @@ export async function runEndToEnd(input: EndToEndInput): Promise<EndToEndResult>
         matched_slug: null,
         reason: rollover.reason,
         cycles: rollover.cycles,
+        record: stored,
+        event: report.event,
       });
     }
 
@@ -261,9 +286,7 @@ export function formatEndToEndReport(result: EndToEndResult, today: string): str
       const status = row.status ? ` ${row.status}` : "";
       const match = row.matched_slug ? ` ~ ${row.matched_slug}` : "";
       const confidence = row.confidence.toFixed(3);
-      lines.push(
-        `  ${row.outcome.padEnd(10)} ${slug}${status}${match}  (${confidence})`,
-      );
+      lines.push(`  ${row.outcome.padEnd(10)} ${slug}${status}${match}  (${confidence})`);
       if (row.reason) lines.push(`             ${row.reason}`);
     }
   }

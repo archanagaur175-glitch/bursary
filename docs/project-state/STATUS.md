@@ -1,29 +1,217 @@
-# STATUS (last updated: 2026-12-13T03:35:00Z)
+# STATUS (last updated: 2026-12-15T06:45:00Z)
 
 ## Active
 
-- Phase: 3 — Matching, tracker, alerts | **released at tag `v0.3.1`** on 2026-12-13, merged to `main` with
-  `--no-ff`. `v0.3.0` had a red CI Browser job (no `BETTER_AUTH_SECRET` in CI and a mismatched site origin);
-  `v0.3.1` fixes the workflow. The one GitHub-authored merge commit carrying a personal email was rewritten to
-  the noreply identity and force-pushed with the human's approval; rewritten `main` CI `49114820280` is green.
-  Awaiting `CONTINUE: PHASE 4`; nothing in Phase 4 starts before that phrase.
-- Current task: P3-T10 is done (phase gate, merge, tag, CI fix and the commit-email resolution).
-- Next Action (single concrete step): wait for `CONTINUE: PHASE 4`, then P4-T01 (motion polish and
-  reduced-motion audit).
-- Resume Snapshot: `/tracker` is a session-only, `noindex` board of seven columns over the applications API.
-  Above the board, `ReminderTools` shows how many reminders are due and offers `Send due reminders`;
-  `deliverRemindersAction` re-reads the session and calls `deliverDueReminders`, which selects
-  `status = 'scheduled' AND send_at <= now`, mails each row through `selectMailer()`, and marks it sent only
-  after the transport accepted — a refusal stays scheduled. The action names the console transport instead of
-  claiming an email. `/tracker/calendar.ics` exports the owned applications' stated deadlines as RFC 5545
-  (CRLF, escaping, 75-octet folding, an exclusive all-day `DTEND`, and scheduled reminders as `VALARM`), answers
-  401 signed out and 503 on a failed read. Saved filters and digests (P3-T06) remain on `/filters`.
-  `bursary-pipeline review list|resolve` is the admin surface, gated by `DATABASE_URL` rather than a web role;
-  it records a decision on one pending row and does not rewrite the catalogue. `src/applications/authorization.test.ts`
-  and `src/filters/authorization.test.ts` drive the shipped handlers and actions against Neon with a mocked
-  session, proving 401/400/404 parity and owner isolation (D046). Phase 3 is released; P4-T01 is next.
+- Phase: 4 — Polish, testing, deployment — complete and released as `v1.0.0`. The approved plan has no further
+  task; work stops here for the human's next instruction.
+- Current task: P4-T10 is complete. The branch was re-verified on its tip, merged to `main` with `--no-ff`,
+  tagged `v1.0.0` and pushed.
+- Next Action (single concrete step): none inside the approved plan. A new phase, a change request, or a hosting
+  decision is the human's call.
+- Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
+  (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
+  the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
+  error boundary, global error document, loading skeletons and `Notice` panels (D050); P4-T05 added a
+  per-request nonce Content-Security-Policy from `apps/web/proxy.ts`, static security headers, a same-origin
+  check plus 16 KiB body limit on every mutating JSON route, per-user/per-IP rate limits and a jitless Zod
+  (D051). P4-T06 made the daily job real: `.github/workflows/cron.yml` runs the pipeline `job` command
+  (registry, crawl with database validators, verification events, scholarships, review items, rollover) and the
+  bundled alerts run (due reminders and weekly digests) under `secrets.DATABASE_URL` (D052). P4-T07 replaced
+  the mock extractor with a deterministic same-host Edinburgh extractor over the approved funding subsite and
+  grew the catalogue to 47 live awards (D053). P4-T08 added `scripts/deployment-rules.mjs` shared by
+  `next.config.ts` and `pnpm deploy:check`, gated HSTS `preload` behind `HSTS_PRELOAD=true` on an HTTPS origin,
+  and documented requirements, variables, scheduled-job secrets and single-instance limits (D054). P4-T09 added
+  the WebKit project beside Chromium, made `upgrade-insecure-requests` follow the request's own HTTPS-ness
+  rather than `NODE_ENV` (WebKit upgraded every subresource on an HTTP `next start`), and added
+  `pnpm check:fresh-clone` (D055). P4-T10 re-verified the tip and released `v1.0.0`. Baseline is 111 files/777
+  tests, 78/78 Playwright and Lighthouse `/` 0.97 with the detail page 1.0.
 
 ## Completed (newest first)
+
+- [x] P4-T10 final status and release — Phase 4 closed and tagged `v1.0.0`. The branch tip `f35df46` (docs-only
+      since P4-T09) was re-verified end to end, merged to `main` with `--no-ff`, tagged and pushed. Gate:
+      typecheck, lint, contrast (4), **111 files/777 tests**, build (**23 routes plus `ƒ Proxy (Middleware)`**),
+      **78/78 Playwright** (39 Chromium + 39 WebKit) with axe on both engines, Lighthouse `/` 0.97 and the
+      detail page 1.0, `pnpm check:fresh-clone` and `pnpm prepush:check`. Teardown left zero test accounts,
+      profiles and applications. No code, dependency or schema change in this task; the release carries the 47
+      live awards (22 seed + 25 Edinburgh), the daily job, the deployment check and the cross-browser gate.
+
+- [x] P4-T09 cross-browser gate and fresh-clone proof — the browser suite now runs on Chromium and WebKit, and a
+      clone with no database or secrets proves itself. `playwright.config.ts` adds `webkit` (`Desktop Safari`)
+      beside `chromium`, so all 39 cases run twice, and `.github/workflows/ci.yml` installs both engines
+      (`playwright install --with-deps chromium webkit`). Adding WebKit exposed a real defect: the CSP tied
+      `upgrade-insecure-requests` to `NODE_ENV=production`, and `next start` is production on a plain HTTP
+      server, so WebKit rewrote every stylesheet, font and script request to `https://localhost:3000`, failed
+      them and rendered an unstyled page. `contentSecurityPolicy(nonce, secureRequest)` now adds the directive
+      only when the request arrived over HTTPS, decided by `isSecureRequest` over the URL protocol and
+      `X-Forwarded-Proto` (D055); `e2e/security.spec.ts` asserts it is absent on plain HTTP and present for
+      `x-forwarded-proto: https`. Two specs became engine-aware: the skip-link test proves document order on
+      WebKit (Safari keeps Tab-to-links off) and focus on Chromium, and the sign-in outage test retries the whole
+      interaction because WebKit hydrates the controlled form later and wipes a pre-hydration fill. The
+      onboarding address carries a random suffix as well as the clock, so the two projects cannot sign up the
+      same account in one tick. `scripts/fresh-clone.mjs` (`pnpm check:fresh-clone`) clones the branch into a
+      temp directory, strips `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_SECRET`, `HSTS_PRELOAD` and
+      the mail pair, then runs install → typecheck → lint → test → build, keeping the clone on failure and
+      removing it on success; the database suites skip honestly. No dependency or schema change.
+
+- [x] P4-T08 deployment config and docs — a deployment now has one check, one opt-in and one guide.
+      `scripts/deployment-rules.mjs` holds the rules in plain JavaScript with JSDoc types, because
+      `apps/web/next.config.ts` and a Node script must import the same file (D003, D054): `deploymentOrigin`
+      normalises `NEXT_PUBLIC_SITE_URL`, `hstsPreloadEnabled` is true only for `HSTS_PRELOAD=true` plus an
+      `https` origin, `hstsValue` returns `max-age=63072000; includeSubDomains[; preload]`, and
+      `deploymentProblems` names a missing or non-postgres `DATABASE_URL`, a missing or sub-32-character
+      `BETTER_AUTH_SECRET`, a missing/malformed/path-bearing/non-HTTPS origin, a non-boolean `HSTS_PRELOAD`, a
+      preload opt-in that cannot take effect, and a half-set `RESEND_API_KEY`/`MAIL_FROM` pair — never a value.
+      `scripts/deploy-check.mjs` (`pnpm deploy:check`) prints `PASS` or `FAIL <problem>` and exits 1; it reads the
+      process environment only, so the guide says a local `.env` is not consulted. `next.config.ts` now sends
+      `hstsValue(process.env)` instead of a hard-coded `preload`, and `.env.example` documents the opt-in's
+      "permanently HTTPS" gate and the rebuild it needs. `docs/deployment.md` covers requirements, the variable
+      table (with build-time vs runtime), the build/run sequence, database seeding, the cron secrets and
+      variables, headers/caching/rendering, health checks and the known single-instance limits; it names no
+      hosting vendor. `README.md` states the current phase, links the guide, lists the real commands and adds
+      `docs/deployment.md` to the layout. No dependency or schema change.
+
+- [x] P4-T07 production dataset — the daily job now extracts real awards from the approved Edinburgh funding
+      subsite instead of recording documents with zero candidates. `packages/pipeline/src/extract/edinburgh/`
+      is a deterministic same-host reader: `page.ts` recognises a detail page by one `<main>`, an `<h1>`, a
+      lead paragraph and an `Eligibility` heading (a category or school listing has no eligibility section),
+      clips title and lead to the 300-character contract, splits sentences without breaking `11.00am`, and
+      bounds every evidence snippet to 30 words/380 characters; `fields.ts` reads amounts, deadline and status,
+      levels, countries, study country, merit/need, award type and recurrence; `discover.ts` follows only links
+      inside `<main>` on the approved host, normalises `www.ed.ac.uk` to `registryservices.ed.ac.uk` (the
+      301 target), accepts only `/student-funding/` and `/scholarships-and-student-funding/` paths, and drops
+      files, fragments, mail and off-site links; `index.ts` is the `Extractor` with its own 0.55/0.65/0.75
+      confidence, which still enters the 60/40 verifier. Honesty rules: an amount sentence that is
+      "to be confirmed", a past-year "this was", a top-up or "will also be awarded" supplement leaves the
+      amount null; a deadline needs a deadline/closing sentence and two distinct dates leave it null while the
+      stated dates decide status (a single future date outranks "has now passed" for another school); a level is
+      claimed only from the sentence that names the most levels and only for levels that the bounded snippet
+      itself contains, after skipping related links, widening-access text, prior-degree exclusions,
+      undergraduate qualification clauses, pathway wording and document lists; "postgraduate" counts only
+      before a course noun, and "research degree" no longer counts as doctoral; a page that states no effort
+      level (D013) or no level is skipped. `crawlSource` takes a shared `wait` and an optional `robotsFor(url)`,
+      re-checks robots on the redirect host, discards a disallowed body and exposes `finalUrl` (printed as
+      `Final:`); `runPipelineJob` crawls breadth-first with one limiter and one robots cache per origin, writes
+      one `source_documents` row per URL, and caps discovery at five levels/150 pages per source per run.
+      `sources.seed.yaml` records `registryservices.ed.ac.uk` with 2026-12-15 findings (same Drupal robots.txt,
+      same terms, the 301 explained), and `commands/job.ts` constructs `EdinburghExtractor`. Live run
+      (2026-12-14): 152 pages crawled, 151 parsed, 1 HTTP 404 dead link, 39 candidates, 25 accepted,
+      3 duplicates, 11 near-duplicate review items, 0 rejected, 9 cycles; the catalogue is now 47 live awards
+      and rollover has closed the seed's passed deadline. The first two runs' Edinburgh rows, events, review
+      items and crawl state were deleted before republishing, because a corrected extractor cannot re-insert a
+      URL that already exists. Tests: 27 new (24 Edinburgh unit cases including snippet-proven levels, the
+      supplement refusal, both-levels and listing/no-effort skips, discovery filtering; 2 redirect-robots crawl
+      cases; 1 Neon-guarded discovery run that crawls a discovered page and persists its record). The
+      live-count web tests (`seo`, `match`, `search`) now read the loader and the expected set in one
+      repeatable-read transaction, and the level-facet assertion accepts a sum above the award total when an
+      award states two levels. `e2e/discover.spec.ts` reads the stated catalogue size instead of hard-coding 22.
+      No dependency or schema change.
+
+- [x] P4-T06 scheduled crawl, verification, rollover and alerts — `.github/workflows/cron.yml` runs every day
+      at `17 5 * * *` and by hand. Two jobs share `secrets.DATABASE_URL`: `pipeline` installs, builds the
+      packages and runs `pnpm --filter @bursary/pipeline start job --json`; `alerts` also reads
+      `vars.NEXT_PUBLIC_SITE_URL` and the optional `secrets.RESEND_API_KEY` / `MAIL_FROM`, then runs
+      `pnpm job:alerts`. `packages/pipeline/src/job/*` upserts the approved registry into `sources`, keeps crawl
+      validators in `source_documents` (`(source_id, url_hash)` from `sha256Hex(url)`), classifies each crawl as
+      `parsed`/`unchanged`/`skipped`/`failed`, hands a fetched body to `runEndToEnd`, persists every accepted
+      scholarship whole (eligibility, evidence with the page's `content_hash`, idempotent cycles), writes one
+      verification event per candidate plus `unreachable` events for failed and skipped fetches, queues a review
+      item only once per pending candidate URL, and then rolls over every non-deleted award without rewriting a
+      stated deadline. A failed fetch preserves the last known validators, hash and fetch date. `crawlSource`
+      accepts `previousState` (and an optional `statePath`) and returns the body; `runEndToEnd` returns the
+      accepted record and its event; `pnpm job:pipeline` is the same command. The alerts side is
+      `apps/web/src/jobs/*`: `digestDue` holds a weekly digest until the last sent period ended seven days ago
+      (an unreadable date never resends), `deliverDigests` reads enabled filters joined to their account,
+      chains the period from `DISTINCT ON (saved_filter_id)` sent rows, carries the failing filter's period for
+      a retry and logs only the error name, and `runAlertsJob` first delivers unscoped due reminders. The cron
+      entry is bundled by `apps/web/scripts/alerts-job.mjs` into git-ignored `apps/web/.jobs/alerts.mjs` with
+      esbuild and workspace packages external. `MockExtractor([])` remains the only extractor (CR-5), so a real
+      run records documents and zero candidates honestly. Tests: 14 new (3 job-argument, 2 source-row and crawl
+      classification, 1 Neon-guarded full run with a cloned candidate, second-run dedupe, pending review-item
+      idempotency and a synthetic passed deadline rolled over once, 5 digest cadence, 1 Neon-guarded
+      send/skip/retry with a scoped filter, 2 cron-workflow cases). No dependency or schema change; the esbuild
+      bundle script reuses the root devDependency.
+
+- [x] P4-T05 security — headers, CSP, origin checks, bounded bodies, rate limits and a dependency audit.
+      `apps/web/proxy.ts` issues a fresh nonce per document request on `x-nonce` and returns the matching
+      `content-security-policy`: scripts are `'self' 'nonce-…' 'strict-dynamic'`, styles keep
+      `'unsafe-inline'` deliberately (Next and React write style attributes), images allow `data:`/`blob:`,
+      `object-src` and `base-uri` are `'none'`, `frame-ancestors` is `'none'`, and
+      `upgrade-insecure-requests` is added only when `NODE_ENV=production`. The matcher skips
+      `_next/static`, `_next/image`, `favicon.ico`, `robots.txt`, `sitemap.xml`, `icon.svg` and the OG card.
+      `app/layout.tsx` reads `headers()` and stamps the same nonce on the inline theme script; that read makes
+      every HTML route dynamic (`ƒ`), including `/_not-found`, which is the price of a nonce rather than a
+      hash. `next.config.ts` adds `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
+      `Permissions-Policy`, `Cross-Origin-Opener-Policy` and HSTS to every route. `authoriseMutation` guards
+      every mutating applications and tracker child route: 401 without a session, 403 for a missing or foreign
+      `Origin`, 429 with `Retry-After` over budget; `readJson` refuses a body over 16 KiB with 413 before
+      parsing. Auth POSTs are limited to 30/min per client address, mutating APIs to 120/min per account and
+      server actions (profile, filters, digest, reminders) to 60/min per account. Zod's JIT is disabled in
+      `packages/schema/src/zod.ts` (every schema module imports `z` from there) because its `Function("")`
+      probe is a CSP eval violation Chrome reports even though Zod falls back safely. `pnpm audit` reports one
+      moderate dev-server advisory in `esbuild <=0.24.2` through `better-auth > drizzle-kit > @esbuild-kit`;
+      no dependency changed, because an override would need a CR and the advisory is not on a production
+      request path. Tests: 12 new security unit cases, 2 authorization boundary cases (foreign/missing origin,
+      oversized body), 1 schema configuration case, and a 3-case Playwright security spec; the command
+      palette's hydration race is now one shared `e2e/palette.ts` retry helper used by three specs.
+
+- [x] P4-T04 error, empty and loading states — the product now answers its own 404 and failures instead of
+      Next's defaults. `app/not-found.tsx` states the 404, keeps itself out of the index and offers the
+      catalogue and matches as ways forward; `app/error.tsx` is a client boundary inside the root layout with a
+      focused heading, a retry, a home link and a digest reference, logging only `error.name` and
+      `error.digest` (a driver message can carry the connection string); `app/global-error.tsx` supplies its
+      own document and repeats the audited light tokens because the theme script never ran. Every data-bearing
+      route has a static skeleton (`src/ui/loading.tsx` + six `loading.tsx` files): it names itself once in an
+      `sr-only` `role="status"`, carries a screen-reader heading and a `main` landmark with no `id="main"`
+      (the streamed fallback and the real page can briefly coexist, and duplicate ids would break the skip
+      link), hides the decoration from assistive technology, and animates nothing, so the reduced-motion audit
+      stays green. The catalogue moved into the `(discover)` route group so its loading boundary cannot cover
+      `/s/[slug]`; without that move a streamed fallback committed `200` before `notFound()` could answer
+      `404`. `/matches`, `/tracker`, `/filters` and `/onboarding` share one `src/ui/notice.tsx` panel for
+      outages and empty states, and the sign-in form turns a rejected request into "We could not reach the
+      server…", marks the form `aria-busy` and lets the reader retry. Tests: 6 loading surfaces, 2 route-error,
+      2 global-error, 2 not-found and 1 sign-in source case (13 new), plus a 4-case Playwright states spec.
+      No dependency or schema change.
+
+- [x] P4-T03 SEO — sitemap, robots, canonicals and OG. `src/seo/sitemap.ts` builds the entries from the live
+      rows (`deleted_at IS NULL`), sorts by slug, keeps the index at priority 1 and an award at 0.8, and omits
+      `lastModified` rather than inventing a date when `last_verified_at` is absent or unparseable; the index
+      takes the newest verification date. `src/seo/query.ts` reads the slugs, `app/sitemap.ts` is
+      `force-dynamic` so a pipeline write appears without a rebuild, and `next.config.ts` caches the response
+      for an hour at a CDN. `src/seo/robots.ts` allows the catalogue and names the six account-only paths plus
+      the sitemap; `app/robots.ts` is static. The catalogue's canonical is `/` with website OG/Twitter tags, so
+      filtered permutations share one address. The OG card now answers 404 for a missing or deleted slug
+      (matching the page and the sitemap), keeps the branded fallback only for a database failure, and sets
+      `OG_CACHE_CONTROL` on the successful `ImageResponse` so a 404 is not cached as an image. Tests: 5 sitemap,
+      3 robots, 1 Neon-backed row test, 2 OG cases and a 4-case Playwright SEO spec; the metadata spec's
+      unknown-slug case now expects a 404 card. No dependency or schema change.
+
+- [x] P4-T02 performance to budgets — the read paths now issue independent statements together instead of
+      waiting three times. `searchScholarships` runs the total, the six self-excluded facet counts and the page
+      in one `Promise.all` (eight statements, pool max 10); `loadScholarshipDetail` left-joins eligibility into
+      the record query and reads evidence through the slug in parallel; `app/s/[slug]/page.tsx` and the
+      intercepted drawer start `loadDetailApplicationState` before awaiting the detail, with the page handling
+      either error without an unhandled rejection; `/matches` uses `Promise.allSettled` for profile and
+      candidates while preserving the profile, catalogue and blank-profile states; `/filters` fetches the list
+      and the account's digest lines together, and `latestDigests` selects `DISTINCT ON (saved_filter_id)` with
+      `sent_at IS NOT NULL`, so an unsent row cannot hide the last sent one and the read is bounded by filters
+      rather than by every weekly digest. Latency assertions were added for detail (5 runs < 1500 ms), match
+      candidates (3 < 1500 ms), detail application state (5 < 1000 ms), the tracker board (3 < 1500 ms) and
+      the whole-account digest read (new Neon case). `lighthouserc.cjs` moves performance, LCP and TBT from
+      warnings to errors alongside CLS, accessibility, best practices and SEO. No dependency or schema change.
+
+- [x] P4-T01 motion polish and reduced-motion audit — motion stays opt-in inside
+      `@media (prefers-reduced-motion: no-preference)`, and each native dialog now names its surface:
+      `palette-in` (scale) for the command palette, `sheet-in` (rise) for the phone filter sheet and the
+      mobile drawer, `drawer-in` (slide from the right at `min-width: 40rem`) for the desktop drawer, and
+      `dialog-in` for the save-filter modal; the bare `dialog[open]` rule remains a fallback. The reduced-motion
+      reset is unchanged. `src/ui/motion-audit.test.ts` grew from 5 to 8 tests: it scans shipped TSX in `app/`
+      and `src/`, requires every `<dialog>` to declare one of the four `data-motion` values, forbids
+      `animate-*`, `transition-all`, `transition-transform` and hover/scale/translate utilities, allows only
+      `transition-colors`, and proves defined keyframes exactly match those referenced in the safe block.
+      `e2e/motion.spec.ts` adds three Chromium cases: default palette computes `palette-in`, default desktop
+      drawer computes `drawer-in`, and `reducedMotion: "reduce"` opens both with `animationName: none` and
+      animation/transition durations <= 0.01 ms (Chromium reports `1e-05s`). No dependency or schema change.
 
 - [x] P3-T10 phase gate, merge and tag — the whole branch re-verified on its tip (`9c602e8`), then merged to
       `main` with `--no-ff` and tagged `v0.3.0`. Typecheck, lint, contrast (4), 98 files/674 tests, build and
@@ -156,7 +344,234 @@ applications API and child routes have no CSRF token until P4-T05; reminder deli
 the P4-T06 cron; `user_id` columns carry no foreign key; the catalogue is still 22 rows; `NEXT_PUBLIC_SITE_URL` is
 unset until P4-T08. Blocked: nothing.
 
+## Phase 4 summary
+
+Motion polish with four named dialog surfaces and a reduced-motion proof; read paths that issue independent
+statements together, with Lighthouse performance/LCP/TBT/CLS as errors; a sitemap, robots, the catalogue canonical
+and a 404-aware cached OG card; the product's own 404, route error boundary, global error document and static
+loading skeletons; a per-request nonce CSP from `proxy.ts` with static security headers, same-origin checks on
+mutations, 16 KiB bodies and in-process rate limits; a daily GitHub Actions pipeline and alerts run that persist
+crawl state, verification events, scholarships, review items and rollover; a deterministic same-host Edinburgh
+extractor that grew the catalogue to 47 live awards; a deployment check with an explicit HSTS preload opt-in and a
+vendor-neutral guide; and a browser gate on Chromium and WebKit plus a fresh-clone proof. Gate: typecheck, lint,
+contrast (4), 111 files/777 tests, build (23 routes + proxy), 78/78 Playwright with axe on both engines,
+Lighthouse `/` 0.97 and detail 1.0, `pnpm check:fresh-clone`, `pnpm prepush:check`; commits `8c70425`…`f35df46`;
+tag `v1.0.0` on the merge to `main`.
+
+Risks: the catalogue is 47 against the 60 plan target and growth is limited to the approved Edinburgh host; 11
+near-duplicate review items remain pending in `review_queue`; email verification and password reset are still off,
+so sign-up does not prove address ownership; `profiles`/`applications`/`saved_filters` `user_id` columns carry no
+foreign key; rate limits are per process, reminders stop at 50 per run, and mail uses the console transport unless
+Resend is configured; the matcher still ignores institutions, tags, language and (because no award states them)
+disciplines; no hosting vendor has been chosen, so `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_SECRET` and the cron
+secrets exist only as documentation and local values; and the Lighthouse numbers are single runs on this machine.
+Blocked: nothing.
+
 ## Verification Log
+
+Phase 4 P4-T10 phase gate, merge and release (2026-12-15):
+
+- Re-verified the branch tip `f35df46` (docs-only since P4-T09): `pnpm typecheck` → PASS; `pnpm lint` → PASS
+  (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **111 files, 777 tests**.
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**.
+- `pnpm exec playwright test` → PASS — **78/78** (39 Chromium + 39 WebKit) in 1.2 min; teardown left **0**
+  `playwright-*@example.org` accounts, profiles and applications (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1224 ms, TBT 14 ms, CLS 0, TTFB 316 ms), and the detail page scored
+  1.0 across all four (LCP 206 ms, TBT 10 ms, CLS 0, TTFB 337 ms).
+- `pnpm check:fresh-clone` → PASS on the P4-T09 commit (see below): no database and no secrets.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
+- Merged `phase/4-polish-testing-deployment` to `main` with `--no-ff`, tagged `v1.0.0` and pushed the branch,
+  `main` and the tag.
+
+Phase 4 P4-T09 cross-browser gate and fresh clone (2026-12-15):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **111 files, 777 tests** (2 new: a secure-request case for `isSecureRequest` and a
+  workflow case proving both engines are installed; the CSP case now names the request rather than `NODE_ENV`).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged; no dependency or schema change.
+- `pnpm exec playwright test` → PASS — **78/78** (39 cases on Chromium and 39 on WebKit) in 1.0 min. WebKit
+  27.2 is installed locally and `playwright.config.ts` selects `Desktop Safari`. Teardown left **0**
+  `playwright-*@example.org` accounts, profiles and applications (counted against Neon).
+- WebKit's first run failed 27 cases with SSL errors: `upgrade-insecure-requests` on a plain HTTP `next start`
+  rewrote every stylesheet, font and script to `https://localhost:3000`. After the request-protocol fix the
+  engine ran 39/39; the skip-link and sign-in-outage specs then needed engine-aware handling on WebKit, and the
+  full suite passed 78/78 with no other change.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1266 ms, TBT 4 ms, CLS 0, TTFB 312 ms), and the detail page scored
+  1.0 across all four (LCP 197 ms, TBT 5 ms, CLS 0, TTFB 133 ms).
+- `pnpm check:fresh-clone` → PASS on the committed tip — a clone with no database and no secrets installed
+  (9.6 s), type-checked (26.4 s), linted (7.3 s), tested (20.2 s: **98 files/719 tests passed, 13 files/58
+  skipped** without a database) and built (26.8 s). The clone directory was removed on success.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
+
+Phase 4 P4-T08 deployment config and docs (2026-12-15):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **111 files, 775 tests** (13 new deployment-configuration cases: required values, secret
+  length and non-echo, origin shape and trailing slash, mail pair, invalid `HSTS_PRELOAD`, the four preload
+  branches, and two cases that import `next.config.ts` and read its headers).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged; the config imports the shared
+  `.mjs` module without a new dependency.
+- HSTS proved on real builds: the local build answered `max-age=63072000; includeSubDomains` on `/`; a build with
+  `HSTS_PRELOAD=true` and `NEXT_PUBLIC_SITE_URL=https://bursary.example` answered
+  `max-age=63072000; includeSubDomains; preload`. Both servers answered with a nonce CSP. The build was then
+  rebuilt without the opt-in for the suite.
+- `pnpm deploy:check` in a bare shell → exit 1 with exactly three problems (`DATABASE_URL`,
+  `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`); with placeholder values exported → `PASS`, exit 0. No value is
+  printed in either case.
+- `pnpm exec playwright test` → PASS — **39/39** in 47.0 s. Teardown left **0** `playwright-*@example.org`
+  accounts, profiles and applications (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1231 ms, TBT 9 ms, CLS 0, TTFB 315 ms), and the detail page scored
+  1.0 across all four (LCP 200 ms, TBT 6 ms, CLS 0, TTFB 421 ms).
+
+Phase 4 P4-T07 production dataset (2026-12-15):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **110 files, 762 tests** (27 new: 24 Edinburgh unit cases, 2 redirect-robots crawl
+  cases, 1 Neon-guarded discovery run). The Edinburgh cases cover snippet-proven levels, the supplement refusal,
+  both-levels and listing/no-effort skips, and discovery filtering; the discovery run crawls a discovered page
+  and persists its record. The live-count web tests (`seo`, `match`, `search`) read the loader and the expected
+  set in one repeatable-read transaction, and the level-facet assertion accepts a sum above the award total when
+  an award states two levels. Three consecutive full runs were green after that fix; a focused discover-spec run
+  first failed a hard-coded page count and passed once the spec read the stated total.
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged; no dependency or schema change.
+- `pnpm exec playwright test` → PASS — **39/39** in 43.3 s. Teardown left **0** `playwright-*@example.org`
+  accounts, profiles and applications; the **11** pending `review_queue` rows are the live run's, not test rows
+  (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1224 ms, TBT 9 ms, CLS 0, TTFB 317 ms), and the detail page scored
+  1.0 across all four (LCP 200 ms, TBT 5 ms, CLS 0, TTFB 230 ms). A first run exited 1 with an empty
+  `assertion-results.json` and no failing assertion; the immediate rerun was clean.
+- Live run `pnpm --filter @bursary/pipeline start job --json` (asOf 2026-12-14) → **152** pages crawled, **151**
+  parsed, **1** failed (HTTP 404 `…/uk-eu/research-councils/ahrc`), **39** candidates, **25** accepted, **3**
+  duplicates, **11** pending near-duplicate review items, **0** rejected, **9** cycles; the catalogue is **47**
+  live awards (22 seed + 25 Edinburgh) and rollover closed the seed's passed `2026-12-08` deadline. Neon holds
+  3 `sources`, 47 live `scholarships`, 152 `source_documents`, 39 verified + 2 unreachable events, 11 pending
+  review items and 0 test accounts/applications. The two earlier runs' Edinburgh rows, events, review items and
+  crawl state were deleted first, because a corrected extractor cannot re-insert an existing URL.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only (421 tracked text files).
+
+Phase 4 P4-T06 scheduled jobs (2026-12-15):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **108 files, 735 tests** (14 new: 3 job-argument, 2 source-row/classification, 1
+  Neon-guarded full pipeline run, 5 digest cadence, 1 Neon-guarded digest send/skip/retry, 2 cron-workflow
+  cases). Two earlier full runs failed the existing tracker store suite because the new job test's transient
+  award slug sorted before the seed awards while the tracker suite picked the first dated award; the clone is
+  now titled `Zz Job Test …` (slug last), the two suites were run together green, and the full suite then
+  passed 108/108. Earlier focused runs hit the default 5 s timeout on the two new database tests; both suites
+  now carry the 30 s harness timeout used by the other remote-Neon suites. One later run after Prettier formatting
+  lost 11 database tests across 6 files to Neon; the immediate rerun passed 108/108 with no code change.
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged; no page was added.
+- `pnpm exec playwright test` → PASS — **39/39** in 51.7 s. Teardown left **0** `playwright-*@example.org`
+  accounts, profiles and applications, and **0** `review_queue` rows (counted against Neon).
+- Manual `pnpm job:alerts` → bundled `apps/web/.jobs/alerts.mjs` with esbuild and ran: reminders due 0 / sent 0
+  / failed 0, digest filters 0 / sent 0 / skipped 0 / failed 0 (no enabled filters in the dev database).
+- Manual `pnpm --filter @bursary/pipeline start job --json --today 2026-01-01` → **3 sources** registered and
+  crawled, all **parsed** (HTTP 200; hashes `74a944…` EACEA, `9a4771…` DAAD, `d374f7…` Edinburgh), **0
+  candidates** with `MockExtractor([])`, **0** rollover changes at the frozen `--today` (the seed's passed
+  `2026-12-08` deadline is left for the first real cron run; the rollover write path is proved by the test).
+  Neon afterwards holds 3 approved `sources`, 3 `source_documents`, an empty `review_queue` and no test rows.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1223 ms, TBT 0, CLS 0, TTFB 237 ms), and the detail page scored
+  1.0 across all four (LCP 190 ms, TBT 1 ms, CLS 0, TTFB 195 ms). A first run exited 1 with an empty
+  `assertion-results.json` and no failing assertion; the immediate rerun was clean.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only (402 tracked text files before the
+  commit).
+
+Phase 4 P4-T05 security: headers, CSP, origin checks, rate limits (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **104 files, 721 tests** (15 new: 12 security unit cases, 2 authorization boundary
+  cases, 1 schema configuration case).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**; every page is `ƒ` because the root layout
+  reads `headers()`, `icon.svg` and `robots.txt` remain `○`.
+- `pnpm exec playwright test` → PASS — **39/39** in 37.9 s (3 new security cases: static headers on `/`,
+  `/sign-in` and an unknown path; a fresh nonce per response with the theme script stamped; catalogue
+  hydration and theme toggle with no CSP console violation). The palette's hydration race was removed by one
+  shared retry helper. Teardown left **0** users, profiles, applications, tasks, notes, reminders, saved
+  filters and digests and **0** `review_queue` rows (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1220 ms, TBT 0, CLS 0, TTFB 270 ms), and the detail page scored
+  1.0 across all four (LCP 196 ms, TBT 0, CLS 0, TTFB 194 ms). A first run read best practices 0.96 because
+  Chrome logged Zod's blocked `Function("")` probe; `zod.ts` now disables the JIT (build re-run) and the
+  rebuilt run is clean.
+- Manual CSP check with the built server: `/` and `/sign-in` logged **0** `ContentSecurityPolicyIssue`
+  entries after the Zod change (1 eval violation before it).
+- `pnpm audit --prod` → 1 moderate, GHSA-67mh-4wv8-2f99 in `esbuild <=0.24.2` through
+  `better-auth > drizzle-kit > @esbuild-kit/esm-loader`; the advisory affects the esbuild dev server only and
+  no dependency was changed.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
+
+Phase 4 P4-T04 error, empty and loading states (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **102 files, 706 tests** (13 new: 6 loading surfaces, 2 route-error, 2 global-error,
+  2 not-found, 1 sign-in source case). Two earlier full runs lost 31 then 27 database tests to the 5 s default
+  timeout while `pnpm db:ping` passed and a single search suite passed 7/7; the green rerun took 11.8 s. The
+  three `review_queue` rows left by those interrupted runs (notes "created by a test") were deleted; 0 remain.
+- `pnpm build` → PASS — **23 routes**, with `/` still `ƒ` and `○ /_not-found`; no new page beyond the moved
+  catalogue group.
+- `pnpm exec playwright test` → PASS — **36/36** in 42.1 s (4 new states cases: the custom 404 with axe, the
+  same 404 for an unknown slug, the streamed loading skeleton in `/` HTML, and an aborted sign-in request that
+  keeps the retry enabled). Teardown left **0** users, profiles, applications, tasks, notes, reminders, saved
+  filters and digests (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1181 ms, TBT 4 ms, CLS 0, TTFB 316 ms), and the detail page scored
+  1.0 across all four (LCP 195 ms, TBT 0, CLS 0, TTFB 147 ms). An earlier run's detail page read 0.90 only
+  because that request waited 19.1 s on the database (TTFB) while its LCP stayed 165 ms; the rerun cleared it.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
+
+Phase 4 P4-T03 SEO — sitemap, robots, canonicals, OG (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **101 files, 693 tests** (11 new: 5 sitemap, 3 robots, 1 Neon-backed live-row check,
+  2 OG cases).
+- `pnpm build` → PASS — **23 routes**, adding `○ /robots.txt`, `ƒ /sitemap.xml` and the existing
+  `ƒ /s/[slug]/opengraph-image`; the build stayed database-free (the sitemap is force-dynamic).
+- Manual check on the built server: `/robots.txt` 200 (181 bytes with the six `Disallow` lines and the sitemap
+  URL), `/sitemap.xml` 200 `application/xml` (4295 bytes, 22 awards plus `/`, `Cache-Control` `s-maxage=3600,
+  stale-while-revalidate=86400`), `/s/<slug>/opengraph-image` 200 (74 kB, `s-maxage=86400,
+  stale-while-revalidate=604800`), unknown-slug card 404 with no cache header; `/` canonical and `og:url`
+  resolve to the origin root.
+- `pnpm exec playwright test` → PASS — **32/32** in 36.3 s (4 new SEO cases: robots, sitemap, homepage
+  canonical under a filtered URL, card cache header; the metadata unknown-slug case now asserts the card 404s).
+  Teardown left **0** users, profiles, applications, tasks, notes, reminders, saved filters and digests
+  (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) — assertion log empty; `/` and the detail page both scored
+  performance, SEO, accessibility and best practices 1.0, LCP 236 ms / 189 ms, TBT 0 / 0, CLS 0 / 0.
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
+
+Phase 4 P4-T02 performance to budgets (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **98 files, 682 tests** (5 new: detail, match candidates, detail application state and
+  tracker latency budgets, plus the whole-account digest read).
+- Measured loader averages against Neon (verbose runs): search 119.3 ms/5, detail 229.3 ms/5, match candidates
+  120.9 ms/3, detail application state 148.5 ms/5, tracker 227.5 ms/3. Server averages over 5 runs on the built
+  app: `/` 84 ms, `/s/<slug>` 107 ms, `/s/<slug>/opengraph-image` 153 ms.
+- `pnpm build` → PASS — 21 routes, unchanged.
+- `pnpm exec playwright test` → PASS — **28/28** in 46.0 s; teardown left **0** users, profiles, applications,
+  tasks, notes, reminders, saved filters and digests (counted against Neon).
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with the hard budgets: `/` and the detail page both scored
+  performance 1.0, LCP 243 ms / 194 ms, TBT 0 / 0, CLS 0 / 0, and the assertion log was empty (no failures).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
+
+Phase 4 P4-T01 motion polish and reduced-motion audit (2026-12-14):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **98 files, 677 tests** (3 new audit cases; the audit file is now 8 tests).
+- `pnpm build` → PASS — 21 routes, unchanged; no new page or dependency.
+- `pnpm exec playwright test` → PASS — **28/28** in 1.0 min on the second full run. The new motion spec proves
+  `palette-in` on the default palette, `drawer-in` on the default desktop drawer, and `animationName: none` with
+  capped durations under `reducedMotion: "reduce"`. The first focused rerun hit a transient Neon read failure
+  ("scholarship search failed") on all three workers; `pnpm db:ping` passed immediately afterwards and the
+  spec then passed 3/3 and the full suite 28/28, so it was infrastructure, not the code. Teardown left **0**
+  users, profiles, applications, tasks, notes, reminders, saved filters and digests (counted against Neon).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only.
 
 Phase 3 P3-T10 phase gate, merge and tag (2026-12-13):
 
@@ -321,16 +736,36 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `review list|resolve` command gated by `DATABASE_URL`, not a web role, and a decision changes only the queue row;
   D046 authorization is proved at the public boundary by driving the shipped routes and server actions against Neon
   with a mocked session, and a foreign id answers exactly like a missing one.
+- Phase 4 additions: D047 native dialogs name their surface with `data-motion`, all entry motion sits inside the
+  `no-preference` query, and the reduced-motion proof reads Chromium's computed `animationName`; D048 the read
+  paths issue independent statements together, the digest line uses `DISTINCT ON`, and Lighthouse budgets are
+  errors; D049 the sitemap lists live rows with verified dates only, `/` canonicalises filtered URLs, robots
+  disallows account paths, and the OG card 404s for a missing slug while a successful card is CDN-cached;
+  D050 route-level 404/error/global-error/loading surfaces are product UI, skeletons are static and omit
+  `id="main"`, the catalogue sits in a `(discover)` group so loading never hides a 404, one `Notice` panel serves
+  outages and empty states, and an error boundary logs only name and digest; D051 a per-request nonce CSP comes
+  from `proxy.ts`, mutating JSON routes require a same-origin `Origin`, bodies are capped at 16 KiB, rate limits
+  are in-process fixed windows, and Zod runs jitless so the policy logs no eval violation; D052 the daily
+  GitHub Actions job persists registry, database crawl state, verification events, scholarships, review items
+  and rollover, and the bundled alerts run delivers unscoped reminders plus weekly period-chained digests under
+  `DATABASE_URL` with a console mail fallback when Resend secrets are absent.
 
 ## Open Questions
 
+- P4-T07 production dataset is resolved (2026-12-15): the human chose option A, and a deterministic same-host
+  Edinburgh extractor (D053) ran through the job, publishing 25 awards beside the 22 seed rows for a 47-record
+  live catalogue. Options B (a DAAD extractor) and C (accept the baseline) were not taken. Growing further still
+  needs either a DAAD reader over `scholarships.js`, a second approved host with signed-off robots/ToS, or more
+  in-session verified seed fetches; none of those is scheduled.
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
-- Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`.
+- Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`; the
+  Edinburgh approval was extended to its `registryservices.ed.ac.uk` 301 target on 2026-12-15.
 - Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
   fetches (Oxford, Melbourne, Monash return HTTP 403), pages that state no `effort`, and pages with no stated
-  level; they stay dropped rather than guessed (CR-10 option A).
+  level; they stay dropped rather than guessed (CR-10 option A). The pipeline now adds live records beside the
+  seed, so the catalogue is 47 while the hand-verified seed is still 22.
 
 ## Change Requests (pending / approved / rejected)
 
@@ -361,40 +796,71 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - The onboarding form does not render language tests: a stored `languageTests` value is carried through a save,
   but there is no control to enter it yet. The matcher reads need from the single tri-state answer and ignores
   language tests entirely.
-- `BETTER_AUTH_SECRET` lives only in the untracked `.env` locally; the CI browser job now generates an ephemeral
+- `BETTER_AUTH_SECRET` lives only in the untracked `.env` locally; the CI browser job generates an ephemeral
   one per run. Better Auth refuses to sign or read a session on its default secret in production (the v0.3.0
   Browser run failed on exactly that), so a deployment must set a persistent secret or sessions will not work at
-  all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL` (still localhost until P4-T08).
+  all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL`; `pnpm deploy:check` names both if they are
+  missing (`scripts/deployment-rules.mjs`).
 - `profiles.user_id`, `applications.user_id` and `saved_filters.user_id` are plain text columns with no foreign
   key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; add the
   FKs (with a cleanup) before accounts can be closed by a user.
-- The applications API has no CSRF token: writes rely on Better Auth's SameSite cookie and a JSON content type.
-  P4-T05 must add an origin check or token and rate limits; until then a same-site page could attempt a write.
-  The six tracker child routes inherit the same gap. Saved-filter writes use server actions, which Next checks
-  against the request origin, so they are not part of this gap.
-- Reminder delivery is on demand until P4-T06: `deliverRemindersAction` sends the signed-in account's due rows,
-  while `deliverDueReminders` already accepts no `user_id` for the scheduled job. A reminder that fails stays
-  `scheduled` with no attempt count, and the run stops at 50 rows; a successful run through the console
-  transport marks the row `sent` even though the message only reached the server log (the action says so). There
-  is no bounce, unsubscribe or in-app channel yet (`channel` is stored, only `email` is sent). A reminder keeps
-  the instant derived from the saved deadline; a later catalogue rollover does not move it (D041).
+- The applications API and its six tracker child routes now require a same-origin `Origin` header on every
+  mutation (a missing or foreign origin answers 403) and cap a JSON body at 16 KiB (413). A non-browser caller
+  such as `curl` must send `Origin` explicitly; a same-origin XSS could still issue an accepted request, which
+  is what the CSP is for. Saved-filter, profile, digest and reminder writes are server actions: they rely on
+  Next's own origin check plus a 60/min per-account budget, and carry no separate token.
+- Rate limits are in-process fixed windows (`src/http/rate-limit.ts`): 120 requests/min per account on the
+  JSON API, 60/min per account on server actions, 30/min per address on auth POSTs. A multi-instance
+  deployment needs a shared store (for example Redis) before the budget is global; the client address comes
+  from `X-Forwarded-For`/`X-Real-IP`, so a host that does not set either collapses every visitor into one
+  bucket. A large shared network (NAT) also shares the auth budget.
+- The root layout reads `headers()` for the CSP nonce, so every HTML route is dynamic (`ƒ`), including
+  `/_not-found`; `icon.svg` and `robots.txt` stay static. This is the cost of a nonce rather than a hash; a
+  hash-based policy could make the shell static again.
+- `style-src 'self' 'unsafe-inline'` is deliberate: Next and React write style attributes and a few style
+  elements in the error documents. Tightening it needs hashes for those and a fresh audit.
+- `Strict-Transport-Security` is sent from every response, including a local HTTP server (browsers ignore it
+  there). `preload` is now an explicit opt-in: `HSTS_PRELOAD=true` adds it only when `NEXT_PUBLIC_SITE_URL` is
+  `https`, otherwise the header omits it (D054). The value is read at build time, so changing the opt-in needs a
+  rebuild; a domain should be submitted to the preload list only once it is permanently HTTPS.
+- Zod's JIT is disabled in `packages/schema/src/zod.ts` because its `Function("")` probe is an eval attempt
+  that a strict CSP blocks and Chrome reports. Parsing stays correct; it simply uses the interpreted path on
+  both server and client at this catalogue size.
+- `pnpm audit --prod` reports one moderate advisory (GHSA-67mh-4wv8-2f99, `esbuild <=0.24.2`) reached through
+  `better-auth > drizzle-kit > @esbuild-kit/esm-loader`. It affects the esbuild development server, not a
+  production request path; no override was added (a dependency change needs a CR). Re-check when
+  `better-auth` or `drizzle-kit` updates.
+- Reminder delivery is scheduled: `.github/workflows/cron.yml` runs `pnpm job:alerts` daily at `17 5 * * *` and
+  delivers every due reminder unscoped through `deliverDueReminders`, followed by weekly digests; the
+  signed-in `deliverRemindersAction` still sends the account's own due rows on demand. A reminder that fails
+  stays `scheduled` with no attempt count, and the run stops at 50 rows; a successful run through the console
+  transport marks the row `sent` even though the message only reached the server log (the action says so). The
+  workflow needs `secrets.DATABASE_URL` and the optional `secrets.RESEND_API_KEY`/`MAIL_FROM` for real mail
+  (without them the console transport applies); `vars.NEXT_PUBLIC_SITE_URL` sets the origin used in links and
+  falls back to `http://localhost:3000`. There is no bounce, unsubscribe or in-app channel yet (`channel` is
+  stored, only `email` is sent). A reminder keeps the instant derived from the saved deadline; a later
+  catalogue rollover does not move it (D041).
 - The calendar export is date-only and has no `VTIMEZONE`: an all-day event with an exclusive `DTEND` is read in
   the viewer's zone, which is what a deadline means, and the alarms are absolute UTC instants. There is no
   `RRULE`, no update sequence and no caching, so a client that subscribed to the URL instead of downloading it
   would poll the same file; the route is an attachment on purpose. A silent deadline is skipped, and an
   application removed from the tracker disappears on the next download.
-- Alerts are on demand until P4-T06: `saved_filters.frequency` is stored as `weekly`, but nothing schedules a
-  send yet, so `/filters` says the job lands later and offers Send now. A digest counts awards by `created_at`,
-  so the current seed rows only enter a period close to the day they were loaded; a later seed run is what puts
-  new rows in a future window.
+- Alerts are scheduled too: the daily cron runs `deliverDigests`, which holds a weekly filter until its last
+  sent period ended seven days ago (`digestDue`) and chains the next period from that end, so a missed day
+  still covers the gap. `/filters`' Send now remains the same path on demand. A digest counts awards by
+  `created_at`, so the current seed rows only enter a period close to the day they were loaded; a later seed
+  run or pipeline write is what puts new rows in a future window.
 - `alert_digests` has no `created_at` and a `pending` row is reported as already sent, so a process that dies
   between the insert and the mail leaves that period unsent until the row is removed. There is no retry,
   bounce or unsubscribe handling yet; a Resend failure surfaces as one generic message, and the console
   transport writes to stdout (a redacted recipient, never the body).
-- `/filters` reads the filters, the last digest per filter and the mailer kind on every request, and is dynamic.
-  `/matches` already scores every live award in process; P4-T02 should measure both before the catalogue grows.
-- `/tracker` reads four queries (the applications, their tasks, notes and reminders) on every request and is
-  dynamic. That is fine at this size; P4-T02 should measure it before the catalogue and the boards grow.
+- `/filters` reads the saved filters and the latest sent digest per filter in parallel on every request (one
+  `DISTINCT ON` query, bounded per filter) and is dynamic; the mailer kind is a local environment read.
+  `/matches` scores every live award in process; its candidate load measured 121 ms at 22 rows on 2026-12-14 and
+  the catalogue is now 47, so re-measure the candidate query and the ranker.
+- `/tracker` reads four queries (the applications, then their tasks, notes and reminders in parallel) on every
+  request and is dynamic; a board with several applications measured 228 ms average over 3 runs at this size.
+  Re-measure when the boards grow.
 - The authorization suite (D046) mocks `getSession`, so it proves every handler scopes by the session's
   `user_id` but not Better Auth's cookie parsing or signature check. The Playwright signed-out and signed-in
   journeys cover that boundary; a direct forgery test would need the auth route in the loop.
@@ -406,29 +872,47 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   decision, not a silent rewrite.
 - `saved_scholarships` is unused: `applications.stage = 'saved'` is the save (D041). Drop the table in a future
   migration or give it a meaning that does not duplicate the tracker.
-- `/s/[slug]` and the drawer now read the session and one application row per render, a second round-trip on
-  top of the detail query. P4-T02 should measure it before the catalogue grows.
-- `/matches` scores every live award in process and shows the best 50. That is fine at 22 rows, but P4-T02 must
-  measure it before the catalogue grows; a hard mismatch removes an award, while a soft preference only moves it
-  down.
+- `/s/[slug]` and the drawer start the detail loader and the viewer's application state together; the detail
+  loader measured 229 ms and the owned-row query 149 ms average against Neon, and a server total was 107 ms
+  over 5 runs. The session lookup still precedes the owned-row query on a signed-in detail visit, so the page
+  waits for two latencies; the catalogue is now 47, so re-measure at the larger size.
+- `/matches` scores every live award in process and shows the best 50. The candidate load measured 121 ms at 22
+  rows on 2026-12-14; the catalogue is now 47, and the ranker's in-process time is not separately asserted.
+  Re-measure at the larger size; a hard mismatch removes an award, while a soft preference only moves it down.
 - No committed award names a field in `eligibility.disciplines`, so the field-of-study criterion is `unknown` for
   every current row and the profile's field choices change no score yet. The criterion stays because the pipeline
   can populate it; the seed is the gap.
 - The matcher reads level, citizenship, residency, GPA, age, destination, field and need. It ignores
   `institutions`, `tags_required`/`tags_any`, `language` and the applicant's language tests, because the profile
   has no institution or tag field and the award's `language` list names languages, not scores.
-- The dataset is 22 against the 60 target; growth depends on new in-session verified fetches.
-- The only extractor is `MockExtractor` (CR-5), so the offline chain proves wiring, not extraction quality.
-- Verification events, review items, cycles and crawl state are built and validated but not persisted; the
-  scheduled crawl and database writes land with the Phase 4 cron task. `review_queue` rows can now be read and
-  resolved from the CLI (D045), but nothing writes them yet, so the queue stays empty until P4-T06.
+- The catalogue is 47 live awards (22 hand-verified seed rows with `source_id IS NULL` plus 25 Edinburgh rows from
+  the pipeline) against the 60 plan target. The seed stays 22 until more pages are fetched in-session; the
+  pipeline is now the growth path, but only for the approved Edinburgh host.
+- There are two extractors: the deterministic Edinburgh reader (D053) and `MockExtractor` (CR-5, still used by
+  the offline fixture chain). The Edinburgh reader skips a page that states no effort level or no level, refuses
+  "to be confirmed", past-year and top-up amounts, and leaves a deadline with two distinct stated dates null, so
+  its coverage is deliberately conservative.
+- The scheduled pipeline job persists what it can prove: registry rows in `sources`, crawl state in
+  `source_documents`, one `verification_events` row per candidate plus `unreachable` events for failed or
+  skipped fetches, accepted scholarships with eligibility, evidence and cycles, pending and deduplicated
+  `review_queue` rows, and rollover changes. It runs `EdinburghExtractor`, crawls breadth-first within the
+  Edinburgh host (five levels/150 pages per source per run, one limiter and robots cache per origin), and the
+  two other sources still crawl their entry page only. `--today <YYYY-MM-DD>` overrides the rollover day for a
+  manual run. A corrected extractor cannot re-insert an existing URL, so a re-run needs the source's prior rows
+  deleted first. `pnpm job:alerts` bundles the web alerts entry to git-ignored `apps/web/.jobs/alerts.mjs` with
+  esbuild and workspace packages external. The workflow only runs on the default branch (schedules and
+  `workflow_dispatch`); its `DATABASE_URL` secret is the trust boundary, and a fork or clone can dispatch only
+  after configuring its own repository secrets.
 - The review CLI is read/resolve only: `review approve` records the decision on the queue row and never publishes,
   merges or edits a scholarship, so the catalogue still grows only through the pipeline's verified write path
   (P4-T06). `resolved_by` is a free-text `--actor` that defaults to `admin` and is not authenticated — the
   `DATABASE_URL` holder is the trust boundary, so the column records an asserted name, not a proven identity.
   There is deliberately no web admin page or role column; adding either is a new auth surface and needs a CR.
-- The approved entry pages carry no scholarship JSON-LD; real discovery needs the link-following extractor or
-  the DAAD data file before a scheduled crawl.
+  The first live run left **11** pending near-duplicate review items (candidates between the 0.55 review and 0.9
+  duplicate trigram thresholds); `review list` shows them and they stay pending until an operator resolves them.
+- The Edinburgh funding pages carry no scholarship JSON-LD, so reading them needs the deterministic same-host
+  extractor (D053) rather than the JSON-LD/RSS parsers; the DAAD `scholarships.js` data file remains the other
+  possible source. A third-party HTML parser would be a new dependency and need a CR.
 - EACEA sends no validators and Edinburgh answers `200` despite `If-None-Match`; hashing still detects change.
 - robots.txt parsing and claim checks exist twice (`packages/db/src/seed/*` and `packages/pipeline/src/*`);
   consolidate when the one-off seed scripts retire.
@@ -444,18 +928,29 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `drizzle-kit → tsx`, and vite's optional peer) landed as an empty snapshot. The direct devDependency pin works
   around it; re-check a later pnpm release before unpinning, and keep `allowBuilds` in step with build scripts.
 - CSS virtualization is progressive enhancement: a browser without `content-visibility` renders every row, and
-  the current 48-row maximum makes the saving modest until the catalogue grows. P4-T02 measures the real cost.
+  the current 48-row maximum makes the saving modest until the catalogue grows. Lighthouse measured `/` at
+  performance 1.0 and LCP 243 ms on 2026-12-14 with the 22-row catalogue; re-measure the real cost when rows
+  grow.
 - A seed deadline that has already passed can sit beside its stored `Open now` status on the same card until
   rollover cycles are persisted (Phase 4). The two facts come from different columns; the card shows both rather
   than deriving one from the other or overwriting either.
 - Canonical links, `og:url` and the JSON-LD `url` come from `NEXT_PUBLIC_SITE_URL`; unset, they fall back to
-  `http://localhost:3000` (honest for local builds, wrong for a public deployment). The deployment task P4-T08 must
-  set it, and `pnpm build` inlines it, so changing it needs a rebuild rather than a restart.
+  `http://localhost:3000` (honest for local builds, wrong for a public deployment). A deployment must set it —
+  `pnpm deploy:check` reports the fallback — and `pnpm build` inlines it, so changing it needs a rebuild rather
+  than a restart.
 - `next/og`'s Satori build in Next 16.5 cannot parse a variable font (fontkit never reads `name`, so every
   `fvar` table throws); `src/fonts/static.ts` flattens each face to its default instance, so only the default
   weight is drawn. Drop the flattening when the renderer reads `fvar`.
-- The OG card is rendered per request (no `Cache-Control` decided yet) and reads the database for every slug,
-  including unknown ones. P4-T02 measures it; P4-T03 can cache once the sitemap defines missing-slug behaviour.
+- The OG card reads the database on a cache miss, including for an unknown slug (it then answers 404) and for a
+  database failure (branded fallback, no cache header). A successful card sets `s-maxage=86400` with a
+  one-week stale-while-revalidate window, so a CDN holds it without a per-request render; it measured 153 ms
+  average over 5 runs on 2026-12-14, and the rendered PNG is ~74 kB. A browser always revalidates.
+- `/sitemap.xml` is dynamic and reads every non-deleted slug on a cache miss; a CDN holds the response for an
+  hour and may serve it stale for a day. A database failure answers 500 rather than a shorter list. The
+  sitemap does not list private pages, and `robots.txt` disallows them as well as their own `noindex`.
+- `/` canonicalises every filtered URL to the unfiltered index; only the filters that arrive as query
+  parameters share that canonical, because filter state lives in the URL (D029). A future path-based filter
+  route would need its own decision.
 - The intercepted drawer needs JavaScript; without it a card title is an ordinary full-page link, the supported
   no-JS path. Metadata, JSON-LD and the OG card are served only by the full page, so the drawer adds no second
   record. Personal matching lives on `/matches` (P3-T03); the drawer still shows what the provider states.
@@ -464,8 +959,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - The header wraps onto a second row below `sm` (~76 px tall) so the wordmark, three links and two icon buttons
   fit; below ~320 px the link list wraps again. An unwrapped row widened the mobile layout viewport, which put
   the filter sheet's footer below the visible screen (D042).
-- The inline theme bootstrap is a same-origin `<script>`; when P4-T05 adds a CSP it needs a nonce or hash, and a
-  visitor with JavaScript disabled keeps the light theme even when their OS is dark.
+- The inline theme bootstrap is a same-origin `<script>`; proxy.ts stamps the per-request CSP nonce on it, so a
+  strict policy accepts it. A visitor with JavaScript disabled still keeps the light theme even when their OS
+  is dark.
 - GitHub Actions v4 majors emit a Node 20 deprecation warning (non-fatal); gitleaks cannot scan a brand-new
   repository's first push.
 - The `browser` CI job (migrate, seed, Chromium, Playwright, Lighthouse) adds a second Postgres service and a

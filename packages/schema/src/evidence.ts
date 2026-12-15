@@ -3,7 +3,7 @@
  * every non-null claim on a scholarship must be backed by a verbatim snippet
  * from the page that was fetched.
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 export const EVIDENCE_MAX_WORDS = 30;
 export const EVIDENCE_MAX_CHARS = 400;

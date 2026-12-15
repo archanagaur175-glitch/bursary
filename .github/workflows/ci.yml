@@ -113,8 +113,10 @@ jobs:
         run: pnpm db:seed:taxonomy
       - name: Seed scholarships
         run: pnpm --filter @bursary/db seed:scholarships
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      # The suite runs twice: Chromium and WebKit (Desktop Safari), the engine
+      # Safari ships. Both browsers are installed in one step (D055).
+      - name: Install browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
       - name: Build the app
         run: pnpm --filter @bursary/web build
       - name: End-to-end and axe

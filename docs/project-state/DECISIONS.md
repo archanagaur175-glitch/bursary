@@ -2,6 +2,245 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D055 — The browser gate runs Chromium and WebKit, a secure request decides `upgrade-insecure-requests`, and a fresh clone proves itself without a database
+
+- Why: every browser check so far ran only on Chromium, so nothing proved the product on the engine Safari ships.
+  Adding WebKit exposed a real defect rather than a test artefact: `upgrade-insecure-requests` was tied to
+  `NODE_ENV=production`, and `next start` is production on a plain HTTP server, so WebKit rewrote every
+  stylesheet, font and script request to `https://localhost:3000`, failed them, and rendered an unstyled page
+  (Chromium exempts a trustworthy origin, WebKit does not). A deployment behind a TLS proxy needs the directive;
+  a local production build does not. The plan also asks for a fresh-clone proof, and the only honest way to show
+  a clone works is to build it from committed files with no database and no secrets.
+- Consequence: `playwright.config.ts` keeps `chromium` and adds `webkit` (`Desktop Safari`), and `.github/workflows/ci.yml`
+  installs both browsers (`playwright install --with-deps chromium webkit`) so the job runs the suite 39 times per
+  engine. `contentSecurityPolicy(nonce, secureRequest)` adds `upgrade-insecure-requests` only when the request
+  arrived over HTTPS, decided by `isSecureRequest(url.protocol, x-forwarded-proto)`; the local suite now asserts
+  the directive is **absent** on plain HTTP and **present** when `x-forwarded-proto: https` is sent, so both
+  branches are proven. Two specs needed engine-aware wording: the skip-link test proves document order on WebKit
+  (Safari keeps "Tab highlights links" off) and focus on Chromium, and the sign-in outage test retries the whole
+  interaction because WebKit hydrates the controlled form later and a pre-hydration fill is wiped by the first
+  re-render. The onboarding address carries a random suffix as well as the clock, so the two projects cannot sign
+  up the same account in one tick. `scripts/fresh-clone.mjs` (`pnpm check:fresh-clone`) clones the current branch
+  into a temp directory, strips `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_SECRET`, `HSTS_PRELOAD` and
+  the mail pair from its environment, then runs install → typecheck → lint → test → build; the database suites
+  skip honestly (98 files/717 tests pass, 13 files/58 tests skip) and the build never needs a database. It keeps
+  the clone on failure and removes it on success. No dependency or schema change.
+
+## D054 — HSTS preload is an explicit opt-in, the deployment check is a plain script, and the guide names no host
+
+- Why: `Strict-Transport-Security: …; preload` was sent by every response, including a local HTTP server, and a
+  preload submission is effectively irreversible once browsers distribute it — so a domain that was not
+  permanently HTTPS could be locked into HTTPS mistakes it cannot recall. Separately, the values a deployment
+  must supply (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, the mail pair) were only described
+  in prose, and a missing secret fails silently by signing everyone out on each restart. A deployment guide also
+  had to avoid two traps: guessing a hosting vendor the human never chose, and adding a runtime dependency for a
+  check that is one function.
+- Consequence: `scripts/deployment-rules.mjs` is plain JavaScript with JSDoc types, shared by
+  `apps/web/next.config.ts` (which now sends `hstsValue(process.env)`) and `scripts/deploy-check.mjs`
+  (`pnpm deploy:check`). `hstsPreloadEnabled` returns true only for `HSTS_PRELOAD=true` **and** an `https`
+  `NEXT_PUBLIC_SITE_URL`, so the header keeps `max-age=63072000; includeSubDomains` otherwise; both branches
+  were proved on a real build (local build omitted `preload`, an `HSTS_PRELOAD=true` build with an `https`
+  origin sent it). `deploymentProblems` reports a missing or non-postgres `DATABASE_URL`, a missing or short
+  `BETTER_AUTH_SECRET`, a missing, malformed, path-bearing or non-HTTPS origin, a non-boolean `HSTS_PRELOAD`, a
+  preload opt-in that cannot take effect, and a half-set `RESEND_API_KEY`/`MAIL_FROM` pair — never a value.
+  The check reads the process environment only, so a local `.env` is not consulted; the guide says so and shows
+  the exported-values form. `HSTS_PRELOAD` is documented in `.env.example` with the "permanently HTTPS" gate, and
+  is read at build time like `NEXT_PUBLIC_SITE_URL`, so changing it needs a rebuild. `docs/deployment.md` covers
+  requirements, the variable table, the build/run sequence, the cron secrets and variables, headers and rendering,
+  health checks, and the known single-instance limits (in-process rate limits, no email verification or reset, no
+  `user_id` foreign keys, console mail, 50-row reminder batch); it deliberately names no hosting vendor. `README`
+  now shows the current phase, links the guide, and lists the real command set. No dependency or schema change.
+
+## D053 — A deterministic same-host Edinburgh extractor grows the catalogue, and every skipped page is skipped for a stated reason
+
+- Why: the scheduled job was honest but empty — it crawled the three approved entry pages and recorded zero
+  candidates, because `MockExtractor([])` only ever proved wiring (CR-5, D052). The catalogue stood at 22 against
+  the 60 target (CR-10). Growing it needed a real extractor, and the approved Edinburgh funding subsite was the
+  likeliest host to work: it is already approved, robots.txt allows it, and its award pages state amounts and
+  deadlines. The rules that keep the seed honest (D004, D012, D013) had to hold at the extractor boundary too, so
+  a page that does not state a fact must leave it null or be dropped, never guessed. A library HTML parser would
+  have been a new dependency and a CR; the Drupal pages are regular enough that a small reader is enough.
+- Consequence: `packages/pipeline/src/extract/edinburgh/` is the second `Extractor`.
+  `page.ts` recognises a detail page by exactly one `<main>`, an `<h1>`, a lead paragraph and an `Eligibility`
+  heading — a category or school listing carries the heading and lead but no eligibility section — clips title
+  and lead to the 300-character contract, splits sentences without breaking `11.00am`, and bounds each evidence
+  snippet to 30 words/380 characters. `fields.ts` reads amounts, deadline and status, levels, countries, study
+  country, merit/need, award type and recurrence with these refusals: an amount sentence that says "to be
+  confirmed", a past-year "this was", a top-up or "will also be awarded" supplement leaves the amount null; a
+  deadline needs a deadline/closing sentence, two distinct dates leave it null while the stated dates decide
+  status, and a single future date outranks "has now passed" for another school; a level is claimed only from
+  the sentence naming the most levels and only for levels the bounded snippet itself contains, after skipping
+  related links, widening-access text, prior-degree exclusions, undergraduate qualification clauses, pathway
+  wording and document lists, with "postgraduate" counted only before a course noun and "research degree" no
+  longer read as doctoral. A page that states no effort level (D013) or no level is skipped, not filled.
+  `discover.ts` follows only links inside `<main>`, normalises `www.ed.ac.uk` to `registryservices.ed.ac.uk` (its
+  301 target), accepts only `/student-funding/` and `/scholarships-and-student-funding/` paths, and drops files,
+  fragments, mail and off-site links. `index.ts` is the `Extractor` with its own 0.55/0.65/0.75 confidence, which
+  still enters the 60/40 verifier (D019). `crawl.ts` takes a shared rate limiter `wait` and an optional
+  `robotsFor(url)`, re-checks robots on the redirect host, discards a disallowed body and exposes `finalUrl`.
+  `job/run.ts` crawls breadth-first with one limiter and one robots cache per origin, keys `source_documents` by
+  `(source_id, url_hash)`, and caps discovery at five levels/150 pages per source per run. `sources.seed.yaml`
+  records `registryservices.ed.ac.uk` with its 2026-12-15 findings (same Drupal robots.txt, same terms, the 301
+  explained), and `commands/job.ts` constructs `EdinburghExtractor`. Live run (2026-12-14): 152 crawled, 151
+  parsed, 1 dead link (AHRC 404), 39 candidates, 25 accepted, 3 duplicates, 11 pending near-duplicate review
+  items, 0 rejected, 9 cycles, and the catalogue is 47 live awards (22 seed `source_id IS NULL` + 25 Edinburgh)
+  with the seed's passed deadline rolled over. A corrected extractor cannot re-insert an existing URL, so the
+  two earlier runs' Edinburgh rows, events, review items and crawl state were deleted before republishing. No
+  dependency or schema change.
+
+## D052 — The daily job persists pipeline facts, and the alerts run uses the same mail path
+
+- Why: the pipeline's crawl, verification, dedupe and rollover stages proved their wiring offline, but nothing
+  wrote them to Postgres and nothing scheduled reminders or digests. A cron that claimed to run the pipeline
+  while leaving crawl state on a runner's disk, or that duplicated a review item or a cycle on each run, would
+  be worse than no cron. The alerts job also has two kinds of promise: an unscoped due-reminder sweep that
+  must not be narrowed to one account, and a weekly digest whose period must chain from the last *sent*
+  digest rather than from a fixed weekday. And the workflow has to be able to run with the secrets the
+  deployment actually holds, without pretending a console log is an email.
+- Consequence: `.github/workflows/cron.yml` runs daily at `17 5 * * *` and on `workflow_dispatch`, serialised
+  by one concurrency group. Its `pipeline` job runs `pnpm --filter @bursary/pipeline start job --json` after
+  `pnpm build:packages` with `secrets.DATABASE_URL`; its `alerts` job runs `pnpm job:alerts` with the same
+  database secret, `vars.NEXT_PUBLIC_SITE_URL` and the optional `secrets.RESEND_API_KEY` / `MAIL_FROM` (absent,
+  `selectMailer()` keeps the console transport). `packages/pipeline/src/job/*` upserts the YAML registry into
+  `sources`; reads and writes crawl validators in `source_documents` keyed by `(source_id, url_hash)` where
+  `url_hash = sha256Hex(url)`, so `crawlSource` takes `previousState` (and an optional `statePath`) from the
+  database instead of the local JSON file; keeps the last known hash, validators and fetch date when a fetch
+  fails; and records the raw body on the crawl outcome for the extractor. `runEndToEnd` now returns each
+  candidate's verification `event` and, for an accepted candidate, the verified record with its rolled-over
+  status and `last_verified_at` defaulting to the page's fetch day. The job writes an accepted scholarship
+  whole (row, eligibility, evidence with the document's `content_hash`, cycles via
+  `onConflictDoNothing`), writes one `verification_events` row per candidate plus an `unreachable` event for a
+  failed or skipped crawl, queues a review item only when no `pending` row with the same reason, source and
+  `payload->>'candidate_url'` exists, and finally runs `rolloverCatalogue` over every non-deleted award
+  (status update plus idempotent cycles, never rewriting `next_deadline`). The `job` command accepts
+  `--today <YYYY-MM-DD>` and `--json`, opens the database under `DATABASE_URL`, prints only the error name on
+  failure, and still uses `MockExtractor([])` (CR-5): a real run honestly records three documents and zero
+  candidates. On the web side `src/jobs/digest-due.ts` is pure (`weekly` only, never due within seven days or
+  from an unreadable date), `deliverDigests` joins enabled filters to their account, reads the last sent
+  period with `DISTINCT ON (saved_filter_id)`, isolates a failing filter (logging only the error name), and
+  relies on `sendDigest` deleting a pending row on transport failure so the next daily run retries it;
+  `runAlertsJob` runs the unscoped `deliverDueReminders` first. `apps/web/scripts/alerts-job.mjs` bundles the
+  entry with the root esbuild devDependency into git-ignored `apps/web/.jobs/alerts.mjs`, keeping packages
+  external. No dependency or schema change.
+
+## D051 — A nonce CSP from proxy.ts, same-origin mutations, bounded bodies and in-process budgets
+
+- Why: the inline theme script and Next's own bootstrap scripts are inline, so a policy without a nonce or
+  hash would either block the product or fall back to `'unsafe-inline'`. The JSON API trusted any caller the
+  browser's SameSite cookie admitted and parsed any body size, and a signed-in account had no ceiling on
+  writes. The theme script also needed a policy that survives every document, not just the shell. Blocking
+  `Function("")` turned out to expose a third problem: Zod probes it to decide whether it may compile schemas,
+  and Chrome reports the blocked probe as an eval violation even though Zod safely falls back, which dropped
+  Lighthouse best practices from 1.0 to 0.96.
+- Consequence: `apps/web/proxy.ts` (Next 16's middleware entry) issues a fresh 32-character nonce per document
+  request, writes it to `x-nonce` and to a request `content-security-policy` header, and returns the same
+  policy on the response. The policy is `default-src 'self'`; scripts `'self' 'nonce-…' 'strict-dynamic'`;
+  styles `'self' 'unsafe-inline'` (Next and React write style attributes, so this is the one deliberate
+  relaxation); images `'self' data: blob:`; fonts and connections `'self'`; `object-src 'none'`; `base-uri
+  'none'`; `form-action 'self'`; `frame-ancestors 'none'`; and `upgrade-insecure-requests` only when
+  `NODE_ENV=production` so a local HTTP server still works _(the directive's condition is now the request's
+  own protocol rather than `NODE_ENV`, because WebKit upgrades every subresource on an HTTP server: see D055)_. The matcher skips `_next/static`, `_next/image`,
+  `favicon.ico`, `robots.txt`, `sitemap.xml`, `icon.svg` and the OG card, which are assets or images rather
+  than documents. `app/layout.tsx` reads `headers()` and stamps the nonce on the theme script; Next reads the
+  same request header for its bootstrap scripts. That read makes every HTML route dynamic, including
+  `/_not-found`, which is accepted as the cost of a nonce. `next.config.ts` sends `X-Content-Type-Options:
+  nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a closed
+  `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` and a two-year HSTS on every route.
+  `src/http/guard.ts` runs session → origin → budget for every mutating applications and tracker child route:
+  401, 403 for a missing or foreign `Origin`, 429 with `Retry-After`; `src/http/body.ts` refuses a body over
+  16 KiB with 413 before parsing; `src/http/rate-limit.ts` is a fixed-window map with key pruning (120/min per
+  account on the API, 60/min on server actions, 30/min per address on auth POSTs). Zod's JIT is disabled in
+  `packages/schema/src/zod.ts`, which every schema module imports, so the probe never runs. No dependency or
+  schema change; the single moderate `esbuild` advisory through `better-auth > drizzle-kit` is recorded as an
+  accepted development-server risk because an override needs a CR. The limits are per process and need a
+  shared store before a multi-instance deployment.
+
+## D050 — Route-level states are product surfaces, a loading boundary never covers a 404, and skeletons are silent
+
+- Why: a product that leaves Next's default error page, a blank wait or an empty string where a failure belongs
+  looks broken and hides whether anything was changed. The 404 for a missing slug and the 404 for an unknown path
+  must be the same answer, and a streamed loading fallback commits the HTTP status before the page runs, so a
+  parent loading boundary over `/s/[slug]` turned a real 404 into a 200. A skeleton that pulses is motion the
+  reader did not ask for, and one that carries `id="main"` collides with the real page for the moment both are
+  in the document.
+- Consequence: `app/not-found.tsx` renders the 404 with `noindex` and links to the catalogue and matches;
+  `app/error.tsx` is a client boundary inside the root layout that focuses its heading, offers retry and home,
+  and logs only `error.name` and `error.digest`; `app/global-error.tsx` supplies its own document and repeats
+  the audited light colours because the theme script never ran. `src/ui/loading.tsx` holds `LoadingPage`,
+  `SkeletonBlock` and `SkeletonCard`: static (no `animate-*` or transitions, so the motion audit accepts them),
+  one `sr-only` `role="status"`, an `sr-only` `h1` and a `main` landmark without `id="main"`, with all
+  decoration `aria-hidden`. Loading boundaries live beside the six data-bearing routes; the catalogue moved to
+  `app/(discover)/` so its boundary cannot wrap `/s/[slug]`, and neither the root nor the detail route has one.
+  `/matches`, `/tracker`, `/filters` and `/onboarding` share `src/ui/notice.tsx` for outages and empty states.
+  The sign-in form catches a rejected auth request (`.catch(() => null)`), says the server could not be
+  reached, marks the form `aria-busy` and re-enables the button. No dependency or schema change.
+
+## D049 — The sitemap lists live rows with verified dates only, `/` canonicalises filtered URLs, and a missing OG card is a 404
+
+- Why: discovery should lead crawlers only to addresses that actually render, with change dates the
+  provider page can prove; a soft-deleted record or an invented `lastModified` would be a false claim. Filters
+  live in the query string, so every permutation is the same catalogue page and should canonicalise to one
+  address rather than compete with it. And a card that answers 200 for a slug the page calls 404 tells social
+  crawlers an award exists when it does not. Caching the card was an open item until this missing-slug
+  behaviour was decided, because a cached fallback would have locked a placeholder to the slug.
+- Consequence: `src/seo/sitemap.ts` is pure and lists `/` at priority 1 plus each non-deleted slug at 0.8,
+  sorted by slug, with `lastModified` from `last_verified_at` only when it parses; the index takes the newest
+  verification date. `src/seo/query.ts` selects the live rows, `app/sitemap.ts` is `force-dynamic` so a
+  pipeline write needs no rebuild and a database failure answers 500 rather than a shorter list, and
+  `next.config.ts` sets `Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400` on
+  `/sitemap.xml`. `src/seo/robots.ts` allows `/`, disallows `/api/`, `/onboarding`, `/matches`, `/tracker`,
+  `/filters` and `/sign-in`, and names the sitemap; `app/robots.ts` is static because the rules are fixed and
+  the origin comes from `siteUrl()` at build. The catalogue metadata adds `alternates.canonical: "/"` and
+  website Open Graph/Twitter tags, so `/…?level=pg` canonicalises to the unfiltered index. The OG route calls
+  `notFound()` when the loader returns `null` (outside the catch, so the control-flow error is not mistaken
+  for a database failure), keeps the branded fallback only for an actual read failure, and sets
+  `OG_CACHE_CONTROL` (`public, max-age=0, s-maxage=86400, stale-while-revalidate=604800`) on the successful
+  `ImageResponse`, so a 404 carries no image cache header. Both cache headers depend on a CDN to act; Next's
+  own response is computed on a miss. No dependency or schema change.
+
+## D048 — Independent reads start together, the digest line is bounded, and the performance budgets are errors
+
+- Why: several pages waited on a chain of database round-trips that did not depend on one another, so latency
+  scaled with the number of statements rather than with their work; a Neon round-trip is the dominant cost at
+  this catalogue size. `/filters` also loaded every weekly digest ever sent for its filters to display one
+  line per filter, so the read grew with time rather than with the page. And a budget that only warns cannot
+  fail a build: the measured headroom should become a gate once the surfaces are complete.
+- Consequence: `searchScholarships` starts the total, the six self-excluded facet counts and the page in one
+  `Promise.all` (eight concurrent statements against a pool of 10). `loadScholarshipDetail` left-joins
+  `scholarship_eligibility` into the record query and reads the evidence quotes through the slug in parallel,
+  so the detail loader is one database latency. `app/s/[slug]/page.tsx` and the intercepted drawer attach a
+  catch to `loadDetailApplicationState` and start it before awaiting the detail; both error branches await it,
+  so a rejection is never unhandled. `/matches` settles `loadProfile` and `loadMatchCandidates` together while
+  keeping the profile-unavailable, blank-profile and catalogue-unavailable states distinct. `/filters` fetches
+  its list and digest lines together, and `latestDigests` uses `DISTINCT ON (saved_filter_id)` with
+  `sent_at IS NOT NULL`, so a pending row cannot hide the last sent one and the result is one row per filter.
+  `lighthouserc.cjs` makes performance (0.9), LCP (2.5 s), TBT (200 ms) and CLS (0.1) errors, not warnings.
+  Latency assertions cover the detail loader (< 1500 ms over 5 runs), match candidates (< 1500 ms over 3),
+  the detail page's owned row (< 1000 ms over 5) and a tracker board with children (< 1500 ms over 3), each
+  with a 30 s harness timeout because the database is remote. The session lookup still precedes the owned-row
+  query, and the catalogue expansion points (ranker, boards, candidate query) remain to be re-measured as the
+  dataset grows. No dependency or schema change.
+
+## D047 — Native dialogs name their surface, and the reduced-motion proof reads the browser's computed style
+
+- Why: the four native dialogs had one shared entrance and no way to tell a palette from a drawer, and a CSS
+  unit test can only prove that the stylesheet says what it says. A reader who asked for less motion deserves
+  no entrance animation at all rather than a shortened one, and the only evidence for that is what the browser
+  actually computes for the open dialog.
+- Consequence: `globals.css` keeps every `animation:` inside the single
+  `@media (prefers-reduced-motion: no-preference)` block and gives each `data-motion` value its own keyframes:
+  `palette` scales (`palette-in`), `sheet` and the mobile `drawer` rise (`sheet-in`), the desktop `drawer` slides
+  from the right inside a nested `@media (min-width: 40rem)` (`drawer-in`), and `modal` uses the generic
+  `dialog-in`; the bare `dialog[open]` rule stays as a fallback and `backdrop-in` is unchanged. All four
+  dialogs (`command-palette`, `filter-sheet`, `drawer-shell`, `save-filter-dialog`) declare `data-motion`.
+  `src/ui/motion-audit.test.ts` scans shipped TSX in both `src/` and `app/`, asserts every `<dialog>` declares
+  one of the four values, forbids `animate-*`, `transition-all`, `transition-transform` and hover scale/translate
+  utilities, permits only `transition-colors`, and proves defined keyframes exactly match those referenced in
+  the safe block. `e2e/motion.spec.ts` reads `getComputedStyle(dialog).animationName`: `palette-in` for the
+  default palette, `drawer-in` for the default desktop drawer, and `none` under `reducedMotion: "reduce"` for
+  both, with durations at or under 0.01 ms (Chromium reports `0.01ms` as `1e-05s`). The scope remains entry
+  motion on dialogs and the count ticker; there are no page transitions by design.
+
 ## D046 — Authorization is proved at the public boundary, and a foreign id answers like a missing one
 
 - Why: reading the query layer does not prove that a route or action calls it with the session's `user_id`; a

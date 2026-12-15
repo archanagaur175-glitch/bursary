@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import type { ScholarshipDetail } from "./detail";
-import { ogCopy, OG_SIZE, truncateTitle } from "./og";
+import { OG_CACHE_CONTROL, ogCopy, OG_SIZE, truncateTitle } from "./og";
 
 const detail = (overrides: Partial<ScholarshipDetail> = {}): ScholarshipDetail => ({
   slug: "example-award",
@@ -88,6 +88,12 @@ describe("the social card copy", () => {
   it("renders a 1200 by 630 image", () => {
     expect(OG_SIZE).toEqual({ width: 1200, height: 630 });
   });
+
+  it("lets a CDN hold the card while a browser revalidates", () => {
+    expect(OG_CACHE_CONTROL).toContain("s-maxage=86400");
+    expect(OG_CACHE_CONTROL).toContain("stale-while-revalidate=604800");
+    expect(OG_CACHE_CONTROL).toContain("max-age=0");
+  });
 });
 
 describe("the social image route", () => {
@@ -98,6 +104,11 @@ describe("the social image route", () => {
     expect(route).toContain("ImageResponse");
     expect(route).toContain("FALLBACK");
     expect(route).toContain("ogCopy");
+  });
+
+  it("answers notFound for a missing record and sets the card's cache header", () => {
+    expect(route).toContain("if (detail === null) notFound()");
+    expect(route).toContain('headers: { "Cache-Control": OG_CACHE_CONTROL }');
   });
 
   it("flattens the self-hosted faces and caches them for the process", () => {

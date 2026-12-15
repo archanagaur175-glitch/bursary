@@ -37,8 +37,18 @@ afterAll(async () => {
 const parse = (input: Record<string, unknown> = {}) => scholarshipFilterSchema.parse(input);
 
 describe.skipIf(!ready)("the search query", () => {
-  const search = (input: Record<string, unknown> = {}) =>
-    database ? searchScholarships(database.db, parse(input)) : Promise.reject(new Error("no db"));
+  // One repeatable-read snapshot per call, so the total, the facet counts and
+  // the page all describe the same catalogue: the pipeline suites insert and
+  // remove transient awards in parallel, and D048 issues those statements
+  // together rather than one after another.
+  const search = (input: Record<string, unknown> = {}) => {
+    if (!database) return Promise.reject(new Error("no db"));
+    const db = database.db;
+    return db.transaction(
+      async (tx) => searchScholarships(tx as unknown as typeof db, parse(input)),
+      { isolationLevel: "repeatable read" },
+    );
+  };
 
   it("returns the page, the total and a facet total that agrees", async () => {
     const result = await search();
@@ -59,7 +69,10 @@ describe.skipIf(!ready)("the search query", () => {
     const filtered = await search({ levels: ["pg"] });
     const all = await search();
     expect(sumCounts(filtered.facets.effort)).toBe(filtered.total);
-    expect(sumCounts(all.facets.levels)).toBe(all.total);
+    // A level facet counts an award once per stated level, so an award that
+    // states pg and phd legitimately pushes the sum above the award total.
+    expect(sumCounts(all.facets.levels)).toBeGreaterThanOrEqual(all.total);
+    expect(Object.values(all.facets.levels).every((count) => count <= all.total)).toBe(true);
   });
 
   it("matches nothing when an amount range has no currency", async () => {

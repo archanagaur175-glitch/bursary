@@ -12,9 +12,9 @@ interface NoteItemProps {
 }
 
 /** Removes one owned note. */
-export async function DELETE(_request: Request, { params }: NoteItemProps) {
+export async function DELETE(request: Request, { params }: NoteItemProps) {
   const { id, noteId } = await params;
-  const auth = await authorisedApplication(id);
+  const auth = await authorisedApplication(request, id);
   if (!auth.ok) return auth.response;
 
   const item = childId(noteId);

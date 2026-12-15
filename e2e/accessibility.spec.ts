@@ -4,16 +4,32 @@
 import { expect, test } from "@playwright/test";
 
 import { expectNoA11yViolations } from "./a11y";
+import { openPalette } from "./palette";
 
 const detailSlug = "intermaths-erasmus-mundus-joint-master";
 
 test.describe("the accessible shell", () => {
-  test("puts the skip link first and jumps to the main region", async ({ page }) => {
+  test("puts the skip link first and jumps to the main region", async ({ page, browserName }) => {
     await page.goto("/");
 
-    await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: /skip to content/i });
-    await expect(skip).toBeFocused();
+    await page.keyboard.press("Tab");
+
+    if (browserName === "webkit") {
+      // WebKit keeps Safari's "press Tab to highlight each item" preference off,
+      // so Tab never lands on an anchor. Prove the document order instead and
+      // then use the link, which is the behaviour the skip link depends on.
+      const first = await page.evaluate(() => {
+        const focusable = document.querySelectorAll<HTMLElement>(
+          'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        return focusable[0]?.textContent?.trim() ?? "";
+      });
+      expect(first).toBe("Skip to content");
+    } else {
+      await expect(skip).toBeFocused();
+    }
+
     await expect(skip).toBeVisible();
 
     await skip.press("Enter");
@@ -48,8 +64,7 @@ test.describe("the accessible shell", () => {
 
   test("has no violations with the command palette open", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("Control+k");
-    await expect(page.locator("#palette-input")).toBeVisible();
+    await openPalette(page);
     await expectNoA11yViolations(page, "the command palette");
   });
 });

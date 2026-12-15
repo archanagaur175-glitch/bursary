@@ -12,6 +12,8 @@ export default tseslint.config(
       "**/coverage/**",
       "**/playwright-report/**",
       "**/test-results/**",
+      "**/.jobs/**",
+      "**/.lighthouseci/**",
       "pnpm-lock.yaml",
     ],
   },

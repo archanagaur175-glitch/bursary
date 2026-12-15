@@ -40,12 +40,23 @@ export async function generateMetadata({ params }: ScholarshipPageProps): Promis
 export default async function ScholarshipPage({ params }: ScholarshipPageProps) {
   const { slug } = await params;
   const today = new Date().toISOString().slice(0, 10);
+  const db = serverDatabase();
+
+  // The detail and the viewer's tracker state are independent reads; start
+  // both before awaiting either so the page waits for one, not two.
+  const applicationPromise: Promise<ApplicationState> = loadDetailApplicationState(db, slug).catch(
+    (error) => {
+      console.error("application state failed:", error instanceof Error ? error.name : "unknown");
+      return { status: "unavailable" } as const;
+    },
+  );
 
   let detail: Awaited<ReturnType<typeof loadDetail>>;
   try {
     detail = await loadDetail(slug);
   } catch (error) {
     console.error("scholarship detail failed:", error instanceof Error ? error.name : "unknown");
+    await applicationPromise;
     return (
       <main id="main" className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <Link href="/" className="text-sm text-accent">
@@ -58,15 +69,12 @@ export default async function ScholarshipPage({ params }: ScholarshipPageProps) 
     );
   }
 
-  if (!detail) notFound();
-
-  let application: ApplicationState;
-  try {
-    application = await loadDetailApplicationState(serverDatabase(), slug);
-  } catch (error) {
-    console.error("application state failed:", error instanceof Error ? error.name : "unknown");
-    application = { status: "unavailable" };
+  if (!detail) {
+    await applicationPromise;
+    notFound();
   }
+
+  const application = await applicationPromise;
 
   const jsonLd = serializeJsonLd(scholarshipJsonLd(detail, `${siteUrl()}/s/${detail.slug}`));
 

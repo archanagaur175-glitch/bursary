@@ -136,7 +136,7 @@ describe("the active filter bar", () => {
 });
 
 describe("the discover page", () => {
-  const page = read("../../app/page.tsx");
+  const page = read("../../app/(discover)/page.tsx");
 
   it("parses the filter from the URL and renders the rail", () => {
     expect(page).toContain("parseFilter(toParams(await searchParams))");

@@ -11,7 +11,7 @@
  * idempotent for a day (the table has a unique index on the pair), and the
  * payload carries exactly what the email said.
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 import { dateOnly, timestamp } from "./common.js";
 import { scholarshipFilterSchema } from "./filter.js";

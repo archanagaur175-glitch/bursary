@@ -2,16 +2,22 @@
  * One-document crawl.
  *
  * `crawlSource` checks approval, fetches and applies robots.txt, spaces requests
- * per host, sends stored validators and records the content hash. Discovery of
- * the individual scholarship pages is P1-T09/T15; this task proves the fetching
- * contract on a source's entry page.
+ * per host, sends stored validators and records the content hash. A run that
+ * follows discovered links passes one shared limiter and one cached robots
+ * lookup, and a redirect is re-checked against the robots of the host that
+ * actually served the body (D053).
  */
 import type { SourceDefinition } from "@bursary/schema";
 import { fileURLToPath } from "node:url";
 
-import { createHostRateLimiter, fetchDocument, fetchRobots } from "./fetch/document.js";
+import {
+  createHostRateLimiter,
+  fetchDocument,
+  fetchRobots,
+  type HostWait,
+} from "./fetch/document.js";
 import { isPathAllowed, type RobotsRules } from "./fetch/robots.js";
-import { loadCrawlState, saveCrawlState } from "./fetch/state.js";
+import { loadCrawlState, saveCrawlState, type DocumentState } from "./fetch/state.js";
 
 /** `packages/pipeline/var/crawl-state.json`; the directory is git-ignored. */
 export const DEFAULT_CRAWL_STATE_PATH = fileURLToPath(
@@ -27,16 +33,35 @@ export class CrawlRefusedError extends Error {
 
 export interface CrawlOptions {
   source: SourceDefinition;
-  statePath: string;
+  /** Local JSON state file; omitted when the database holds crawl state. */
+  statePath?: string;
+  /**
+   * Stored validators from `source_documents`. When provided (even as `null`),
+   * no local state file is read or written.
+   */
+  previousState?: DocumentState | null;
   url?: string;
   fetchImpl?: typeof fetch;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * Shared per-host limiter. A multi-page run passes one instance so every
+   * request waits behind the previous one instead of each page starting fresh.
+   */
+  wait?: HostWait;
+  /**
+   * Cached `robots.txt` lookup for a URL's origin. A redirected response is
+   * checked against the robots of the host that actually served it.
+   */
+  robotsFor?: (url: URL) => Promise<RobotsRules>;
 }
 
 export interface CrawlOutcome {
   source: string;
+  /** Requested URL. */
   url: string;
+  /** URL that served the body after redirects; equal to `url` without one. */
+  finalUrl: string;
   robots: {
     fetched: boolean;
     allowed: boolean;
@@ -49,30 +74,36 @@ export interface CrawlOutcome {
   etag: string | null;
   lastModified: string | null;
   fetchedAt: string | null;
+  /** Raw body when the response carried one; null on 304, robots refusal or failure. */
+  body: string | null;
   error: string | null;
 }
 
 export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> {
-  const { source, statePath, url = source.base_url } = options;
+  const { source, url = source.base_url } = options;
   if (!source.enabled || source.approval_status !== "approved") {
-    throw new CrawlRefusedError(
-      `${source.slug} is not enabled and approved; refusing to crawl it`,
-    );
+    throw new CrawlRefusedError(`${source.slug} is not enabled and approved; refusing to crawl it`);
   }
 
   const now = options.now ?? Date.now;
-  const wait = createHostRateLimiter({ now, sleep: options.sleep });
-  const state = await loadCrawlState(statePath);
-  const previous = state[url];
+  const wait = options.wait ?? createHostRateLimiter({ now, sleep: options.sleep });
+  const robotsFor =
+    options.robotsFor ??
+    ((target: URL) =>
+      fetchRobots(target.toString(), {
+        userAgent: source.user_agent,
+        rateLimitMs: source.rate_limit_ms,
+        wait,
+        fetchImpl: options.fetchImpl,
+      }));
+  const persistState = options.statePath !== undefined && options.previousState === undefined;
+  const state = persistState && options.statePath ? await loadCrawlState(options.statePath) : {};
+  const previous =
+    options.previousState !== undefined ? (options.previousState ?? undefined) : state[url];
 
   let robots: RobotsRules;
   try {
-    robots = await fetchRobots(source.base_url, {
-      userAgent: source.user_agent,
-      rateLimitMs: source.rate_limit_ms,
-      wait,
-      fetchImpl: options.fetchImpl,
-    });
+    robots = await robotsFor(new URL(source.base_url));
   } catch (error) {
     return failed(source, url, error);
   }
@@ -83,6 +114,7 @@ export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> 
     return {
       source: source.slug,
       url,
+      finalUrl: url,
       robots: {
         fetched: robots.fetched,
         allowed: false,
@@ -95,6 +127,7 @@ export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> 
       etag: null,
       lastModified: null,
       fetchedAt: null,
+      body: null,
       error: "robots.txt disallows this path",
     };
   }
@@ -110,39 +143,81 @@ export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> 
       now,
     });
 
+    const finalUrl = document.url || url;
+    const finalTarget = new URL(finalUrl);
+    let finalRobots = robots;
+    if (finalTarget.host !== target.host) {
+      try {
+        finalRobots = await robotsFor(finalTarget);
+      } catch (error) {
+        return failed(source, url, error, robots, finalUrl);
+      }
+      const finalAllowed = isPathAllowed(
+        finalRobots,
+        `${finalTarget.pathname}${finalTarget.search}`,
+      );
+      if (!finalAllowed) {
+        return {
+          source: source.slug,
+          url,
+          finalUrl,
+          robots: {
+            fetched: finalRobots.fetched,
+            allowed: false,
+            crawlDelayMs: finalRobots.crawlDelayMs,
+            notes: `redirected to ${finalTarget.host}: ${finalRobots.notes}`,
+          },
+          status: document.status,
+          notModified: document.notModified,
+          contentHash: null,
+          etag: null,
+          lastModified: null,
+          fetchedAt: document.fetchedAt,
+          body: null,
+          error: "robots.txt disallows this path on the final host",
+        };
+      }
+    }
+
     const contentHash = document.notModified
       ? (previous?.contentHash ?? null)
       : document.contentHash;
 
-    if (document.notModified && previous) {
-      state[url] = {
-        ...previous,
-        etag: document.etag,
-        lastModified: document.lastModified,
-        httpStatus: document.status,
-        fetchedAt: document.fetchedAt,
-      };
-      await saveCrawlState(statePath, state);
-    } else if (document.contentHash) {
-      state[url] = {
-        url,
-        etag: document.etag,
-        lastModified: document.lastModified,
-        contentHash: document.contentHash,
-        httpStatus: document.status,
-        fetchedAt: document.fetchedAt,
-      };
-      await saveCrawlState(statePath, state);
+    if (persistState && options.statePath) {
+      if (document.notModified && previous) {
+        state[url] = {
+          ...previous,
+          etag: document.etag,
+          lastModified: document.lastModified,
+          httpStatus: document.status,
+          fetchedAt: document.fetchedAt,
+        };
+        await saveCrawlState(options.statePath, state);
+      } else if (document.contentHash) {
+        state[url] = {
+          url,
+          etag: document.etag,
+          lastModified: document.lastModified,
+          contentHash: document.contentHash,
+          httpStatus: document.status,
+          fetchedAt: document.fetchedAt,
+        };
+        await saveCrawlState(options.statePath, state);
+      }
     }
 
     return {
       source: source.slug,
       url,
+      finalUrl,
       robots: {
-        fetched: robots.fetched,
+        fetched: finalRobots.fetched,
         allowed: true,
-        crawlDelayMs: robots.crawlDelayMs,
-        notes: robots.notes,
+        crawlDelayMs: Math.max(robots.crawlDelayMs ?? 0, finalRobots.crawlDelayMs ?? 0) || null,
+        notes:
+          finalTarget.host === target.host
+            ? robots.notes
+            : `redirected to ${finalTarget.host}: ${finalRobots.notes}`,
       },
       status: document.status,
       notModified: document.notModified,
@@ -150,6 +225,7 @@ export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> 
       etag: document.etag,
       lastModified: document.lastModified,
       fetchedAt: document.fetchedAt,
+      body: document.body,
       error: null,
     };
   } catch (error) {
@@ -162,10 +238,12 @@ function failed(
   url: string,
   error: unknown,
   robots?: RobotsRules,
+  finalUrl?: string,
 ): CrawlOutcome {
   return {
     source: source.slug,
     url,
+    finalUrl: finalUrl ?? url,
     robots: {
       fetched: robots?.fetched ?? false,
       allowed: true,
@@ -178,6 +256,7 @@ function failed(
     etag: null,
     lastModified: null,
     fetchedAt: null,
+    body: null,
     error: error instanceof Error ? error.message : String(error),
   };
 }
@@ -186,11 +265,14 @@ export function formatCrawlOutcome(outcome: CrawlOutcome): string {
   const lines: string[] = [];
   lines.push(`Source:  ${outcome.source}`);
   lines.push(`URL:     ${outcome.url}`);
+  if (outcome.finalUrl !== outcome.url) lines.push(`Final:   ${outcome.finalUrl}`);
   lines.push(
     `robots:  ${outcome.robots.allowed ? "allowed" : "blocked"} (${outcome.robots.notes}` +
       `${outcome.robots.crawlDelayMs === null ? "" : `; ${outcome.robots.crawlDelayMs} ms delay`})`,
   );
-  lines.push(`HTTP:    ${outcome.status ?? "no response"}${outcome.notModified ? " (not modified)" : ""}`);
+  lines.push(
+    `HTTP:    ${outcome.status ?? "no response"}${outcome.notModified ? " (not modified)" : ""}`,
+  );
   if (outcome.contentHash) lines.push(`sha256:  ${outcome.contentHash}`);
   if (outcome.etag) lines.push(`etag:    ${outcome.etag}`);
   if (outcome.fetchedAt) lines.push(`fetched: ${outcome.fetchedAt}`);

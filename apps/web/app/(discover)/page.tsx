@@ -13,9 +13,30 @@ import { ScholarshipCard } from "@/src/scholarship/scholarship-card";
 import { searchScholarships, type SearchResult } from "@/src/search/query";
 import { parseFilter, toParams } from "@/src/search/url";
 
+const DESCRIPTION =
+  "Filter verified scholarships by level, country, field, award type and effort.";
+
+/*
+ * The filtered catalogue is the same page with different query parameters, so
+ * the canonical address is the unfiltered index: a shared `?level=pg` link
+ * still works, but crawlers do not index every permutation as a new page.
+ */
 export const metadata: Metadata = {
   title: "Discover scholarships",
-  description: "Filter verified scholarships by level, country, field, award type and effort.",
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    title: "Bursary — verified scholarship discovery",
+    description: DESCRIPTION,
+    url: "/",
+    siteName: "Bursary",
+  },
+  twitter: {
+    card: "summary",
+    title: "Bursary — verified scholarship discovery",
+    description: DESCRIPTION,
+  },
 };
 
 interface DiscoverPageProps {

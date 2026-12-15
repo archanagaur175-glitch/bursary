@@ -133,7 +133,7 @@ describe("empty results", () => {
 });
 
 describe("the discover page and virtualization", () => {
-  const page = read("../../app/page.tsx");
+  const page = read("../../app/(discover)/page.tsx");
   const css = read("../../app/globals.css");
 
   it("wires the header, empty states and pagination", () => {

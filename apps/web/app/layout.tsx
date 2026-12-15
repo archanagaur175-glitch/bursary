@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { THEME_SCRIPT } from "@/src/theme/script";
@@ -16,10 +17,13 @@ export const metadata: Metadata = {
   description: "Hyper-tailored scholarship discovery and application tracking.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
   drawer,
 }: Readonly<{ children: ReactNode; drawer: ReactNode }>) {
+  // Issued per request by proxy.ts; the same value is in the CSP header.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html
       lang="en"
@@ -30,8 +34,9 @@ export default function RootLayout({
         {/*
           Synchronous and first in the body: it stamps the theme on <html>
           before anything paints, so a dark preference never flashes light.
+          The nonce lets it run under the request's Content-Security-Policy.
         */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <SkipLink />
         <TopBar />
         <CommandPalette />

@@ -60,4 +60,22 @@ describe.skipIf(!ready)("the scholarship detail loader", () => {
   it("returns null for an unknown slug", async () => {
     expect(await loadScholarshipDetail(database!.db, "no-such-scholarship")).toBeNull();
   });
+
+  it(
+    "reads the record, its eligibility and its quotes inside the latency budget",
+    async () => {
+      if (!database) throw new Error("no database");
+      const slug = "intermaths-erasmus-mundus-joint-master";
+      await loadScholarshipDetail(database.db, slug);
+      const runs = 5;
+      const started = performance.now();
+      for (let index = 0; index < runs; index += 1) {
+        await loadScholarshipDetail(database.db, slug);
+      }
+      const average = (performance.now() - started) / runs;
+      console.log(`detail average ${average.toFixed(1)} ms over ${runs} runs`);
+      expect(average).toBeLessThan(1500);
+    },
+    30_000,
+  );
 });

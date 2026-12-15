@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
 
 import { getSession } from "@/src/auth/session";
 import { serverDatabase } from "@/src/db/server";
 import { SavedFilterList, type SavedFilterItem } from "@/src/filters/list";
 import { latestDigests, loadSavedFilters } from "@/src/filters/query";
 import { selectMailer } from "@/src/mail/mailer";
+import { Notice } from "@/src/ui/notice";
 
 export const metadata: Metadata = {
   title: "Saved filters and alerts",
@@ -17,15 +17,6 @@ export const metadata: Metadata = {
 
 const linkClass = "text-accent";
 
-function Notice({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  return (
-    <section className="mt-8 rounded-md border border-line bg-surface p-6 text-ink">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <div className="mt-2 text-sm text-ink-muted">{children}</div>
-    </section>
-  );
-}
-
 export default async function FiltersPage() {
   const session = await getSession();
   if (!session) redirect("/sign-in");
@@ -33,12 +24,10 @@ export default async function FiltersPage() {
   let items: SavedFilterItem[];
   try {
     const db = serverDatabase();
-    const filters = await loadSavedFilters(db, session.user.id);
-    const digests = await latestDigests(
-      db,
-      session.user.id,
-      filters.map((filter) => filter.id),
-    );
+    const [filters, digests] = await Promise.all([
+      loadSavedFilters(db, session.user.id),
+      latestDigests(db, session.user.id),
+    ]);
     items = filters.map((filter) => ({
       filter,
       lastDigest: digests.get(filter.id) ?? null,

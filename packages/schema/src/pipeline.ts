@@ -5,7 +5,7 @@
  * A source cannot be enabled and approved at the same time as `pending`:
  * the constitution requires a human sign-off on robots.txt and ToS first.
  */
-import { z } from "zod";
+import { z } from "./zod.js";
 
 import { httpUrl, iso2Code, slug, timestamp } from "./common.js";
 import {

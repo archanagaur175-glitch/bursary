@@ -73,29 +73,38 @@
   kind: university
   tier: B
   country: GB
-  base_url: https://www.ed.ac.uk/student-funding/postgraduate/international
-  robots_url: https://www.ed.ac.uk/robots.txt
+  base_url: https://registryservices.ed.ac.uk/student-funding/postgraduate/international
+  robots_url: https://registryservices.ed.ac.uk/robots.txt
   tos_url: https://www.ed.ac.uk/about/website/website-terms-conditions
   enabled: true
   approval_status: approved
   approved_at: 2026-12-07T16:12:03Z
   approved_by: archanagaur175-glitch
   robots_findings: >-
-    Fetched 2026-12-07: Drupal default robots.txt. It disallows /core/, /profiles/,
-    /admin/, /comment/reply/, /filter/tips, /node/add/, /search/, /user/register,
-    /user/password and /user/login, plus scaffold files. The student-funding pages
-    are not disallowed. No Crawl-delay directive.
+    Fetched 2026-12-07 on www.ed.ac.uk and re-checked 2026-12-15 on
+    registryservices.ed.ac.uk: both hosts serve the same Drupal default
+    robots.txt. It disallows /core/, /profiles/, /admin/, /comment/reply/,
+    /filter/tips, /node/add/, /search/, /user/register, /user/password and
+    /user/login, plus scaffold files. The student-funding pages are not
+    disallowed. No Crawl-delay directive. www.ed.ac.uk answers with a 301 to the
+    same path on registryservices.ed.ac.uk, which is the host recorded here; the
+    crawl follows only /student-funding/ and /scholarships-and-student-funding/
+    paths on that host.
   tos_findings: >-
     The website terms state that the content is copyright of the University;
     viewing or downloading for private purposes is allowed, but storing,
     reproducing or transmitting it for any other purpose needs permission. Only
     short factual fields with attribution and a source link are acceptable.
-    Signed off 2026-12-07 with attribution and factual fields only.
+    Signed off 2026-12-07 with attribution and factual fields only; the same
+    terms cover the registryservices funding pages, which are the same subsite
+    after the host redirect.
   rate_limit_ms: 1000
   user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
-  discovery: manual
+  discovery: catalogue
   notes: >-
-    Tier B page; the funding index links the individual scholarship pages. The
-    sitewide sitemap (4 pages, 6,979 URLs checked) does not list the
+    Tier B subsite. The funding index links category, region and school pages,
+    which link the individual award pages; the extractor follows only those
+    links inside <main> on this host, up to five levels and 150 pages per run.
+    The sitewide sitemap (4 pages, 6,979 URLs checked) does not list the
     student-funding subsite, and /student-funding/search-scholarships is a
     filter-driven search that needs its own endpoint before it can be crawled.

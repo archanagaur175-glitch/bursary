@@ -4,9 +4,9 @@
 
 Hyper-tailored scholarship discovery and application tracking.
 
-> Status: Phase 4 — polish, testing and deployment. Phases 0–3 are released (`v0.3.1`); the catalogue is
-> served from Postgres and the sourcing job runs daily in GitHub Actions. Deployment is described in
-> [docs/deployment.md](docs/deployment.md).
+> Status: `v1.0.0` — all four phases are released. The catalogue, matching, tracker, alerts, the sourcing job and
+> the deployment story are complete; a deployment still has to provide its own database, origin, secret and
+> optional mail credentials, described in [docs/deployment.md](docs/deployment.md).
 
 ## What this will be
 

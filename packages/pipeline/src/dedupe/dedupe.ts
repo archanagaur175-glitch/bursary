@@ -8,7 +8,7 @@
  */
 import { reviewItemSchema, type ReviewItem } from "@bursary/schema";
 
-import { canonicalUrl, fingerprintOf } from "./canonical.js";
+import { canonicalUrl, fingerprintOf, normalizeFingerprintText } from "./canonical.js";
 import { trigramSimilarity } from "./trigram.js";
 
 export interface DedupeIdentity {
@@ -42,6 +42,78 @@ export interface DedupeResult {
 
 const DEFAULT_DUPLICATE_THRESHOLD = 0.9;
 const DEFAULT_REVIEW_THRESHOLD = 0.55;
+
+/**
+ * Words that describe the kind of award rather than which award it is.
+ *
+ * "The Garden Scholarship" and "The Glenmore Postgraduate Scholarship" share
+ * "scholarship" and the provider name; scoring those words turned eleven
+ * distinct Edinburgh awards into review items. Similarity is computed over the
+ * remaining words only, sorted so word order does not matter (D056).
+ */
+const GENERIC_TITLE_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "at",
+  "award",
+  "awards",
+  "for",
+  "funding",
+  "in",
+  "of",
+  "on",
+  "or",
+  "postgraduate",
+  "postgraduates",
+  "scholarship",
+  "scholarships",
+  "student",
+  "students",
+  "the",
+  "to",
+  "undergraduate",
+  "university",
+  "universities",
+  "with",
+  "edinburgh",
+]);
+
+/** Lower-case distinguishing title words, sorted; the full title if none remain. */
+export function distinctiveTitle(title: string): string {
+  return distinctiveWords(title).sort().join(" ");
+}
+
+function distinctiveWords(title: string): string[] {
+  const words = normalizeFingerprintText(title).split(" ").filter(Boolean);
+  const kept = words.filter((word) => !GENERIC_TITLE_WORDS.has(word));
+  return kept.length > 0 ? kept : words;
+}
+
+function tokenJaccard(left: string[], right: string[]): number {
+  const a = new Set(left);
+  const b = new Set(right);
+  let shared = 0;
+  for (const word of a) {
+    if (b.has(word)) shared += 1;
+  }
+  const union = a.size + b.size - shared;
+  return union === 0 ? 0 : shared / union;
+}
+
+/**
+ * Review-band similarity: how much the distinguishing words agree, either as
+ * trigrams of the sorted words or as a word Jaccard. Taking the stronger of the
+ * two keeps a one-word change inside a long title in the review band.
+ */
+function distinctiveSimilarity(leftTitle: string, rightTitle: string): number {
+  const left = distinctiveWords(leftTitle);
+  const right = distinctiveWords(rightTitle);
+  return Math.max(
+    trigramSimilarity(distinctiveTitle(leftTitle), distinctiveTitle(rightTitle)),
+    tokenJaccard(left, right),
+  );
+}
 
 function round(value: number): number {
   return Math.round(value * 1000) / 1000;
@@ -106,35 +178,42 @@ export function dedupeCandidate(
     };
   }
 
-  const label = (entry: DedupeIdentity): string => `${entry.title} ${entry.provider_name}`;
-  let best: DedupeIdentity | null = null;
-  let bestSimilarity = 0;
+  let bestDuplicate: DedupeIdentity | null = null;
+  let bestDuplicateScore = 0;
+  let bestReview: DedupeIdentity | null = null;
+  let bestReviewScore = 0;
 
   for (const entry of existing) {
-    const similarity = trigramSimilarity(label(candidate), label(entry));
-    if (similarity > bestSimilarity) {
-      best = entry;
-      bestSimilarity = similarity;
+    const fullTitle = trigramSimilarity(candidate.title, entry.title);
+    if (fullTitle > bestDuplicateScore) {
+      bestDuplicate = entry;
+      bestDuplicateScore = fullTitle;
+    }
+
+    const reviewScore = distinctiveSimilarity(candidate.title, entry.title);
+    if (reviewScore > bestReviewScore) {
+      bestReview = entry;
+      bestReviewScore = reviewScore;
     }
   }
 
-  if (best && bestSimilarity >= duplicateThreshold) {
+  if (bestDuplicate && bestDuplicateScore >= duplicateThreshold) {
     return {
       kind: "duplicate",
       reason: "trigram",
-      matched: best,
-      similarity: round(bestSimilarity),
+      matched: bestDuplicate,
+      similarity: round(bestDuplicateScore),
       reviewItem: null,
     };
   }
 
-  if (best && bestSimilarity >= reviewThreshold) {
+  if (bestReview && bestReviewScore >= reviewThreshold) {
     return {
       kind: "review",
       reason: "trigram",
-      matched: best,
-      similarity: round(bestSimilarity),
-      reviewItem: reviewItemFor(candidate, best, bestSimilarity, options.sourceSlug ?? null),
+      matched: bestReview,
+      similarity: round(bestReviewScore),
+      reviewItem: reviewItemFor(candidate, bestReview, bestReviewScore, options.sourceSlug ?? null),
     };
   }
 

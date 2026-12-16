@@ -2,6 +2,23 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D056 — Title similarity ignores generic award words, and the review band takes the stronger of word and trigram agreement (CR-15)
+
+- Why: the title-plus-provider trigram score put 11 distinct Edinburgh awards in the review band (0.569–0.603)
+  because "scholarship", "postgraduate", "edinburgh" and "University of Edinburgh" dominated it — The Garden
+  Scholarship against The Glenmore Postgraduate Scholarship, Minto against GREAT Scholarships 2027, LLM European
+  Law against LLM Comparative Private Law. The queue should hold genuine near-duplicates, not awards that merely
+  share the vocabulary of their kind.
+- Consequence: `packages/pipeline/src/dedupe/dedupe.ts` removes a fixed list of generic award words (a, an, the,
+  and, of, for, in, on, or, at, to, with, award(s), scholarship(s), funding, student(s), postgraduate(s),
+  undergraduate, university/universities, edinburgh) and no longer puts the provider name into the title
+  comparison. Canonical URL and the title|provider|country fingerprint checks are unchanged. A candidate is a
+  duplicate at full-title trigram ≥ 0.9; the review band uses the stronger of the sorted distinctive-word trigram
+  and the distinctive-word Jaccard at ≥ 0.55, so a one-word change inside a long title ("Zz Job Test Worldwide"
+  against "… Global") still reaches review while the false pairs now score at most 0.27 and true near-duplicates
+  (a changed year, one word of a shared name) stay at 0.57 or above. The offline e2e fixture's near-duplicate is
+  now "Example Global Scholarship 2028" (D021). The decision changes no schema and no dependency.
+
 ## D055 — The browser gate runs Chromium and WebKit, a secure request decides `upgrade-insecure-requests`, and a fresh clone proves itself without a database
 
 - Why: every browser check so far ran only on Chromium, so nothing proved the product on the engine Safari ships.

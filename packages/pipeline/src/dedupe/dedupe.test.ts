@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dedupeCandidate, type DedupeIdentity } from "./dedupe.js";
+import { dedupeCandidate, distinctiveTitle, type DedupeIdentity } from "./dedupe.js";
 
 function identity(overrides: Partial<DedupeIdentity> = {}): DedupeIdentity {
   return {
@@ -18,7 +18,10 @@ const existing = identity();
 describe("dedupe", () => {
   it("treats the same canonical URL as a duplicate", () => {
     const result = dedupeCandidate(
-      identity({ slug: "candidate", source_url: "https://example.org/scholarships/global/?utm_source=feed#apply" }),
+      identity({
+        slug: "candidate",
+        source_url: "https://example.org/scholarships/global/?utm_source=feed#apply",
+      }),
       [existing],
     );
 
@@ -101,10 +104,9 @@ describe("dedupe", () => {
   });
 
   it("still fingerprints a candidate with an invalid URL", () => {
-    const result = dedupeCandidate(
-      identity({ slug: "candidate", source_url: "not a url" }),
-      [existing],
-    );
+    const result = dedupeCandidate(identity({ slug: "candidate", source_url: "not a url" }), [
+      existing,
+    ]);
 
     expect(result.kind).toBe("duplicate");
     expect(result.reason).toBe("fingerprint");
@@ -141,5 +143,87 @@ describe("dedupe", () => {
     expect(() =>
       dedupeCandidate(existing, [], { duplicateThreshold: 1.2, reviewThreshold: 0.5 }),
     ).toThrow(/thresholds/);
+  });
+
+  it("drops generic award words and provider names before scoring", () => {
+    expect(distinctiveTitle("The Glenmore Postgraduate Scholarship")).toBe("glenmore");
+    expect(distinctiveTitle("LLM European Law Scholarship")).toBe("european law llm");
+    expect(distinctiveTitle("Chevening Scholarship")).toBe("chevening");
+    // A title made only of generic words keeps them rather than scoring empty.
+    expect(distinctiveTitle("The Scholarship")).toBe("scholarship the");
+  });
+
+  it("does not flag distinct Edinburgh awards that share generic words", () => {
+    const pairs: Array<[string, string]> = [
+      ["The Garden Scholarship", "The Glenmore Postgraduate Scholarship"],
+      ["Minto Scholarship", "GREAT Scholarships 2027"],
+      ["The Sibbald Scholarship", "The Glenmore Postgraduate Scholarship"],
+      ["Andrew Grant Postgraduate Scholarships", "The Glenmore Postgraduate Scholarship"],
+      ["Gardner Scholarship", "GREAT Scholarships 2027"],
+      ["LLM European Law Scholarship", "LLM Comparative Private Law Scholarship"],
+      ["Edinburgh College of Art PhD Scholarship", "Edinburgh Doctoral College Scholarships"],
+      ["The Bseisu-University of Edinburgh Scholarships", "The Kenneth Denbigh Scholarship"],
+    ];
+
+    for (const [candidateTitle, existingTitle] of pairs) {
+      const result = dedupeCandidate(
+        identity({
+          slug: "candidate",
+          title: candidateTitle,
+          source_url: "https://registryservices.ed.ac.uk/scholarships-and-student-funding/x",
+        }),
+        [
+          identity({
+            slug: "existing",
+            title: existingTitle,
+            source_url: "https://registryservices.ed.ac.uk/scholarships-and-student-funding/y",
+          }),
+        ],
+      );
+
+      expect(result.kind, `${candidateTitle} vs ${existingTitle}`).toBe("new");
+      expect(result.reviewItem).toBeNull();
+    }
+  });
+
+  it("still queues a near duplicate whose year changed", () => {
+    const result = dedupeCandidate(
+      identity({
+        slug: "candidate",
+        title: "GREAT Scholarships 2026",
+        source_url: "https://registryservices.ed.ac.uk/great-2026",
+      }),
+      [
+        identity({
+          slug: "great-scholarships-2027",
+          title: "GREAT Scholarships 2027",
+          source_url: "https://registryservices.ed.ac.uk/great-2027",
+        }),
+      ],
+    );
+
+    expect(result.kind).toBe("review");
+    expect(result.similarity).toBeGreaterThanOrEqual(0.55);
+  });
+
+  it("treats the same title at a second URL as an identity duplicate", () => {
+    const result = dedupeCandidate(
+      identity({
+        slug: "candidate",
+        title: "The Bseisu-University of Edinburgh Scholarships",
+        source_url: "https://registryservices.ed.ac.uk/funding-for-international-students-39",
+      }),
+      [
+        identity({
+          slug: "bseisu",
+          title: "The Bseisu-University of Edinburgh Scholarships",
+          source_url: "https://registryservices.ed.ac.uk/funding-for-international-students-38",
+        }),
+      ],
+    );
+
+    expect(result.kind).toBe("duplicate");
+    expect(result.reason).toBe("fingerprint");
+    expect(result.reviewItem).toBeNull();
   });
 });

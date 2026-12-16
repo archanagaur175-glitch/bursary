@@ -1,32 +1,16 @@
-# STATUS (last updated: 2026-12-16T16:25:00Z)
+# STATUS (last updated: 2026-12-16T22:55:00Z)
 
 ## Active
 
-- Phase: 4 — Polish, testing, deployment — complete and released as `v1.0.1` (the `v1.0.0` tag carried one
-  WebKit navigation race in the browser suite; the fix is on `main`). The approved plan has no further task;
-  work stops here for the human's next instruction.
-- Current task: P4-T10 is complete. The branch was re-verified on its tip, merged to `main` with `--no-ff` and
-  tagged `v1.0.0`; push-to-main CI then failed one WebKit journey, which was fixed and released as `v1.0.1`.
-- Next Action (single concrete step): wait for `APPROVED: CR-14`, `APPROVED: CR-15` and `APPROVED: CR-16`. The
-  human asked to fix the catalogue gap and the recorded debt alongside the deployment; CRs 14–16 are written
-  under Change Requests below.
-- Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
-  (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
-  the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
-  error boundary, global error document, loading skeletons and `Notice` panels (D050); P4-T05 added a
-  per-request nonce Content-Security-Policy from `apps/web/proxy.ts`, static security headers, a same-origin
-  check plus 16 KiB body limit on every mutating JSON route, per-user/per-IP rate limits and a jitless Zod
-  (D051). P4-T06 made the daily job real: `.github/workflows/cron.yml` runs the pipeline `job` command
-  (registry, crawl with database validators, verification events, scholarships, review items, rollover) and the
-  bundled alerts run (due reminders and weekly digests) under `secrets.DATABASE_URL` (D052). P4-T07 replaced
-  the mock extractor with a deterministic same-host Edinburgh extractor over the approved funding subsite and
-  grew the catalogue to 47 live awards (D053). P4-T08 added `scripts/deployment-rules.mjs` shared by
-  `next.config.ts` and `pnpm deploy:check`, gated HSTS `preload` behind `HSTS_PRELOAD=true` on an HTTPS origin,
-  and documented requirements, variables, scheduled-job secrets and single-instance limits (D054). P4-T09 added
-  the WebKit project beside Chromium, made `upgrade-insecure-requests` follow the request's own HTTPS-ness
-  rather than `NODE_ENV` (WebKit upgraded every subresource on an HTTP `next start`), and added
-  `pnpm check:fresh-clone` (D055). P4-T10 re-verified the tip and released `v1.0.0`. Baseline is 111 files/777
-  tests, 78/78 Playwright and Lighthouse `/` 0.97 with the detail page 1.0.
+- Phase: release `v1.1.0` on branch `release/1.1.0` from `main` (`11d733e`). CR-14, CR-15 and CR-16 are approved
+  and are being implemented in the order CR-15 → CR-16 → CR-14.
+- Current task: CR-15 step 1 — dedupe scoring fixed (D056): generic award words and the provider name no longer
+  enter title similarity, the duplicate band uses full-title trigram ≥ 0.9, and the review band uses the stronger
+  of sorted distinctive-word trigram and distinctive-word Jaccard ≥ 0.55.
+- Next Action (single concrete step): resolve the 11 pending `review_queue` rows with recorded decisions, then
+  reload the Edinburgh pipeline rows and verify the catalogue counts.
+- Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); baseline is 111 files/777 tests, 78/78
+  Playwright. CR-14/15/16 approved 2026-12-16; CR-15 dedupe fix (D056) is the first task of `v1.1.0`.
 
 ## Completed (newest first)
 
@@ -370,6 +354,15 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+Release v1.1.0 — CR-15 dedupe scoring (2026-12-16):
+
+- `pnpm vitest run packages/pipeline/src/dedupe` → PASS — 3 files/24 tests (4 new cases: generic-word
+  stripping, eight observed false-positive pairs now `new`, a changed year still `review`, and the identical
+  Bseisu title at a second URL now an identity `duplicate`).
+- `pnpm vitest run packages/pipeline` → PASS — **32 files/216 tests** after updating the offline near-duplicate
+  fixture to "Example Global Scholarship 2028"; `pnpm --filter @bursary/pipeline typecheck` → PASS and
+  `pnpm lint` → PASS (exit 0).
 
 Release follow-up v1.0.1 (2026-12-16):
 
@@ -789,7 +782,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Change Requests (pending / approved / rejected)
 
-- CR-16 (**pending**, proposed 2026-12-16) — pay down the five recorded debts.
+- CR-16 (**approved** 2026-12-16) — pay down the five recorded debts.
   **What:** (1) **Foreign keys:** migration `0003` adds `user_id` FKs to `"user"(id) ON DELETE CASCADE` for
   `profiles`, `applications`, `saved_filters`, `reminders`, `notifications` and the unused `saved_scholarships`,
   deleting orphan rows first, with teardown/tests proving the cascade. (2) **Rate limits:** move the fixed-window
@@ -812,7 +805,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   **Alternatives:** keep the items as accepted risks; Redis for rate limits (new dependency and service, would
   need its own CR); languages from test scores (no award states required scores — would be a guess).
 
-- CR-15 (**pending**, proposed 2026-12-16) — close the catalogue gap toward 60 and clear `review_queue`.
+- CR-15 (**approved** 2026-12-16) — close the catalogue gap toward 60 and clear `review_queue`.
   **Finding:** all 11 pending rows are distinct Edinburgh awards flagged by title trigram (`0.569–0.603`) against
   different awards (The Garden Scholarship vs The Glenmore Postgraduate Scholarship, Minto Scholarship vs GREAT
   Scholarships 2027, The Sibbald Scholarship vs The Glenmore…, LLM European Law vs LLM Comparative Private Law);
@@ -829,7 +822,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   **Impact:** pipeline code + tests; a destructive reload of the pipeline's own rows in the dev database (seed
   and accounts untouched); no schema change. Verification: unit cases, live run output, counts, full gate.
 
-- CR-14 (**pending**, proposed 2026-12-16) — deploy the app to Render and publish a landing page on GitHub Pages.
+- CR-14 (**approved** 2026-12-16) — deploy the app to Render and publish a landing page on GitHub Pages.
   **What:** (1) run `apps/web` on a Render Node web service as built (`pnpm build` → `pnpm start`, Node ≥22) with
   `DATABASE_URL`, `BETTER_AUTH_SECRET` and an https `NEXT_PUBLIC_SITE_URL`; the Resend pair optional;
   `HSTS_PRELOAD` stays off until the domain is permanently HTTPS; a `render.yaml` blueprint is added only if the

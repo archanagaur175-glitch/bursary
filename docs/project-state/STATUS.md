@@ -1,4 +1,4 @@
-# STATUS (last updated: 2026-12-16T00:25:00Z)
+# STATUS (last updated: 2026-12-16T16:12:00Z)
 
 ## Active
 
@@ -7,8 +7,8 @@
   work stops here for the human's next instruction.
 - Current task: P4-T10 is complete. The branch was re-verified on its tip, merged to `main` with `--no-ff` and
   tagged `v1.0.0`; push-to-main CI then failed one WebKit journey, which was fixed and released as `v1.0.1`.
-- Next Action (single concrete step): none inside the approved plan. A new phase, a change request, or a hosting
-  decision is the human's call.
+- Next Action (single concrete step): wait for `APPROVED: CR-14`. The human chose deployment shape A (app on a
+  Node host, landing page on GitHub Pages) and named Render; CR-14 is written under Change Requests below.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
   (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
   the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
@@ -787,6 +787,29 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   seed, so the catalogue is 47 while the hand-verified seed is still 22.
 
 ## Change Requests (pending / approved / rejected)
+
+- CR-14 (**pending**, proposed 2026-12-16) — deploy the app to Render and publish a landing page on GitHub Pages.
+  **What:** (1) run `apps/web` on a Render Node web service as built (`pnpm build` → `pnpm start`, Node ≥22) with
+  `DATABASE_URL`, `BETTER_AUTH_SECRET` and an https `NEXT_PUBLIC_SITE_URL`; the Resend pair optional;
+  `HSTS_PRELOAD` stays off until the domain is permanently HTTPS; a `render.yaml` blueprint is added only if the
+  service cannot be configured from the dashboard. (2) Set the repository secret `DATABASE_URL` and variable
+  `NEXT_PUBLIC_SITE_URL` (plus the optional mail pair) so the existing daily cron really runs. (3) Add `site/`
+  (one HTML page, one CSS file, the existing `icon.svg`, a meta CSP, no JavaScript) and
+  `.github/workflows/pages.yml` to publish it to GitHub Pages with a link to the live app. (4) Update
+  `docs/deployment.md` with the Render steps, add D056 and put the live URL in the README.
+  **Why:** the human chose deployment shape A; the product needs a server for auth, Postgres reads, server
+  actions and the CSP nonce, so Pages can only host the landing page.
+  **Impact:** new static files and one workflow; no dependency, no schema change and no product-code change unless
+  Render requires a config file. Verification: a test that the Pages workflow publishes `site/`, `pnpm prepush:check`
+  (the landing page is public), and a real fetch of the app and the Pages URL. A Render plan that spins down
+  between requests makes the first request slow and resets the in-process rate-limit window; that is recorded,
+  not hidden. The human creates the Render account and connects the repository, because an agent cannot log in;
+  enabling Pages (Source: GitHub Actions) in the repository settings is part of this CR.
+  **Evidence:** the scheduled workflow's first run `49839643176` fired on 2026-12-16 at 15:58 UTC (late from its
+  05:17 slot) and both jobs failed at their run step with "DATABASE_URL is not set", because the repository holds
+  no Actions secret; step 2 is what makes the daily job real.
+  **Alternatives:** B (static read-only catalogue on Pages: loses accounts, tracker, matching and alerts) and
+  C (landing page only: the app stays undeployed) were offered and declined.
 
 - CR-13 (approved 2026-12-12) — pin `kysely@0.29.9` as a devDependency of `@bursary/db`, because `better-auth`
   pulls `kysely` and pnpm resolved two `drizzle-orm@0.45.4` copies whose private members were type-incompatible;

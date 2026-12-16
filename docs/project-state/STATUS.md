@@ -1,4 +1,4 @@
-# STATUS (last updated: 2026-12-16T16:12:00Z)
+# STATUS (last updated: 2026-12-16T16:25:00Z)
 
 ## Active
 
@@ -7,8 +7,9 @@
   work stops here for the human's next instruction.
 - Current task: P4-T10 is complete. The branch was re-verified on its tip, merged to `main` with `--no-ff` and
   tagged `v1.0.0`; push-to-main CI then failed one WebKit journey, which was fixed and released as `v1.0.1`.
-- Next Action (single concrete step): wait for `APPROVED: CR-14`. The human chose deployment shape A (app on a
-  Node host, landing page on GitHub Pages) and named Render; CR-14 is written under Change Requests below.
+- Next Action (single concrete step): wait for `APPROVED: CR-14`, `APPROVED: CR-15` and `APPROVED: CR-16`. The
+  human asked to fix the catalogue gap and the recorded debt alongside the deployment; CRs 14–16 are written
+  under Change Requests below.
 - Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
   (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
   the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
@@ -787,6 +788,46 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   seed, so the catalogue is 47 while the hand-verified seed is still 22.
 
 ## Change Requests (pending / approved / rejected)
+
+- CR-16 (**pending**, proposed 2026-12-16) — pay down the five recorded debts.
+  **What:** (1) **Foreign keys:** migration `0003` adds `user_id` FKs to `"user"(id) ON DELETE CASCADE` for
+  `profiles`, `applications`, `saved_filters`, `reminders`, `notifications` and the unused `saved_scholarships`,
+  deleting orphan rows first, with teardown/tests proving the cascade. (2) **Rate limits:** move the fixed-window
+  counters from process memory into a Postgres table with an atomic upsert (no new dependency), so limits hold
+  across instances and restarts. (3) **Mail:** config only — when the human supplies a Resend account, set
+  `RESEND_API_KEY` and `MAIL_FROM` in Render and as GitHub secrets; the existing mailer switches automatically.
+  Without them the console transport stays and is labelled as such. (4) **Matcher:** the live data states no
+  award `institutions`, `tags` or `disciplines`, and `language` on only 2 awards, so wiring alone yields
+  "unknown". Add an `institutions` profile field + criterion, a "languages you study in" profile field +
+  criterion against award `language` (not test scores), capture institutions/disciplines/language from a source
+  only when its page states them, and leave `tags` until an applicant-side tag concept exists (recommended: out
+  of scope, recorded as unknown rather than invented). (5) **esbuild:** override the transitive
+  `esbuild@0.18.20` (`drizzle-kit → @esbuild-kit/esm-loader`) to a patched release and prove
+  install/typecheck/build/test, bumping `drizzle-kit` inside the same CR if the override breaks it.
+  **Why:** the human asked to fix the recorded debt alongside the deployment.
+  **Impact:** schema migration + regenerated drizzle schema, profile contract/form/UI and matcher weights/tests,
+  package override + lockfile; no new vendor dependency or service. Verification: migration applied on Neon
+  with rollback checked, unit + Neon tests for cascade/counters/criteria, `pnpm audit` clean of the advisory, full
+  gate.
+  **Alternatives:** keep the items as accepted risks; Redis for rate limits (new dependency and service, would
+  need its own CR); languages from test scores (no award states required scores — would be a guess).
+
+- CR-15 (**pending**, proposed 2026-12-16) — close the catalogue gap toward 60 and clear `review_queue`.
+  **Finding:** all 11 pending rows are distinct Edinburgh awards flagged by title trigram (`0.569–0.603`) against
+  different awards (The Garden Scholarship vs The Glenmore Postgraduate Scholarship, Minto Scholarship vs GREAT
+  Scholarships 2027, The Sibbald Scholarship vs The Glenmore…, LLM European Law vs LLM Comparative Private Law);
+  two rows (`…-38` and `…-39`) carry the same Bseisu title and need a look. The dedupe band is over-flagging.
+  **What:** (1) tighten title scoring so generic words (university/edinburgh/scholarship) do not create a review
+  band and compare only within the same source, with unit tests for the observed pairs; (2) resolve every queue
+  row with a recorded decision and note (approved for distinct awards, merged for the Bseisu pair once checked);
+  (3) clear the stale evidence by deleting the 25 published Edinburgh rows, their events, queue items and crawl
+  state (the documented re-insert rule), then re-run the Edinburgh job so the distinct candidates publish
+  (expected ~58 of 60); (4) add a DAAD extractor over the already-approved DAAD source (`scholarships.js`),
+  reading subject/institution/language facts when stated, to pass 60 from real sources under the same evidence
+  rules; (5) end with `review list --status pending` empty and the catalogue count stated from a live query.
+  **Why:** the human asked to fix the catalogue gap and the pending review items.
+  **Impact:** pipeline code + tests; a destructive reload of the pipeline's own rows in the dev database (seed
+  and accounts untouched); no schema change. Verification: unit cases, live run output, counts, full gate.
 
 - CR-14 (**pending**, proposed 2026-12-16) — deploy the app to Render and publish a landing page on GitHub Pages.
   **What:** (1) run `apps/web` on a Render Node web service as built (`pnpm build` → `pnpm start`, Node ≥22) with

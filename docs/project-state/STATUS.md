@@ -1,20 +1,33 @@
-# STATUS (last updated: 2026-12-17T18:40:00Z)
+# STATUS (last updated: 2026-12-18T00:25:00Z)
 
 ## Active
 
 - Phase: release `v1.1.0` on branch `release/1.1.0` from `main` (`11d733e`). CR-14, CR-15 and CR-16 are approved
   and are being implemented in the order CR-15 → CR-16 → CR-14.
-- Current task: CR-15 complete — dedupe scoring (D056), Edinburgh reload (34 accepted), DAAD extractor (D057) and
-  the review queue closed; the live catalogue is 77 awards (22 seed + 34 Edinburgh + 21 DAAD) and
-  `review list --status pending` is empty.
-- Next Action (single concrete step): implement CR-16 step 1 — migration `0003` adding `user_id` FKs to
-  `"user"(id) ON DELETE CASCADE` (after deleting orphan rows, including the 3 orphan `test-reminders-*`
-  applications), regenerate/apply and prove the cascade with tests.
+- Current task: CR-16 step 1 complete — migration `0003` adds `user_id` FKs to `"user"(id) ON DELETE CASCADE`
+  for the six user-owned tables; orphan rows cleaned and the cascade proved by tests (D058). CR-15 is complete
+  (D056–D057) and the catalogue is 77 awards.
+- Next Action (single concrete step): implement CR-16 step 2 — move fixed-window rate-limit counters into a
+  Postgres table with one atomic upsert, update the call sites and add unit + Neon tests.
 - Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); CR-15 implemented on `release/1.1.0`
-  (D056–D057). Gate: 116 files/808 tests, 78/78 Playwright, Lighthouse 0.97/1.00, prepush PASS. CR-16 next, then
-  CR-14 (awaiting human Render/Pages setup).
+  (D056–D057); CR-16 step 1 done (D058). Next: CR-16 step 2 (rate limits → Postgres), step 4 (profile
+  institutions/language matcher), step 5 (esbuild override), item 3 (mail config/docs) and CR-14 (awaiting
+  human Render/Pages setup).
 
 ## Completed (newest first)
+
+- [x] CR-16 step 1 — user foreign keys and cascade (2026-12-18) — `packages/db/src/schema/profiles.ts` now
+      references `"user"(id)` with `ON DELETE CASCADE` from `profiles`, `applications`, `saved_filters`,
+      `reminders`, `notifications` and `saved_scholarships`; migration `0003_dapper_switch.sql` adds the six
+      constraints. Deleted the dev orphans before applying (1 orphan profile, 3 orphan `test-reminders-*`
+      applications, 1 orphan reminder cascaded with its application); the DB now holds 0 orphans, 0 users and
+      77 live awards. Neon-guarded tests create users before writing user-owned rows and clean up by deleting
+      the user; new `packages/db/src/user-cascade.test.ts` proves an orphan profile insert is refused (`23503`)
+      and deleting a user removes profile, saved scholarship, application (tasks, notes, reminders), saved
+      filter, digest and notification rows. `packages/db/scripts/cleanup-e2e.mjs` now only deletes users and
+      relies on the cascade. The existing match query test counts only awards joined to eligibility, so a
+      parallel pipeline test's transient rollover row cannot make it flaky. Tests: 117 files/810 tests; typecheck
+      and lint PASS. Schema change only; no dependency change.
 
 - [x] CR-15 catalogue gap, Edinburgh reload, DAAD extractor and review queue (2026-12-17) — the live catalogue is
       77 awards (22 seed + 34 Edinburgh + 21 DAAD) and `review list --status pending` is empty. Step 1 fixed dedupe
@@ -374,6 +387,21 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-16 step 1 — user foreign keys and cascade (2026-12-18):
+
+- Orphan cleanup before migration → deleted 1 profile, 3 applications, 0 standalone reminders (the 1 orphan
+  reminder cascaded with its application), 0 saved_filters/notifications/saved_scholarships; 0 orphans remain.
+- `pnpm db:generate` → migration `0003_dapper_switch.sql` with six `ON DELETE cascade` FKs to `"user"("id")`.
+- `pnpm db:migrate` → PASS: migrations applied. Live Neon counts after: 77 live awards, 0 users, 0 rows in
+  profiles/applications/reminders/saved_filters/notifications/saved_scholarships, 0 pending review items; the
+  six user FKs plus the four auth `ON DELETE cascade` FKs are present, 0 orphans.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm test` → PASS — **117 files, 810 tests** (2 new cascade/FK cases in `packages/db/src/user-cascade.test.ts`;
+  the user-owned store/authorization suites now create their user rows and clean up by deleting the user).
+  Two earlier full runs hit a transient `match/query.test.ts` count mismatch because a parallel pipeline test
+  briefly inserts a rollover scholarship with no eligibility row; the count query now joins eligibility.
+- `pnpm prepush:check` → PASS.
 
 Release v1.1.0 — CR-15 catalogue reload, DAAD extractor and review queue (2026-12-17):
 
@@ -928,10 +956,11 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   Browser run failed on exactly that), so a deployment must set a persistent secret or sessions will not work at
   all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL`; `pnpm deploy:check` names both if they are
   missing (`scripts/deployment-rules.mjs`).
-- `profiles.user_id`, `applications.user_id` and `saved_filters.user_id` are plain text columns with no foreign
-  key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; three
-  orphan `test-reminders-*` applications remain in the dev database (0 matching users). CR-16 migration `0003`
-  adds the FKs with an orphan cleanup before accounts can be closed by a user.
+- `profiles.user_id`, `applications.user_id`, `saved_filters.user_id`, `reminders.user_id`,
+  `notifications.user_id` and `saved_scholarships.user_id` now cascade from `"user"(id)` (CR-16 migration `0003`),
+  so deleting an account removes its rows; the e2e cleanup script only deletes the user. `alert_digests.user_id`
+  is still a plain text column, but its row cascades through `saved_filter_id` and its account id matches the
+  owner of that filter. The dev orphans were deleted before applying the migration (0 remain).
 - The applications API and its six tracker child routes now require a same-origin `Origin` header on every
   mutation (a missing or foreign origin answers 403) and cap a JSON body at 16 KiB (413). A non-browser caller
   such as `curl` must send `Origin` explicitly; a same-origin XSS could still issue an accepted request, which

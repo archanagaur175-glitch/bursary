@@ -47,7 +47,10 @@ describe.skipIf(!ready)("the match query", () => {
         return {
           candidates: await loadMatchCandidates(snapshot),
           counted: (await snapshot.execute(
-            sql`SELECT count(*)::int AS count FROM scholarships WHERE deleted_at IS NULL`,
+            sql`SELECT count(*)::int AS count
+                FROM scholarships s
+                JOIN scholarship_eligibility e ON e.scholarship_id = s.id
+                WHERE s.deleted_at IS NULL`,
           )) as Array<{ count: number }>,
         };
       },
@@ -100,20 +103,16 @@ describe.skipIf(!ready)("the match query", () => {
     );
   });
 
-  it(
-    "loads every candidate inside the latency budget",
-    async () => {
-      if (!database) throw new Error("no database");
+  it("loads every candidate inside the latency budget", async () => {
+    if (!database) throw new Error("no database");
+    await loadMatchCandidates(database.db);
+    const runs = 3;
+    const started = performance.now();
+    for (let index = 0; index < runs; index += 1) {
       await loadMatchCandidates(database.db);
-      const runs = 3;
-      const started = performance.now();
-      for (let index = 0; index < runs; index += 1) {
-        await loadMatchCandidates(database.db);
-      }
-      const average = (performance.now() - started) / runs;
-      console.log(`match candidates average ${average.toFixed(1)} ms over ${runs} runs`);
-      expect(average).toBeLessThan(1500);
-    },
-    30_000,
-  );
+    }
+    const average = (performance.now() - started) / runs;
+    console.log(`match candidates average ${average.toFixed(1)} ms over ${runs} runs`);
+    expect(average).toBeLessThan(1500);
+  }, 30_000);
 });

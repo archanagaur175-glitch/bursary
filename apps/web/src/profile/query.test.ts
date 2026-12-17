@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { eq, sql } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createDatabase, profiles, requireDatabaseUrl } from "@bursary/db";
+import { createDatabase, profiles, requireDatabaseUrl, user } from "@bursary/db";
 
 import { loadProfile, saveProfile } from "./query";
 
@@ -32,9 +32,24 @@ const database = openDatabase();
 const ready = await hasSchema();
 const userId = `test-${randomUUID()}`;
 
+beforeAll(async () => {
+  if (database && ready) {
+    await database.db
+      .insert(user)
+      .values({
+        id: userId,
+        name: "Profile Test",
+        email: `${userId}@example.org`,
+        emailVerified: true,
+      })
+      .onConflictDoNothing();
+  }
+});
+
 afterAll(async () => {
   if (database && ready) {
-    await database.db.delete(profiles).where(eq(profiles.user_id, userId));
+    // The profile row cascades from the user.
+    await database.db.execute(sql`delete from "user" where id = ${userId}`);
   }
   await database?.close();
 });

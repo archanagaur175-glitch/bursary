@@ -2,6 +2,25 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D058 — Every user-owned row cascades from `"user"`, and an orphan insert is refused by the database (CR-16)
+
+- Why: `profiles`, `applications`, `saved_filters`, `reminders`, `notifications` and `saved_scholarships`
+  stored `user_id` as plain text with no foreign key, so deleting an account left its profile, tracker and
+  alerts behind. The dev database already held four such orphans (one profile, three `test-reminders-*`
+  applications, plus one reminder that cascaded from an application), and the e2e cleanup had to delete every
+  user-owned table by hand. The database should enforce the ownership every query already assumes.
+- Consequence: `packages/db/src/schema/profiles.ts` adds `.references(() => user.id, { onDelete: "cascade" })`
+  to the `user_id` columns of those six tables; migration `0003_dapper_switch.sql` adds the six constraints.
+  The orphan rows were deleted first (then the migration applied), leaving 0 orphans and 77 live awards.
+  Tests that write synthetic `user_id` values (`profile/query`, `applications/query`,
+  `applications/tracker-query`, `applications/authorization`, `alerts/reminders`, `filters/query`,
+  `filters/authorization`) now insert `"user"` rows and clean up by deleting the user, relying on the cascade.
+  `packages/db/src/user-cascade.test.ts` proves a profile insert for a missing account fails with Postgres
+  `23503` and deleting a user clears profile, saved scholarship, application (tasks, notes, reminders),
+  saved filter, digest and notification rows. `packages/db/scripts/cleanup-e2e.mjs` only deletes users now.
+  `apps/web/src/match/query.test.ts` counts only live awards joined to eligibility, because the pipeline's
+  rollover test briefly inserts a synthetic award without an eligibility row in parallel. No dependency change.
+
 ## D057 — A deterministic DAAD extractor reads the approved database detail pages, routes by host, and leaves silent fields null (CR-15)
 
 - Why: after the Edinburgh reload the catalogue held 56 awards (22 seed + 34 Edinburgh) against the 60 target,

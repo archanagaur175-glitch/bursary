@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createDatabase, requireDatabaseUrl, savedFilters } from "@bursary/db";
+import { createDatabase, requireDatabaseUrl, user } from "@bursary/db";
 import { scholarshipFilterSchema } from "@bursary/schema";
 
 /**
@@ -25,11 +25,7 @@ vi.mock("../db/server", () => ({ serverDatabase: () => mocks.pool.current }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import {
-  removeFilterAction,
-  sendDigestAction,
-  setFilterAlertsAction,
-} from "@/src/filters/actions";
+import { removeFilterAction, sendDigestAction, setFilterAlertsAction } from "@/src/filters/actions";
 import { latestDigests, loadSavedFilter, saveFilter } from "@/src/filters/query";
 
 function openDatabase() {
@@ -61,8 +57,27 @@ const strangerId = `test-filter-authz-${randomUUID()}`;
 type Identity = "owner" | "stranger" | null;
 let current: Identity = null;
 
-beforeAll(() => {
+beforeAll(async () => {
   mocks.pool.current = database?.db ?? null;
+  if (database && ready) {
+    await database.db
+      .insert(user)
+      .values([
+        {
+          id: ownerId,
+          name: "Filters Owner",
+          email: `owner-${randomUUID()}@example.org`,
+          emailVerified: true,
+        },
+        {
+          id: strangerId,
+          name: "Filters Stranger",
+          email: `stranger-${randomUUID()}@example.org`,
+          emailVerified: true,
+        },
+      ])
+      .onConflictDoNothing();
+  }
 });
 
 beforeEach(() => {
@@ -81,10 +96,8 @@ beforeEach(() => {
 
 afterAll(async () => {
   if (database && ready) {
-    // Digests cascade from the saved filter.
-    await database.db
-      .delete(savedFilters)
-      .where(inArray(savedFilters.user_id, [ownerId, strangerId]));
+    // Saved filters and their digests cascade from the user.
+    await database.db.delete(user).where(inArray(user.id, [ownerId, strangerId]));
   }
   await database?.close();
 });

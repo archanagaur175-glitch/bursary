@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { and, asc, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { applications, createDatabase, requireDatabaseUrl, scholarships } from "@bursary/db";
+import { applications, createDatabase, requireDatabaseUrl, scholarships, user } from "@bursary/db";
 import type { Application } from "@bursary/schema";
 
 import {
@@ -40,11 +40,26 @@ const ready = await hasSchema();
 const firstUser = `test-applications-${randomUUID()}`;
 const otherUser = `test-applications-${randomUUID()}`;
 
-afterAll(async () => {
+beforeAll(async () => {
   if (database && ready) {
     await database.db
-      .delete(applications)
-      .where(inArray(applications.user_id, [firstUser, otherUser]));
+      .insert(user)
+      .values(
+        [firstUser, otherUser].map((id) => ({
+          id,
+          name: "Applications Test",
+          email: `${id}@example.org`,
+          emailVerified: true,
+        })),
+      )
+      .onConflictDoNothing();
+  }
+});
+
+afterAll(async () => {
+  if (database && ready) {
+    // Applications cascade from the user.
+    await database.db.delete(user).where(inArray(user.id, [firstUser, otherUser]));
   }
   await database?.close();
 });
@@ -147,21 +162,17 @@ describe.skipIf(!ready)("the application store", () => {
     expect(await loadApplicationFor(db(), firstUser, application.scholarshipSlug)).toBeNull();
   });
 
-  it(
-    "reads the detail page's tracker state inside the latency budget",
-    async () => {
-      const { application } = await savedFor(firstUser);
-      const slug = application.scholarshipSlug;
+  it("reads the detail page's tracker state inside the latency budget", async () => {
+    const { application } = await savedFor(firstUser);
+    const slug = application.scholarshipSlug;
+    await loadApplicationFor(db(), firstUser, slug);
+    const runs = 5;
+    const started = performance.now();
+    for (let index = 0; index < runs; index += 1) {
       await loadApplicationFor(db(), firstUser, slug);
-      const runs = 5;
-      const started = performance.now();
-      for (let index = 0; index < runs; index += 1) {
-        await loadApplicationFor(db(), firstUser, slug);
-      }
-      const average = (performance.now() - started) / runs;
-      console.log(`detail application state average ${average.toFixed(1)} ms over ${runs} runs`);
-      expect(average).toBeLessThan(1000);
-    },
-    30_000,
-  );
+    }
+    const average = (performance.now() - started) / runs;
+    console.log(`detail application state average ${average.toFixed(1)} ms over ${runs} runs`);
+    expect(average).toBeLessThan(1000);
+  }, 30_000);
 });

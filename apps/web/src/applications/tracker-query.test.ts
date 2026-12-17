@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { applications, createDatabase, requireDatabaseUrl, scholarships } from "@bursary/db";
+import { applications, createDatabase, requireDatabaseUrl, scholarships, user } from "@bursary/db";
 
 import {
   createNote,
@@ -43,12 +43,26 @@ const ready = await hasSchema();
 const firstUser = `test-tracker-${randomUUID()}`;
 const otherUser = `test-tracker-${randomUUID()}`;
 
+beforeAll(async () => {
+  if (database && ready) {
+    await database.db
+      .insert(user)
+      .values(
+        [firstUser, otherUser].map((id) => ({
+          id,
+          name: "Tracker Test",
+          email: `${id}@example.org`,
+          emailVerified: true,
+        })),
+      )
+      .onConflictDoNothing();
+  }
+});
+
 afterAll(async () => {
   if (database && ready) {
-    // Tasks, notes and reminders cascade from the application row.
-    await database.db
-      .delete(applications)
-      .where(inArray(applications.user_id, [firstUser, otherUser]));
+    // Applications, tasks, notes and reminders cascade from the user.
+    await database.db.delete(user).where(inArray(user.id, [firstUser, otherUser]));
   }
   await database?.close();
 });
@@ -237,20 +251,16 @@ describe.skipIf(!ready)("the tracker store", { timeout: 30_000 }, () => {
     expect(entry?.reminders.some((row) => row.id === reminder.reminder.id)).toBe(true);
   });
 
-  it(
-    "reads a board with its children inside the latency budget",
-    async () => {
-      await savedAward(firstUser);
+  it("reads a board with its children inside the latency budget", async () => {
+    await savedAward(firstUser);
+    await loadTracker(db(), firstUser);
+    const runs = 3;
+    const started = performance.now();
+    for (let index = 0; index < runs; index += 1) {
       await loadTracker(db(), firstUser);
-      const runs = 3;
-      const started = performance.now();
-      for (let index = 0; index < runs; index += 1) {
-        await loadTracker(db(), firstUser);
-      }
-      const average = (performance.now() - started) / runs;
-      console.log(`tracker average ${average.toFixed(1)} ms over ${runs} runs`);
-      expect(average).toBeLessThan(1500);
-    },
-    30_000,
-  );
+    }
+    const average = (performance.now() - started) / runs;
+    console.log(`tracker average ${average.toFixed(1)} ms over ${runs} runs`);
+    expect(average).toBeLessThan(1500);
+  }, 30_000);
 });

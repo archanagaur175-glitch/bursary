@@ -1,22 +1,25 @@
-# STATUS (last updated: 2026-12-18T02:00:00Z)
+# STATUS (last updated: 2026-12-18T02:15:00Z)
 
 ## Active
 
 - Phase: release `v1.1.0` on branch `release/1.1.0` from `main` (`11d733e`). CR-14, CR-15 and CR-16 are approved
   and are being implemented in the order CR-15 → CR-16 → CR-14.
-- Current task: CR-16 item 3 complete — mail is configuration and documentation only: the existing mailer already
-  switches from the labelled console transport to Resend when both `RESEND_API_KEY` and `MAIL_FROM` are set, and
-  `.env.example` / `docs/deployment.md` now document the verified sender, both-or-neither rule, host runtime env,
-  GitHub secrets for the alerts cron and retry behaviour (D062). CR-15 and CR-16 are complete; the catalogue is
-  77 awards.
-- Next Action (single concrete step): implement CR-14 — add the static `site/` landing page (one HTML file, one
-  CSS file, the existing icon, meta CSP, no JavaScript), `.github/workflows/pages.yml`, the Render deployment
-  steps and mail/site notes in `docs/deployment.md`, a workflow test and an ADR; the live URL and final fetch
-  proof await the human creating the Render service (with `DATABASE_URL`, `BETTER_AUTH_SECRET`, https
-  `NEXT_PUBLIC_SITE_URL`) and enabling GitHub Pages (Source: GitHub Actions).
+- Current task: CR-14 implementation complete — the static `site/` landing page (one HTML file, one CSS file, the
+  existing icon, meta CSP, no JavaScript), `.github/workflows/pages.yml`, the origin-validating
+  `scripts/pages-site.mjs` substitution helper, Render and Pages steps in `docs/deployment.md`,
+  `tests/pages-site.test.ts` and D063 are committed on `release/1.1.0`. The live URL and final fetch proof await
+  the human creating the Render service and enabling GitHub Pages (Source: GitHub Actions). CR-15 and CR-16 are
+  complete; the catalogue is 77 awards.
+- Next Action (human): follow `docs/deployment.md` → **Render web service** and **Landing page (GitHub Pages)**:
+  create the Render service with `DATABASE_URL`, `BETTER_AUTH_SECRET`, an https `NEXT_PUBLIC_SITE_URL`, no
+  `HSTS_PRELOAD` and the optional Resend pair; add repository secret `DATABASE_URL`, variable
+  `NEXT_PUBLIC_SITE_URL` (plus optional mail secrets); enable Pages (Source: GitHub Actions); then send the live
+  app URL. After that the agent fetches the live app and `https://archanagaur175-glitch.github.io/bursary/`,
+  updates README/STATUS and runs the release gate to tag `v1.1.0`.
 - Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); CR-15 implemented on `release/1.1.0`
-  (D056–D057); CR-16 implemented (D058–D062), with real mail and Render/GitHub secrets waiting on the human
-  accounts. Next: CR-14 (landing page, Pages workflow, Render deployment docs and live verification).
+  (D056–D057); CR-16 implemented (D058–D062); CR-14 implementation complete (D063) with live verification and
+  README live link waiting on the human Render/Pages setup. Next: human setup, live fetch, final status, merge to
+  `main` and tag `v1.1.0`.
 
 ## Completed (newest first)
 
@@ -453,6 +456,30 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-14 implementation — landing page, Pages workflow, Render/Pages docs (2026-12-18):
+
+- Added `site/index.html`, `site/styles.css`, `site/icon.svg` (one HTML file, one CSS file, exact copy of
+  `apps/web/app/icon.svg`, meta CSP, no JavaScript, no inline styling, no external runtime requests).
+- Added `scripts/pages-site.mjs` (validates `NEXT_PUBLIC_SITE_URL` as an https origin and replaces the single
+  `__LIVE_APP_URL__` sentinel; refuses missing, http, path/query/fragment and credential values) and
+  `.github/workflows/pages.yml` (push `main` paths + `workflow_dispatch`, `pages: write`/`id-token: write`,
+  `github-pages` environment, official configure/upload/deploy Pages actions, upload path `site`, repository
+  variable injection).
+- `docs/deployment.md` gains **Render web service** and **Landing page (GitHub Pages)** sections plus cold-start
+  and Pages limits; `README.md` layout/deployment updated; D063 recorded. No `render.yaml`, dependency, schema or
+  product-code change.
+- `tests/pages-site.test.ts` → PASS, 8 cases (site file layout/icon copy, meta CSP/no-JS/no-inline rules,
+  placeholder rendering refusal, https-origin validation, Pages workflow triggers/permissions/actions/upload).
+- Manual helper check: `NEXT_PUBLIC_SITE_URL=https://bursary.example/ node scripts/pages-site.mjs <temp copy>`
+  wrote `href="https://bursary.example"` and removed the sentinel; unset env exited 1 with
+  `FAIL  NEXT_PUBLIC_SITE_URL is not set`.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **119 files, 838 tests**.
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**.
+- `pnpm prepush:check` → PASS (run before commit/push).
+- Live fetch of the Render app and the GitHub Pages URL is pending the human steps recorded in Open Questions;
+  Playwright and Lighthouse were not re-run for this static/docs-only commit (no product code changed).
 
 CR-16 item 3 — mail configuration and docs (2026-12-18):
 
@@ -973,6 +1000,16 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Open Questions
 
+- CR-14 human setup (2026-12-18): static `site/`, `.github/workflows/pages.yml`, `scripts/pages-site.mjs`, the
+  Render/Pages guide and D063 are committed, but the human must create the Render web service (recommended: Node
+  22, build `pnpm install --frozen-lockfile && pnpm build && pnpm db:migrate && pnpm db:seed:taxonomy &&
+  pnpm db:seed:scholarships`, start `pnpm start`, env `DATABASE_URL`, `BETTER_AUTH_SECRET`, https
+  `NEXT_PUBLIC_SITE_URL`, no `HSTS_PRELOAD`, optional Resend pair), add repository secret `DATABASE_URL` and
+  variable `NEXT_PUBLIC_SITE_URL` (optional mail secrets), and enable GitHub Pages (Source: GitHub Actions).
+  Recommended default: use the Render service's default `https://<service>.onrender.com` origin and mirror it in
+  `NEXT_PUBLIC_SITE_URL`. Reply with the live app URL so README can name it and the agent can fetch the app and
+  Pages URL before tagging `v1.1.0`. Until then the landing-page source keeps its `__LIVE_APP_URL__` sentinel and
+  `pages.yml` fails rather than publishing a dead link.
 - P4-T07 production dataset and the CR-15 catalogue gap are resolved (2026-12-15/17): the Edinburgh extractor
   (D053) was reloaded after the dedupe fix and the DAAD extractor (D057) was added over the already-approved
   `www2.daad.de` source (`scholarships.js` → `?detail=` pages). The live catalogue is **77** awards (22 seed + 34

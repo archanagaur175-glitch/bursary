@@ -54,21 +54,21 @@ pnpm exec playwright install chromium webkit
 
 ## Commands
 
-| Command | Purpose |
-|---|---|
-| `pnpm dev` | Run the web app |
-| `pnpm build` | Build the web app |
-| `pnpm typecheck` | Type-check configs, tests and every workspace package |
-| `pnpm lint` | ESLint |
-| `pnpm test` | Vitest unit tests |
-| `pnpm e2e` | Playwright end-to-end tests |
-| `pnpm check:contrast` | Audit every token pair against WCAG 2.2 |
-| `pnpm lighthouse` | Build and check the Lighthouse budgets |
-| `pnpm db:ping` | Verify database connectivity and extensions |
-| `pnpm job:pipeline` | Run the crawl, verification, write and rollover job |
-| `pnpm job:alerts` | Deliver due reminders and weekly digests |
-| `pnpm deploy:check` | Check a deployment's environment without printing values |
-| `pnpm prepush:check` | Public-repo safety checklist (run before every push) |
+| Command               | Purpose                                                  |
+| --------------------- | -------------------------------------------------------- |
+| `pnpm dev`            | Run the web app                                          |
+| `pnpm build`          | Build the web app                                        |
+| `pnpm typecheck`      | Type-check configs, tests and every workspace package    |
+| `pnpm lint`           | ESLint                                                   |
+| `pnpm test`           | Vitest unit tests                                        |
+| `pnpm e2e`            | Playwright end-to-end tests                              |
+| `pnpm check:contrast` | Audit every token pair against WCAG 2.2                  |
+| `pnpm lighthouse`     | Build and check the Lighthouse budgets                   |
+| `pnpm db:ping`        | Verify database connectivity and extensions              |
+| `pnpm job:pipeline`   | Run the crawl, verification, write and rollover job      |
+| `pnpm job:alerts`     | Deliver due reminders and weekly digests                 |
+| `pnpm deploy:check`   | Check a deployment's environment without printing values |
+| `pnpm prepush:check`  | Public-repo safety checklist (run before every push)     |
 
 ## Layout
 
@@ -77,6 +77,7 @@ apps/web              Next.js App Router application
 packages/schema       Shared Zod contracts and types
 packages/db           Drizzle schema, migrations and seeds
 packages/pipeline     Sourcing pipeline CLI
+site                  Static landing page published to GitHub Pages
 docs/project-state    Rules, plan, status and decisions
 docs/deployment.md    What a deployment needs and how to verify it
 ```
@@ -84,9 +85,10 @@ docs/deployment.md    What a deployment needs and how to verify it
 ## Deployment
 
 Bursary runs on any Node 22 host with a Postgres database that provides
-`pg_trgm` and `vector`. The required variables, the build and run sequence, the
-scheduled-job secrets and the known single-instance limits are all in
-[docs/deployment.md](docs/deployment.md).
+`pg_trgm` and `vector`. The chosen deployment shape is a Render web service for
+the app plus a static landing page on GitHub Pages; the Render steps, the Pages
+workflow, the required variables, the scheduled-job secrets and the known limits
+are all in [docs/deployment.md](docs/deployment.md).
 
 ## Quality gates
 

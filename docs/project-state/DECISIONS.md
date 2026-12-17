@@ -2,6 +2,33 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D063 — The landing page is static on GitHub Pages and links to the Render app through the repository variable (CR-14)
+
+- Why: the product needs a server for auth, Postgres reads, server actions and the per-request CSP
+  nonce, so GitHub Pages can host only a landing page while Render runs `apps/web`. The live app origin is
+  not known until the human creates the Render service, and a committed guessed URL would be a dead or
+  misleading link. `NEXT_PUBLIC_SITE_URL` is already required as the GitHub repository variable for the
+  scheduled alerts job and must be the app's `https` origin, so the landing-page workflow can inject that
+  one source of truth at publish time and fail when it is absent. CR-14 was written when D055 was the last
+  ADR; CR-15 and CR-16 filled D056–D062, so this ADR takes the next free number.
+- Consequence: `site/` holds one `index.html`, one `styles.css`, a copy of the existing
+  `apps/web/app/icon.svg` and a meta CSP (`default-src 'none'; style-src 'self'; img-src 'self';
+  base-uri 'none'; form-action 'none'`) with no JavaScript, no inline styling and no runtime requests; the
+  call-to-action href is the sentinel `__LIVE_APP_URL__`. `scripts/pages-site.mjs` validates
+  `NEXT_PUBLIC_SITE_URL` as an HTTPS origin and replaces exactly one sentinel, and
+  `.github/workflows/pages.yml` runs it before `actions/upload-pages-artifact@v3` uploads `site/` and
+  `actions/deploy-pages@v4` deploys on pushes to `main` touching the site, script or workflow and on
+  `workflow_dispatch`, with `pages: write`, `id-token: write` and the `github-pages` environment. The human
+  still has to enable Pages with Source: GitHub Actions and create the Render service; no `render.yaml` is
+  committed because the documented dashboard fields cover Node 22, the build/start commands and the
+  environment variables. `docs/deployment.md` gains the Render steps, the Pages setup and their limits,
+  `README.md` points to the deployment shape, and `tests/pages-site.test.ts` proves the static-file layout,
+  CSP/no-JS rules, origin validation, placeholder replacement and the workflow's upload path. Real fetches
+  of the app and the Pages URL remain pending until the human creates the Render service with
+  `DATABASE_URL`, `BETTER_AUTH_SECRET` and an https `NEXT_PUBLIC_SITE_URL`, adds the repository secret
+  `DATABASE_URL` and variable `NEXT_PUBLIC_SITE_URL` (plus optional mail secrets), and enables Pages. No
+  dependency, schema or product-code change.
+
 ## D062 — Mail is runtime configuration only, and the guide states both-or-neither explicitly (CR-16)
 
 - Why: CR-16's mail item is config only: the mailer already switches transport when credentials exist, so

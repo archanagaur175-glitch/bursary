@@ -1,22 +1,32 @@
-# STATUS (last updated: 2026-12-18T01:30:00Z)
+# STATUS (last updated: 2026-12-18T01:45:00Z)
 
 ## Active
 
 - Phase: release `v1.1.0` on branch `release/1.1.0` from `main` (`11d733e`). CR-14, CR-15 and CR-16 are approved
   and are being implemented in the order CR-15 → CR-16 → CR-14.
-- Current task: CR-16 step 4 complete — the profile stores `institutions` and `studyLanguages`, the matcher scores
-  both as soft criteria (ten criteria, weights sum 100, D060), and the DAAD reader already captures disciplines,
-  institutions and language with verbatim evidence; `tags` stays unknown. CR-15 and CR-16 steps 1, 2 and 4 are
-  complete (D056–D060); the catalogue is 77 awards.
-- Next Action (single concrete step): implement CR-16 step 5 — override the transitive `esbuild@0.18.20` under
-  `better-auth > drizzle-kit > @esbuild-kit/esm-loader` to a patched release, prove install/typecheck/build/test
-  and a clean `pnpm audit --prod` for GHSA-67mh-4wv8-2f99, bumping `drizzle-kit` inside the same CR if the
-  override breaks it.
+- Current task: CR-16 step 5 complete — the transitive `esbuild@0.18.20` under `@esbuild-kit/core-utils` is
+  overridden to patched `0.25.12` through `pnpm-workspace.yaml` overrides; `pnpm audit --prod` is clean (D061).
+  CR-15 and CR-16 steps 1, 2, 4 and 5 are complete (D056–D061); the catalogue is 77 awards.
+- Next Action (single concrete step): implement CR-16 item 3 — mail configuration and docs only: document the
+  `RESEND_API_KEY` + `MAIL_FROM` pair that switches the existing mailer from the labelled console transport to
+  Resend (in `docs/deployment.md` / `.env.example` as needed), with no code change unless a doc/config gap is
+  found; without the keys the console transport stays honestly labelled.
 - Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); CR-15 implemented on `release/1.1.0`
-  (D056–D057); CR-16 steps 1–2 and 4 done (D058–D060). Next: CR-16 step 5 (esbuild override), item 3 (mail
-  config/docs) and CR-14 (awaiting human Render/Pages setup).
+  (D056–D057); CR-16 steps 1–2 and 4–5 done (D058–D061). Next: CR-16 item 3 (mail config/docs) and CR-14
+  (awaiting human Render/Pages setup).
 
 ## Completed (newest first)
+
+- [x] CR-16 step 5 — patched esbuild override (2026-12-18) — `pnpm-workspace.yaml` adds
+  `overrides: { "@esbuild-kit/core-utils>esbuild": "0.25.12" }` (pnpm 11 ignores the legacy `pnpm` field in
+  `package.json`, so the setting lives in the workspace file). The transitive `esbuild@0.18.20` under
+  `better-auth > drizzle-kit > @esbuild-kit/esm-loader` is gone; `pnpm why esbuild` shows only `0.25.12` and
+  `0.28.2`. Lockfile drops all `@esbuild/*@0.18.20` snapshots; `pnpm install --frozen-lockfile` passes;
+  `pnpm audit --prod` reports **no known vulnerabilities** (GHSA-67mh-4wv8-2f99 no longer present).
+  `drizzle-kit@0.31.11` was not bumped; `pnpm db:generate` runs and reports "No schema changes, nothing to
+  migrate", proving drizzle-kit works with the override. Gate: typecheck, lint, contrast (4), **118 files/830
+  tests**, build (23 routes + proxy), **78/78 Playwright**, Lighthouse `/` 0.97 and detail 1.0 (empty
+  assertion log). No source or schema change.
 
 - [x] CR-16 step 4 — profile institutions and study languages in the matcher (2026-12-18) — `completed` (D060).
       `packages/schema/src/enums.ts` adds `STUDY_LANGUAGES` (12 ISO 639-1 codes: `ar`, `de`, `en`, `es`, `fr`,
@@ -427,6 +437,24 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-16 step 5 — patched esbuild override (2026-12-18):
+
+- `pnpm install` → PASS; `pnpm install --frozen-lockfile` → PASS. Lockfile diff removes all `@esbuild/*@0.18.20`
+  snapshots and adds `overrides` + `@esbuild-kit/core-utils>esbuild: 0.25.12` (unrelated packages unchanged).
+- `pnpm why esbuild -r` → two versions only: `0.25.12` (shared by drizzle-kit and `@esbuild-kit/core-utils`) and
+  `0.28.2` (root devDependency/tsx/vite); no `0.18.20`.
+- `pnpm audit --prod` → PASS: "No known vulnerabilities found" (previously 1 moderate GHSA-67mh-4wv8-2f99).
+- `pnpm db:generate` → PASS: drizzle-kit started with the override and reported "No schema changes, nothing to
+  migrate" (git status stayed limited to `pnpm-lock.yaml` and `pnpm-workspace.yaml`).
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **118 files, 830 tests**.
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**.
+- `pnpm exec playwright test` → PASS — **78/78** in 1.3 min; teardown left 0 test rows.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1.2 s, TBT 10 ms, CLS 0, TTFB 330 ms); the detail page scored 1.0
+  across all four (LCP 0.2 s, TBT 10 ms, CLS 0, TTFB 290 ms).
+- `pnpm prepush:check` → PASS.
 
 CR-16 step 4 — profile institutions and study languages in the matcher (2026-12-18):
 
@@ -1061,10 +1089,10 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - Zod's JIT is disabled in `packages/schema/src/zod.ts` because its `Function("")` probe is an eval attempt
   that a strict CSP blocks and Chrome reports. Parsing stays correct; it simply uses the interpreted path on
   both server and client at this catalogue size.
-- `pnpm audit --prod` reports one moderate advisory (GHSA-67mh-4wv8-2f99, `esbuild <=0.24.2`) reached through
-  `better-auth > drizzle-kit > @esbuild-kit/esm-loader`. It affects the esbuild development server, not a
-  production request path; no override was added (a dependency change needs a CR). Re-check when
-  `better-auth` or `drizzle-kit` updates.
+- `pnpm audit --prod` is clean after CR-16 step 5 (D061): `pnpm-workspace.yaml` overrides the transitive
+  `esbuild@0.18.20` under `@esbuild-kit/core-utils` to the patched `0.25.12` that drizzle-kit already uses.
+  `drizzle-kit@0.31.11` still depends on the legacy `@esbuild-kit/esm-loader`, so re-check the override when
+  `better-auth`/`drizzle-kit` updates.
 - Reminder delivery is scheduled: `.github/workflows/cron.yml` runs `pnpm job:alerts` daily at `17 5 * * *` and
   delivers every due reminder unscoped through `deliverDueReminders`, followed by weekly digests; the
   signed-in `deliverRemindersAction` still sends the account's own due rows on demand. A reminder that fails

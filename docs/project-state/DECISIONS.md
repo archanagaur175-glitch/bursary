@@ -2,6 +2,25 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D061 — A root workspace override pins the legacy transitive esbuild to a patched release (CR-16)
+
+- Why: `pnpm audit --prod` reported one moderate advisory, GHSA-67mh-4wv8-2f99 (`esbuild <=0.24.2`), reached
+  through `better-auth > drizzle-kit > @esbuild-kit/esm-loader > @esbuild-kit/core-utils`, which declares
+  `esbuild ~0.18.20`. Drizzle-kit already runs its own code on `esbuild@^0.25.4`, so the vulnerable copy only
+  exists for that legacy loader; CR-16 approved overriding it to a patched release and proving the toolchain
+  rather than leaving an accepted audit finding. pnpm 11 no longer reads the `pnpm` field in `package.json`,
+  so the first attempt there was ignored with a warning.
+- Consequence: `pnpm-workspace.yaml` carries `overrides: { "@esbuild-kit/core-utils>esbuild": "0.25.12" }`
+  (the patched version already present in the lockfile), and the lockfile records the override and drops every
+  `@esbuild/*@0.18.20` snapshot; no unrelated package changed and `drizzle-kit@0.31.11` did not need a bump.
+  `pnpm why esbuild -r` now lists only `0.25.12` (drizzle-kit and core-utils) and `0.28.2` (root devDependency,
+  tsx, vite), and `pnpm audit --prod` reports no known vulnerabilities. `pnpm install --frozen-lockfile` passes
+  and `pnpm db:generate` still runs under the override ("No schema changes, nothing to migrate"), proving the
+  legacy esm-loader path and the CLI toolchain work. Full gate: typecheck, lint, contrast (4), 118 files/830
+  tests, build (23 routes + proxy), 78/78 Playwright, Lighthouse `/` 0.97 and detail 1.0 (empty assertion log).
+  No application source or schema change; `@esbuild-kit/*` remains deprecated upstream and should be re-checked
+  when drizzle-kit/better-auth upgrade.
+
 ## D060 — Institutions and the languages you study in are profile answers and soft matcher criteria; tags stay unknown (CR-16)
 
 - Why: CR-16's approved matcher item asked to wire the award fields the live data leaves mostly silent. The

@@ -1,20 +1,35 @@
-# STATUS (last updated: 2026-12-18T00:25:00Z)
+# STATUS (last updated: 2026-12-18T00:45:00Z)
 
 ## Active
 
 - Phase: release `v1.1.0` on branch `release/1.1.0` from `main` (`11d733e`). CR-14, CR-15 and CR-16 are approved
   and are being implemented in the order CR-15 → CR-16 → CR-14.
-- Current task: CR-16 step 1 complete — migration `0003` adds `user_id` FKs to `"user"(id) ON DELETE CASCADE`
-  for the six user-owned tables; orphan rows cleaned and the cascade proved by tests (D058). CR-15 is complete
-  (D056–D057) and the catalogue is 77 awards.
-- Next Action (single concrete step): implement CR-16 step 2 — move fixed-window rate-limit counters into a
-  Postgres table with one atomic upsert, update the call sites and add unit + Neon tests.
+- Current task: CR-16 step 2 complete — fixed-window rate-limit counters moved to the shared Postgres
+  `rate_limits` table behind one atomic upsert, with fail-closed handling and unit + Neon tests (D059). CR-15 and
+  CR-16 step 1 are complete (D056–D058); the catalogue is 77 awards.
+- Next Action (single concrete step): implement CR-16 step 4 — add the `institutions` profile field/criterion and
+  the "languages you study in" profile field/criterion against award `language`, capturing institutions,
+  disciplines and language from a source only when its page states them, and leaving `tags` unknown.
 - Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); CR-15 implemented on `release/1.1.0`
-  (D056–D057); CR-16 step 1 done (D058). Next: CR-16 step 2 (rate limits → Postgres), step 4 (profile
-  institutions/language matcher), step 5 (esbuild override), item 3 (mail config/docs) and CR-14 (awaiting
-  human Render/Pages setup).
+  (D056–D057); CR-16 steps 1–2 done (D058–D059). Next: CR-16 step 4 (profile institutions/language matcher),
+  step 5 (esbuild override), item 3 (mail config/docs) and CR-14 (awaiting human Render/Pages setup).
 
 ## Completed (newest first)
+
+- [x] CR-16 step 2 — shared Postgres rate limits (2026-12-18) — `packages/db/src/schema/rate-limits.ts` adds
+      `rate_limits(scope, bucket, count, reset_at)` (composite PK `(scope, bucket)`, index on `reset_at`) and
+      migration `0004_outstanding_power_pack.sql` creates it. `apps/web/src/http/rate-limit.ts` is now an async
+      `FixedWindowLimiter` that spends each hit with one `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` using
+      ISO timestamps cast `::timestamptz` (postgres-js rejects `Date` parameters in raw `execute`), with a pure
+      `limitDecision` helper. `limiters.ts` keeps the API 120/min, server-action 60/min and auth 30/min budgets
+      shared through `checkSharedLimit`/`actionBudget`; the API guard, auth route, profile, saved-filter and
+      reminder actions await them and fail closed if the store is unavailable (API/auth 500 `LIMIT_UNAVAILABLE`,
+      actions return their try-again message without writing). Tests: 2 pure decision cases + 4 Neon cases
+      (budget and reset, independent buckets/scopes, two database connections sharing one budget, 12 concurrent
+      requests yielding exactly 5 allowed), profile action over-budget/unavailable cases, and authorization
+      suites clearing `rate_limits` rows; `cleanup-e2e.mjs` clears the table with its test users. Gate: typecheck,
+      lint, contrast (4), **118 files/814 tests**, build (23 routes + proxy), **78/78 Playwright**, Lighthouse
+      `/` 0.97 and detail 1.0 (empty assertion log), `pnpm prepush:check`. No dependency change.
 
 - [x] CR-16 step 1 — user foreign keys and cascade (2026-12-18) — `packages/db/src/schema/profiles.ts` now
       references `"user"(id)` with `ON DELETE CASCADE` from `profiles`, `applications`, `saved_filters`,
@@ -387,6 +402,23 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-16 step 2 — shared Postgres rate limits (2026-12-18):
+
+- `pnpm db:generate` → migration `0004_outstanding_power_pack.sql` creating `rate_limits` with composite PK
+  `(scope, bucket)` and `rate_limits_reset_at_idx`; `pnpm db:migrate` → PASS: migrations applied.
+- Live Neon schema and counts verified: four non-null columns (`scope`, `bucket`, `count`, `reset_at`), PK present,
+  0 `rate_limits` rows, 0 test buckets, 77 live awards, 0 users.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **118 files, 814 tests** (new `rate-limit.test.ts` with 2 pure decision + 4 Neon cases and
+  2 new profile action cases; 4 old in-memory limiter cases removed from `security.test.ts`; authorization suites
+  clear `rate_limits` rows).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**.
+- `pnpm exec playwright test` → PASS — **78/78** in 1.3 min; teardown left 0 test users and 0 `rate_limits` rows.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1.2 s, TBT 10 ms, CLS 0, TTFB 320 ms); the detail page scored 1.0
+  across all four (LCP 0.2 s, TBT 10 ms, CLS 0, TTFB 330 ms).
+- `pnpm prepush:check` → PASS.
 
 CR-16 step 1 — user foreign keys and cascade (2026-12-18):
 
@@ -966,11 +998,13 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   such as `curl` must send `Origin` explicitly; a same-origin XSS could still issue an accepted request, which
   is what the CSP is for. Saved-filter, profile, digest and reminder writes are server actions: they rely on
   Next's own origin check plus a 60/min per-account budget, and carry no separate token.
-- Rate limits are in-process fixed windows (`src/http/rate-limit.ts`): 120 requests/min per account on the
-  JSON API, 60/min per account on server actions, 30/min per address on auth POSTs. A multi-instance
-  deployment needs a shared store (for example Redis) before the budget is global; the client address comes
-  from `X-Forwarded-For`/`X-Real-IP`, so a host that does not set either collapses every visitor into one
-  bucket. A large shared network (NAT) also shares the auth budget.
+- Rate limits are shared fixed windows in Postgres (`rate_limits`, `src/http/rate-limit.ts`): 120 requests/min
+  per account on the JSON API, 60/min per account on server actions, 30/min per address on auth POSTs. One atomic
+  upsert increments a live window or resets an expired one, so the budgets hold across instances and restarts;
+  store failures fail closed (API/auth 500, actions ask to try again). Expired rows are overwritten only when
+  their bucket is hit again and unused rows remain until cleaned, so the table grows with distinct buckets until a
+  cleanup job exists. The auth client address comes from `X-Forwarded-For`/`X-Real-IP`, so a host that sets
+  neither collapses every visitor into one bucket and a large shared network (NAT) shares the auth budget.
 - The root layout reads `headers()` for the CSP nonce, so every HTML route is dynamic (`ƒ`), including
   `/_not-found`; `icon.svg` and `robots.txt` stay static. This is the cost of a nonce rather than a hash; a
   hash-based policy could make the shell static again.

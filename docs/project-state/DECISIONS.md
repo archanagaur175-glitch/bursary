@@ -2,6 +2,29 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D059 — Rate-limit counters live in Postgres behind one atomic upsert and fail closed when the store is down (CR-16)
+
+- Why: P4-T05 kept fixed-window counters in one process's memory, so a restart, a second instance or a load balancer
+  reset or split every budget. The plan needs the limits to hold across instances without adding Redis or another
+  dependency, and a budget the service cannot check must not silently become unlimited.
+- Consequence: `packages/db/src/schema/rate-limits.ts` defines `rate_limits(scope, bucket, count, reset_at)` with
+  composite primary key `(scope, bucket)` and an index on `reset_at`; migration `0004_outstanding_power_pack.sql`
+  creates it. `FixedWindowLimiter(scope, limit, windowMs).check(db, bucket, now)` in
+  `apps/web/src/http/rate-limit.ts` spends one hit with a single `INSERT ... ON CONFLICT (scope, bucket) DO UPDATE`
+  that increments a live window or starts an expired one and returns `count` and `reset_at`; timestamps are sent
+  as ISO strings cast `::timestamptz` because postgres-js rejects `Date` parameters in a raw `execute`.
+  `limitDecision` is the pure allowed/remaining/retry arithmetic. `limiters.ts` configures the shared budgets
+  (API 120/min per account, server actions 60/min per account, auth POSTs 30/min per client address) through
+  `checkSharedLimit` and `actionBudget`; the API guard, auth route, profile action, saved-filter actions and
+  reminder action await them. Store failures log only the error name and fail closed: the API and auth route answer
+  500 `LIMIT_UNAVAILABLE`, and server actions return their existing "try again" message without writing. The auth
+  client key still comes from `X-Forwarded-For`/`X-Real-IP` with a shared `local` fallback. Expired rows are
+  overwritten on the next hit for their bucket; unused rows stay in the table until a cleanup removes them, and
+  `cleanup-e2e.mjs` clears the table with its test users. Tests: 2 pure `limitDecision` cases and 4 Neon cases
+  (budget and reset, independent buckets/scopes, shared budget across two database connections, 12 concurrent
+  requests yielding exactly 5 allowed); profile action tests cover the over-budget and unavailable paths with a
+  fake database; authorization suites clear their `rate_limits` rows. No dependency change.
+
 ## D058 — Every user-owned row cascades from `"user"`, and an orphan insert is refused by the database (CR-16)
 
 - Why: `profiles`, `applications`, `saved_filters`, `reminders`, `notifications` and `saved_scholarships`

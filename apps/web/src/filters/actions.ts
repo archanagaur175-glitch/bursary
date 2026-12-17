@@ -20,7 +20,7 @@ import { nextDigestPeriod } from "../alerts/digest";
 import { sendDigest } from "../alerts/send";
 import { getSession } from "../auth/session";
 import { serverDatabase } from "../db/server";
-import { ACTION_LIMIT, ACTION_TOO_MANY } from "../http/limiters";
+import { ACTION_TOO_MANY, actionBudget } from "../http/limiters";
 import { selectMailer } from "../mail/mailer";
 import { siteUrl } from "../site";
 
@@ -52,12 +52,23 @@ function failure(error: unknown, message: string): SavedFilterResult {
   return { ok: false, message };
 }
 
+async function deniedByBudget(
+  userId: string,
+  unavailable: string,
+): Promise<SavedFilterResult | null> {
+  const budget = await actionBudget(userId);
+  if (budget === "ok") return null;
+  return {
+    ok: false,
+    message: budget === "limited" ? ACTION_TOO_MANY : unavailable,
+  };
+}
+
 export async function saveFilterAction(input: unknown): Promise<SavedFilterResult> {
   const session = await getSession();
   if (!session) return { ok: false, message: ENDED };
-  if (!ACTION_LIMIT.check(session.user.id).allowed) {
-    return { ok: false, message: ACTION_TOO_MANY };
-  }
+  const denied = await deniedByBudget(session.user.id, SAVE_FAILED);
+  if (denied) return denied;
 
   const parsed = toSavedFilterInput(input);
   if (!parsed.ok) return parsed;
@@ -74,9 +85,8 @@ export async function saveFilterAction(input: unknown): Promise<SavedFilterResul
 export async function setFilterAlertsAction(input: unknown): Promise<SavedFilterResult> {
   const session = await getSession();
   if (!session) return { ok: false, message: ENDED };
-  if (!ACTION_LIMIT.check(session.user.id).allowed) {
-    return { ok: false, message: ACTION_TOO_MANY };
-  }
+  const denied = await deniedByBudget(session.user.id, UPDATE_FAILED);
+  if (denied) return denied;
 
   const parsed = savedFilterAlertsPatchSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: MISSING };
@@ -102,9 +112,8 @@ export async function setFilterAlertsAction(input: unknown): Promise<SavedFilter
 export async function removeFilterAction(input: unknown): Promise<SavedFilterResult> {
   const session = await getSession();
   if (!session) return { ok: false, message: ENDED };
-  if (!ACTION_LIMIT.check(session.user.id).allowed) {
-    return { ok: false, message: ACTION_TOO_MANY };
-  }
+  const denied = await deniedByBudget(session.user.id, UPDATE_FAILED);
+  if (denied) return denied;
 
   const id = readId(input);
   if (!id) return { ok: false, message: MISSING };
@@ -122,9 +131,8 @@ export async function removeFilterAction(input: unknown): Promise<SavedFilterRes
 export async function sendDigestAction(input: unknown): Promise<SavedFilterResult> {
   const session = await getSession();
   if (!session) return { ok: false, message: ENDED };
-  if (!ACTION_LIMIT.check(session.user.id).allowed) {
-    return { ok: false, message: ACTION_TOO_MANY };
-  }
+  const denied = await deniedByBudget(session.user.id, SEND_FAILED);
+  if (denied) return denied;
 
   const id = readId(input);
   if (!id) return { ok: false, message: MISSING };

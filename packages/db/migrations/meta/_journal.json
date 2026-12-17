@@ -29,6 +29,13 @@
       "when": 1797533223007,
       "tag": "0003_dapper_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797534035054,
+      "tag": "0004_outstanding_power_pack",
+      "breakpoints": true
     }
   ]
 }

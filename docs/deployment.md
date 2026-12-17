@@ -135,17 +135,22 @@ After a deploy, confirm:
 
 ## Known deployment limits
 
-- **Single instance.** Rate limits are in-process fixed windows
-  (`src/http/rate-limit.ts`): 120 requests/min per account on the JSON API, 60/min
-  on server actions and 30/min per client address on auth POSTs. A multi-instance
-  deployment needs a shared store before those budgets are global.
+- **Shared rate limits.** Fixed-window counters live in Postgres (`rate_limits`,
+  `src/http/rate-limit.ts`): 120 requests/min per account on the JSON API, 60/min
+  per account on server actions and 30/min per client address on auth POSTs. The
+  counters are shared across instances and restarts, and an expired bucket resets
+  on its next request; unused rows are not pruned automatically. If the store
+  cannot be reached, requests fail closed (the API/auth answer 500 and server
+  actions ask the visitor to try again) rather than running unlimited.
 - **Client address.** The auth budget keys on `X-Forwarded-For` / `X-Real-IP`; a
   host that sets neither collapses every visitor into one bucket, and a NAT shares
   the budget.
 - **No email verification or password reset.** Sign-up does not prove ownership of
   the address. Those flows need their own templates, links and tests.
-- **No foreign keys on `user_id`.** `profiles`, `applications` and `saved_filters`
-  keep a plain text `user_id`; deleting an account leaves those rows behind.
+- **Account cascade.** Deleting a row from `user` removes its profile,
+  applications (with tasks, notes and reminders), saved filters (with digests),
+  notifications and saved scholarships through the foreign keys added in migration
+  `0003`.
 - **Mail is one transport.** The console transport records the attempt and writes
   a redacted line to the server log; it is not an email.
 - **Reminder batch.** The alerts job stops at 50 due reminders per run, and there

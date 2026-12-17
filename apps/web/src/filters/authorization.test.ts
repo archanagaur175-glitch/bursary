@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createDatabase, requireDatabaseUrl, user } from "@bursary/db";
+import { createDatabase, rateLimits, requireDatabaseUrl, user } from "@bursary/db";
 import { scholarshipFilterSchema } from "@bursary/schema";
 
 /**
@@ -97,6 +97,7 @@ beforeEach(() => {
 afterAll(async () => {
   if (database && ready) {
     // Saved filters and their digests cascade from the user.
+    await database.db.delete(rateLimits).where(inArray(rateLimits.bucket, [ownerId, strangerId]));
     await database.db.delete(user).where(inArray(user.id, [ownerId, strangerId]));
   }
   await database?.close();

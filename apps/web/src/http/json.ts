@@ -30,4 +30,5 @@ export function jsonRateLimited(retryAfterSeconds: number) {
 export const INVALID_BODY = "Some fields need fixing before saving.";
 export const TOO_LARGE = "That request is too large.";
 export const RATE_LIMITED = "Too many requests. Wait a moment and try again.";
+export const LIMIT_UNAVAILABLE = "We could not check that request just now. Try again in a moment.";
 export const CROSS_ORIGIN = "That request did not come from this site.";

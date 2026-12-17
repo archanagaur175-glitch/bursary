@@ -15,7 +15,7 @@ import { revalidatePath } from "next/cache";
 
 import { getSession } from "../auth/session";
 import { serverDatabase } from "../db/server";
-import { ACTION_LIMIT, ACTION_TOO_MANY } from "../http/limiters";
+import { ACTION_TOO_MANY, actionBudget } from "../http/limiters";
 import { selectMailer } from "../mail/mailer";
 import { siteUrl } from "../site";
 
@@ -26,7 +26,8 @@ export type ReminderDeliveryResult =
   | { readonly ok: false; readonly message: string };
 
 const ENDED = "Your session has ended. Sign in again to send reminders.";
-const FAILED = "We could not deliver reminders just now. They stay scheduled; try again in a moment.";
+const FAILED =
+  "We could not deliver reminders just now. They stay scheduled; try again in a moment.";
 const NONE_DUE = "No reminders are due yet. A reminder fires at 09:00 UTC on the day you chose.";
 
 function plural(count: number): string {
@@ -36,9 +37,9 @@ function plural(count: number): string {
 export async function deliverRemindersAction(): Promise<ReminderDeliveryResult> {
   const session = await getSession();
   if (!session) return { ok: false, message: ENDED };
-  if (!ACTION_LIMIT.check(session.user.id).allowed) {
-    return { ok: false, message: ACTION_TOO_MANY };
-  }
+  const budget = await actionBudget(session.user.id);
+  if (budget === "limited") return { ok: false, message: ACTION_TOO_MANY };
+  if (budget === "unavailable") return { ok: false, message: FAILED };
 
   try {
     const mailer = selectMailer();

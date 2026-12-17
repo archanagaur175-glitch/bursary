@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import { and, desc, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createDatabase, requireDatabaseUrl, scholarships, user } from "@bursary/db";
+import { createDatabase, rateLimits, requireDatabaseUrl, scholarships, user } from "@bursary/db";
 /**
  * The tracker's public boundary, proved rather than assumed.
  *
@@ -112,6 +112,9 @@ beforeEach(() => {
 afterAll(async () => {
   if (database && ready) {
     // Applications, tasks, notes and reminders cascade from the user.
+    await database.db
+      .delete(rateLimits)
+      .where(and(eq(rateLimits.scope, "api"), inArray(rateLimits.bucket, [ownerId, strangerId])));
     await database.db.delete(user).where(inArray(user.id, [ownerId, strangerId]));
   }
   await database?.close();

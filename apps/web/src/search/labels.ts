@@ -11,6 +11,7 @@ import type {
   FilterSort,
   Recurrence,
   ScholarshipStatus,
+  StudyLanguage,
 } from "@bursary/schema";
 
 import type { FacetName } from "./plan";
@@ -66,6 +67,36 @@ export const RECURRENCE_LABELS: Record<Recurrence, string> = {
   one_time: "One-off",
   unknown: "Unknown",
 };
+
+export const LANGUAGE_LABELS: Record<StudyLanguage, string> = {
+  ar: "Arabic",
+  de: "German",
+  en: "English",
+  es: "Spanish",
+  fr: "French",
+  it: "Italian",
+  ja: "Japanese",
+  ko: "Korean",
+  nl: "Dutch",
+  pt: "Portuguese",
+  ru: "Russian",
+  zh: "Chinese",
+};
+
+/**
+ * A stated language can arrive as a code or a plain name ("de" or "German"),
+ * because award `language` is free text. Codes map to their label; an unknown
+ * value falls back to itself rather than disappearing.
+ */
+export function languageName(value: string): string {
+  const trimmed = value.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower in LANGUAGE_LABELS) return LANGUAGE_LABELS[lower as StudyLanguage];
+  const byLabel = Object.entries(LANGUAGE_LABELS).find(
+    ([, label]) => label.toLowerCase() === lower,
+  );
+  return byLabel ? byLabel[1] : trimmed;
+}
 
 /**
  * The committed ISO name, not `Intl.DisplayNames`: Node and the browser ship

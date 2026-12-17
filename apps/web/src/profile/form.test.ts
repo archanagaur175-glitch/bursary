@@ -11,6 +11,8 @@ const stored: Profile = profileSchema.parse({
   residency: null,
   studyCountries: ["DE", "NL"],
   disciplines: ["Engineering, manufacturing and construction"],
+  institutions: ["University of Edinburgh"],
+  studyLanguages: ["en", "de"],
   gpa: 3.55,
   gpaScale: 4,
   age: 24,
@@ -37,6 +39,8 @@ describe("the profile form values", () => {
     expect(values.age).toBe("24");
     expect(values.needBased).toBe("no");
     expect(values.studyCountries).toEqual(["DE", "NL"]);
+    expect(values.institutions).toBe("University of Edinburgh");
+    expect(values.studyLanguages).toEqual(["en", "de"]);
   });
 });
 
@@ -109,6 +113,31 @@ describe("turning the form back into a profile", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.input.disciplines).toEqual(["Education", "Education"]);
+  });
+
+  it("splits institutions by line and drops blank lines", () => {
+    const result = toProfileInput(
+      fill({
+        institutions: "  University of Edinburgh  \r\n\n  Trinity College Dublin\n   ",
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.institutions).toEqual([
+      "University of Edinburgh",
+      "Trinity College Dublin",
+    ]);
+  });
+
+  it("trims study languages and reports one outside the offered list", () => {
+    const valid = toProfileInput(fill({ studyLanguages: [" en ", "de"] }));
+    const invalid = toProfileInput(fill({ studyLanguages: ["xx"] }));
+
+    expect(valid.ok && valid.input.studyLanguages).toEqual(["en", "de"]);
+    expect(invalid.ok).toBe(false);
+    if (invalid.ok) return;
+    expect(invalid.errors.studyLanguages).toMatch(/offered languages/);
   });
 
   it("carries language tests through a save the form does not show", () => {

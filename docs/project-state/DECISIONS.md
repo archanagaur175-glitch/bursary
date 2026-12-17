@@ -2,6 +2,38 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D060 — Institutions and the languages you study in are profile answers and soft matcher criteria; tags stay unknown (CR-16)
+
+- Why: CR-16's approved matcher item asked to wire the award fields the live data leaves mostly silent. The
+  profile had no place to say which institutions the applicant attends or which languages they study in, so
+  those award fields could only ever read `unknown`; and the approved wording is explicit that "languages you
+  study in" means the language of instruction, not language test scores, which no award states as a requirement.
+  `tags_required`/`tags_any` has no applicant-side tag concept to compare against, so inventing one would be a
+  guess; it stays `unknown`. Pipeline capture only needed to be confirmed honest: the DAAD reader already
+  records disciplines, institutions and language solely from sentences that state them, each with verbatim
+  evidence, and Edinburgh pages state no broad discipline or language of instruction.
+- Consequence: `packages/schema/src/enums.ts` adds `STUDY_LANGUAGES` (12 ISO 639-1 codes: `ar`, `de`, `en`,
+  `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pt`, `ru`, `zh`) and `StudyLanguage`. `packages/schema/src/profile.ts`
+  adds `institutions` (max 50 trimmed strings of 1–160 characters) and `studyLanguages` (enum codes, max 50) to
+  `profileInputSchema`, and nullable stored columns `institutions`/`studyLanguages` to `profileSchema`;
+  `packages/db/src/schema/profiles.ts` adds `institutions text[]` and `study_languages text[]` (migration
+  `0005_fluffy_skreet.sql`). The onboarding form gains `InstitutionListField` (one institution per line) and
+  `LanguagePicker` (checkboxes labelled "Languages you study in", stating that language test scores are
+  separate) in the "What you want to study" section; both are optional and empty means unknown. The form
+  conversion (`profile/form.ts`) splits institutions on newlines, trims and drops blanks, and validates languages
+  through the same schema the server action re-runs; `profile/options.ts` supplies the 12 `LANGUAGE_OPTIONS`
+  from `LANGUAGE_LABELS` in `search/labels.ts`, and `languageName` canonicalises a code or plain name
+  (`en`/`English`) for display. `MATCH_WEIGHTS` in `match/evaluate.ts` now totals 100 across ten criteria:
+  hard `level 20`, `citizenship 20`, `residency 10`, `gpa 10`, `age 5`; soft `studyCountry 10`, `discipline 10`,
+  `institution 5`, `language 5`, `need 5`. `institutionCheck` compares names case-insensitively; `languageCheck`
+  compares codes through `languageName` so `"en"` matches `"English"`. Both are soft — a stated mismatch only
+  lowers the score — and either side silent stays `unknown`; `isMatchProfileBlank` treats a non-empty
+  institutions or studyLanguages list as an answer. `match/query.ts` maps the two eligibility columns to
+  camelCase for the ranker. Tests: 16 new cases (schema profile input/stored, form conversions and errors,
+  labels/options, profile form and action/query round-trip, matcher evaluate/rank/summary/query). Full gate:
+  typecheck, lint, contrast (4), 118 files/830 tests, build (23 routes + proxy), 78/78 Playwright, Lighthouse
+  `/` 0.97 and detail 1.0, Neon migration applied with 6 migrations and no test rows. No dependency change.
+
 ## D059 — Rate-limit counters live in Postgres behind one atomic upsert and fail closed when the store is down (CR-16)
 
 - Why: P4-T05 kept fixed-window counters in one process's memory, so a restart, a second instance or a load balancer

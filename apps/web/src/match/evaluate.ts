@@ -20,6 +20,8 @@ import {
   CRITERIA,
   disciplineCheck,
   gpaCheck,
+  institutionCheck,
+  languageCheck,
   levelCheck,
   needCheck,
   residencyCheck,
@@ -40,9 +42,11 @@ export const MATCH_WEIGHTS = {
   residency: 10,
   gpa: 10,
   age: 5,
-  studyCountry: 15,
+  studyCountry: 10,
   discipline: 10,
-  need: 10,
+  institution: 5,
+  language: 5,
+  need: 5,
 } as const;
 
 export type MatchCriterion = keyof typeof MATCH_WEIGHTS;
@@ -54,6 +58,8 @@ export interface MatchProfile {
   readonly residency: string | null;
   readonly studyCountries: readonly string[] | null;
   readonly disciplines: readonly string[] | null;
+  readonly institutions: readonly string[] | null;
+  readonly studyLanguages: readonly string[] | null;
   readonly gpa: number | null;
   readonly gpaScale: number | null;
   readonly age: number | null;
@@ -68,6 +74,8 @@ export interface MatchEligibility {
   readonly residencyIn: readonly string[];
   readonly studyCountries: readonly string[];
   readonly disciplines: readonly string[];
+  readonly institutions: readonly string[];
+  readonly language: readonly string[];
   readonly minGpa: number | null;
   readonly gpaScale: number | null;
   readonly ageMin: number | null;
@@ -104,6 +112,8 @@ const CHECKS: ReadonlyArray<readonly [MatchCriterion, Check]> = [
   ["age", ageCheck],
   ["studyCountry", studyCountryCheck],
   ["discipline", disciplineCheck],
+  ["institution", institutionCheck],
+  ["language", languageCheck],
   ["need", needCheck],
 ];
 
@@ -151,6 +161,8 @@ export function isMatchProfileBlank(profile: MatchProfile): boolean {
     profile.residency === null &&
     (profile.studyCountries?.length ?? 0) === 0 &&
     (profile.disciplines?.length ?? 0) === 0 &&
+    (profile.institutions?.length ?? 0) === 0 &&
+    (profile.studyLanguages?.length ?? 0) === 0 &&
     profile.gpa === null &&
     profile.gpaScale === null &&
     profile.age === null &&

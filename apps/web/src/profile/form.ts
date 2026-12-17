@@ -21,6 +21,8 @@ export interface ProfileFormValues {
   readonly residency: string;
   readonly studyCountries: readonly string[];
   readonly disciplines: readonly string[];
+  readonly institutions: string;
+  readonly studyLanguages: readonly string[];
   readonly gpa: string;
   readonly gpaScale: string;
   readonly age: string;
@@ -35,12 +37,21 @@ export const EMPTY_PROFILE_FORM: ProfileFormValues = {
   residency: "",
   studyCountries: [],
   disciplines: [],
+  institutions: "",
+  studyLanguages: [],
   gpa: "",
   gpaScale: "",
   age: "",
   needBased: "",
   languageTests: null,
 };
+
+function linesToList(raw: string): string[] {
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
 
 export function profileToForm(profile: Profile | null): ProfileFormValues {
   if (!profile) return EMPTY_PROFILE_FORM;
@@ -50,6 +61,8 @@ export function profileToForm(profile: Profile | null): ProfileFormValues {
     residency: profile.residency ?? "",
     studyCountries: profile.studyCountries ?? [],
     disciplines: profile.disciplines ?? [],
+    institutions: (profile.institutions ?? []).join("\n"),
+    studyLanguages: profile.studyLanguages ?? [],
     gpa: profile.gpa === null ? "" : String(profile.gpa),
     gpaScale: profile.gpaScale === null ? "" : String(profile.gpaScale),
     age: profile.age === null ? "" : String(profile.age),
@@ -72,6 +85,8 @@ const MESSAGES: Partial<Record<keyof ProfileFormValues, string>> = {
   residency: "Pick where you live, or leave it blank.",
   studyCountries: "Pick at most 50 destinations.",
   disciplines: "Pick at most 50 fields.",
+  institutions: "List at most 50 institutions, each under 160 characters.",
+  studyLanguages: "Pick from the offered languages.",
 };
 
 function numberOrNull(raw: string): number | null {
@@ -92,6 +107,8 @@ export function toProfileInput(values: ProfileFormValues): ProfileFormResult {
     residency: codeOrNull(values.residency),
     studyCountries: values.studyCountries.map((code) => code.toUpperCase()),
     disciplines: values.disciplines.map((name) => name.trim()).filter(Boolean),
+    institutions: linesToList(values.institutions),
+    studyLanguages: values.studyLanguages.map((code) => code.trim()).filter(Boolean),
     gpa: numberOrNull(values.gpa),
     gpaScale: numberOrNull(values.gpaScale),
     age: numberOrNull(values.age),

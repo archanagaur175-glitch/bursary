@@ -18,7 +18,7 @@ import { Button } from "../ui/button";
 
 import { saveProfileAction } from "./actions";
 import { toProfileInput, type ProfileFormErrors, type ProfileFormValues } from "./form";
-import { COUNTRY_OPTIONS, DISCIPLINE_OPTIONS } from "./options";
+import { COUNTRY_OPTIONS, DISCIPLINE_OPTIONS, LANGUAGE_OPTIONS } from "./options";
 import {
   CountryMultiSelect,
   DisciplinePicker,
@@ -28,6 +28,7 @@ import {
   TextField,
   type ProfileField,
 } from "./profile-fields";
+import { InstitutionListField, LanguagePicker } from "./profile-study-fields";
 
 const EDUCATION_CHOICES = EDUCATION_LEVELS.map((level) => ({
   value: level,
@@ -165,6 +166,17 @@ export function ProfileForm({ initial }: ProfileFormProps) {
           onChange={(value) => setField("disciplines", value)}
           options={DISCIPLINE_OPTIONS}
           error={errors.disciplines}
+        />
+        <InstitutionListField
+          value={values.institutions}
+          onChange={(value) => setField("institutions", value)}
+          error={errors.institutions}
+        />
+        <LanguagePicker
+          value={values.studyLanguages}
+          onChange={(value) => setField("studyLanguages", value)}
+          options={LANGUAGE_OPTIONS}
+          error={errors.studyLanguages}
         />
         <CountryMultiSelect
           value={values.studyCountries}

@@ -1,20 +1,45 @@
-# STATUS (last updated: 2026-12-18T00:45:00Z)
+# STATUS (last updated: 2026-12-18T01:30:00Z)
 
 ## Active
 
 - Phase: release `v1.1.0` on branch `release/1.1.0` from `main` (`11d733e`). CR-14, CR-15 and CR-16 are approved
   and are being implemented in the order CR-15 → CR-16 → CR-14.
-- Current task: CR-16 step 2 complete — fixed-window rate-limit counters moved to the shared Postgres
-  `rate_limits` table behind one atomic upsert, with fail-closed handling and unit + Neon tests (D059). CR-15 and
-  CR-16 step 1 are complete (D056–D058); the catalogue is 77 awards.
-- Next Action (single concrete step): implement CR-16 step 4 — add the `institutions` profile field/criterion and
-  the "languages you study in" profile field/criterion against award `language`, capturing institutions,
-  disciplines and language from a source only when its page states them, and leaving `tags` unknown.
+- Current task: CR-16 step 4 complete — the profile stores `institutions` and `studyLanguages`, the matcher scores
+  both as soft criteria (ten criteria, weights sum 100, D060), and the DAAD reader already captures disciplines,
+  institutions and language with verbatim evidence; `tags` stays unknown. CR-15 and CR-16 steps 1, 2 and 4 are
+  complete (D056–D060); the catalogue is 77 awards.
+- Next Action (single concrete step): implement CR-16 step 5 — override the transitive `esbuild@0.18.20` under
+  `better-auth > drizzle-kit > @esbuild-kit/esm-loader` to a patched release, prove install/typecheck/build/test
+  and a clean `pnpm audit --prod` for GHSA-67mh-4wv8-2f99, bumping `drizzle-kit` inside the same CR if the
+  override breaks it.
 - Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); CR-15 implemented on `release/1.1.0`
-  (D056–D057); CR-16 steps 1–2 done (D058–D059). Next: CR-16 step 4 (profile institutions/language matcher),
-  step 5 (esbuild override), item 3 (mail config/docs) and CR-14 (awaiting human Render/Pages setup).
+  (D056–D057); CR-16 steps 1–2 and 4 done (D058–D060). Next: CR-16 step 5 (esbuild override), item 3 (mail
+  config/docs) and CR-14 (awaiting human Render/Pages setup).
 
 ## Completed (newest first)
+
+- [x] CR-16 step 4 — profile institutions and study languages in the matcher (2026-12-18) — `completed` (D060).
+      `packages/schema/src/enums.ts` adds `STUDY_LANGUAGES` (12 ISO 639-1 codes: `ar`, `de`, `en`, `es`, `fr`,
+      `it`, `ja`, `ko`, `nl`, `pt`, `ru`, `zh`) and `StudyLanguage`. `packages/schema/src/profile.ts` adds
+      `institutions` (newline/array of trimmed 1–160 char names, max 50) and `studyLanguages` (enum codes, max 50)
+      to the input contract, stored nullable on `profileSchema`. `profiles` gets `institutions text[]` and
+      `study_languages text[]` (migration `0005_fluffy_skreet.sql`, applied to Neon). The form gains a textarea
+      (`InstitutionListField`, one per line) and a checkbox picker (`LanguagePicker`, labelled "Languages you
+      study in", stating that test scores are separate) in "What you want to study"; shared `FieldFrame` and
+      `LANGUAGE_LABELS`/`languageName` live in `profile/field-frame.tsx` and `search/labels.ts`. The matcher now
+      has ten criteria with weights summing to 100 (`level 20`, `citizenship 20`, `residency 10`, `gpa 10`,
+      `age 5` hard; `studyCountry 10`, `discipline 10`, `institution 5`, `language 5`, `need 5` soft):
+      `institutionCheck` compares names case-insensitively and `languageCheck` accepts a code or plain name
+      (`en` ↔ `English`) against `eligibility.language`; `isMatchProfileBlank` counts either list as an answer.
+      `match/query.ts` maps `institutions`/`language` from the eligibility row. Pipeline capture needed no code
+      change: the DAAD reader already records disciplines, institutions and language only from sentences that
+      state them, each with a verbatim evidence snippet (DAAD tests prove all three); Edinburgh pages state
+      neither broad discipline nor language of instruction, so those stay unknown deliberately, and `tags`
+      remains unknown until an applicant-side tag concept exists. Tests: **118 files/830 tests** (16 new cases
+      across schema profile, form/options/profile-form, labels, actions, profile query and matcher evaluate/rank/
+      summary/query). Gate: typecheck, lint, contrast (4), build (23 routes + proxy), **78/78 Playwright**,
+      Lighthouse `/` 0.97 and detail 1.0 (empty assertion log). Neon after migration: 6 migrations, new array
+      columns present, 0 test users/profiles/applications/`rate_limits` rows, 77 live awards.
 
 - [x] CR-16 step 2 — shared Postgres rate limits (2026-12-18) — `packages/db/src/schema/rate-limits.ts` adds
       `rate_limits(scope, bucket, count, reset_at)` (composite PK `(scope, bucket)`, index on `reset_at`) and
@@ -402,6 +427,25 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-16 step 4 — profile institutions and study languages in the matcher (2026-12-18):
+
+- `pnpm db:generate` → migration `0005_fluffy_skreet.sql` adding `profiles.institutions text[]` and
+  `profiles.study_languages text[]`; `pnpm db:migrate` → PASS: migrations applied.
+- Live Neon verified: 6 applied migrations, both array columns present, 77 live awards, 0 users, 0 profiles,
+  0 applications, 0 `rate_limits` rows.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **118 files, 830 tests** (16 new cases: schema profile input/stored, form newline
+  splitting and language validation, options labels, profile form controls, `languageName`, profile action
+  payload, profile query round-trip, matcher weights/reasons for institution and language, blank-profile list
+  handling, match summary fixtures and Neon candidate query mapping).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**.
+- `pnpm exec playwright test` → PASS — **78/78** (Chromium + WebKit, axe included) in 1.3 min; teardown left
+  0 test users, profiles, applications and `rate_limits` rows.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1.2 s, TBT 10 ms, CLS 0, TTFB 320 ms); the detail page scored 1.0
+  across all four (LCP 0.2 s, TBT 10 ms, CLS 0, TTFB 270 ms).
+- `pnpm prepush:check` → PASS (re-run before commit/push).
 
 CR-16 step 2 — shared Postgres rate limits (2026-12-18):
 
@@ -981,8 +1025,8 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   any other origin — including `127.0.0.1` — must set `NEXT_PUBLIC_SITE_URL` before sign-in works; the e2e suite
   moved to `localhost:3000` for this reason.
 - The onboarding form does not render language tests: a stored `languageTests` value is carried through a save,
-  but there is no control to enter it yet. The matcher reads need from the single tri-state answer and ignores
-  language tests entirely.
+  but there is no control to enter test scores yet. The new "Languages you study in" picker is the language of
+  study (against award `language`), not test scores; the matcher still ignores language tests entirely.
 - `BETTER_AUTH_SECRET` lives only in the untracked `.env` locally; the CI browser job generates an ephemeral
   one per run. Better Auth refuses to sign or read a session on its default secret in production (the v0.3.0
   Browser run failed on exactly that), so a deployment must set a persistent secret or sessions will not work at
@@ -1072,9 +1116,13 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   Re-measure at the larger size; a hard mismatch removes an award, while a soft preference only moves it down.
 - The 9 DAAD rows that name fields carry ISCED-F broad discipline names with evidence, so the field-of-study
   criterion can score on them when a profile picks a matching broad field; the seed rows and the other live rows
-  still leave it `unknown`. The matcher still ignores `institutions`, `tags_required`/`tags_any` and `language`
-  (DAAD states language on 2 rows and institutions on 1 row with evidence); CR-16 adds the profile fields and
-  criteria.
+  still leave it `unknown`. CR-16 step 4 wired `institutions` and "languages you study in" (D060): the profile
+  stores up to 50 named institutions and 12 offered study languages, the matcher scores each as a 5-point soft
+  criterion (case-insensitive institution names; language code or plain name against `eligibility.language`), and
+  the DAAD reader already captures institutions/disciplines/language with verbatim evidence (DAAD states language
+  on 2 rows and institutions on 1 row). Edinburgh pages state no broad discipline or language of instruction, so
+  those stay unknown. `tags_required`/`tags_any` remain ignored and unknown until an applicant-side tag concept
+  exists.
 - The catalogue is 77 live awards (22 hand-verified seed rows with `source_id IS NULL` + 34 Edinburgh + 21 DAAD
   from the pipeline) against the 60 plan target. The seed stays 22 until more pages are fetched in-session; the
   pipeline is now the growth path for the approved Edinburgh and DAAD hosts.

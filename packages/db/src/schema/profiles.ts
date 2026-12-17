@@ -40,6 +40,8 @@ export const profiles = pgTable("profiles", {
   residency: char("residency", { length: 2 }),
   study_countries: char("study_countries", { length: 2 }).array(),
   disciplines: text("disciplines").array(),
+  institutions: text("institutions").array(),
+  study_languages: text("study_languages").array(),
   gpa: real("gpa"),
   gpa_scale: real("gpa_scale"),
   age: integer("age"),

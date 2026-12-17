@@ -14,6 +14,8 @@ const profile: MatchProfile = {
   residency: "NL",
   studyCountries: ["NL"],
   disciplines: ["Education"],
+  institutions: ["University of Edinburgh"],
+  studyLanguages: ["en"],
   gpa: 3.5,
   gpaScale: 4,
   age: 24,
@@ -27,6 +29,8 @@ const eligibility: MatchEligibility = {
   residencyIn: ["NL"],
   studyCountries: ["NL"],
   disciplines: ["Education"],
+  institutions: ["University of Edinburgh"],
+  language: ["en"],
   minGpa: 3,
   gpaScale: 4,
   ageMin: null,
@@ -46,16 +50,16 @@ function reason(result: ReturnType<typeof evaluate>, id: MatchCriterion) {
 describe("the matcher's score", () => {
   it("awards every point when the profile and the award agree", () => {
     const result = evaluate();
-    expect(result.earned).toBe(85);
-    expect(result.possible).toBe(85);
+    expect(result.earned).toBe(90);
+    expect(result.possible).toBe(90);
     expect(result.score).toBe(100);
     expect(result.excluded).toBe(false);
   });
 
   it("scores only the criteria the award can be scored on", () => {
     const result = evaluate({}, { residencyIn: [], minGpa: null, studyCountries: [] });
-    expect(result.possible).toBe(50);
-    expect(result.earned).toBe(50);
+    expect(result.possible).toBe(60);
+    expect(result.earned).toBe(60);
     expect(result.score).toBe(100);
   });
 
@@ -66,6 +70,8 @@ describe("the matcher's score", () => {
       residency: null,
       studyCountries: [],
       disciplines: [],
+      institutions: [],
+      studyLanguages: [],
       gpa: null,
       gpaScale: null,
       age: null,
@@ -86,6 +92,8 @@ describe("the matcher's score", () => {
       "age",
       "studyCountry",
       "discipline",
+      "institution",
+      "language",
       "need",
     ]);
   });
@@ -100,14 +108,14 @@ describe("study level", () => {
     const result = evaluate({ educationLevel: "ug" });
     expect(reason(result, "level").state).toBe("mismatch");
     expect(result.excluded).toBe(true);
-    expect(result.earned).toBe(65);
+    expect(result.earned).toBe(70);
   });
 
   it("stays unknown when the applicant never answered", () => {
     const result = evaluate({ educationLevel: null });
     expect(reason(result, "level").state).toBe("unknown");
     expect(result.excluded).toBe(false);
-    expect(result.possible).toBe(65);
+    expect(result.possible).toBe(70);
   });
 });
 
@@ -145,7 +153,7 @@ describe("residency and GPA", () => {
   it("leaves residency unscored when the award states no requirement", () => {
     const result = evaluate({}, { residencyIn: [] });
     expect(reason(result, "residency").state).toBe("unknown");
-    expect(result.possible).toBe(75);
+    expect(result.possible).toBe(80);
   });
 
   it("rules out a different country of residence", () => {
@@ -198,7 +206,7 @@ describe("soft preferences", () => {
     expect(reason(result, "studyCountry").state).toBe("mismatch");
     expect(reason(result, "studyCountry").hard).toBe(false);
     expect(result.excluded).toBe(false);
-    expect(result.score).toBe(82);
+    expect(result.score).toBe(89);
   });
 
   it("costs points without excluding when the field differs", () => {
@@ -227,12 +235,55 @@ describe("soft preferences", () => {
     const result = evaluate({ needBased: false }, { needBased: true });
     expect(reason(result, "need").state).toBe("mismatch");
     expect(result.excluded).toBe(false);
-    expect(result.score).toBe(89);
+    expect(result.score).toBe(95);
   });
 
   it("does not score need against an award that is not need-based", () => {
     const result = evaluate({ needBased: true }, { needBased: false });
     expect(reason(result, "need").state).toBe("unknown");
+  });
+});
+
+describe("institutions and languages of study", () => {
+  it("matches a named institution case-insensitively", () => {
+    const result = evaluate({ institutions: ["university of edinburgh"] });
+    expect(reason(result, "institution")).toMatchObject({
+      state: "match",
+      weight: 5,
+      hard: false,
+    });
+  });
+
+  it("costs points without excluding for a different institution", () => {
+    const result = evaluate({ institutions: ["Trinity College Dublin"] });
+    expect(reason(result, "institution").state).toBe("mismatch");
+    expect(result.excluded).toBe(false);
+  });
+
+  it("leaves an institution unscored when either side is silent", () => {
+    expect(reason(evaluate({ institutions: [] }), "institution").state).toBe("unknown");
+    expect(reason(evaluate({}, { institutions: [] }), "institution").state).toBe("unknown");
+  });
+
+  it("matches a stated language by code or plain name", () => {
+    expect(reason(evaluate({ studyLanguages: ["en"] }), "language").state).toBe("match");
+    expect(reason(evaluate({}, { language: ["English"] }), "language").state).toBe("match");
+  });
+
+  it("costs points without excluding for a different language of study", () => {
+    const result = evaluate({ studyLanguages: ["de"] });
+    expect(reason(result, "language")).toMatchObject({
+      state: "mismatch",
+      weight: 5,
+      hard: false,
+    });
+    expect(result.excluded).toBe(false);
+    expect(reason(result, "language").detail).toContain("German");
+  });
+
+  it("leaves a language unscored when either side is silent", () => {
+    expect(reason(evaluate({ studyLanguages: [] }), "language").state).toBe("unknown");
+    expect(reason(evaluate({}, { language: [] }), "language").state).toBe("unknown");
   });
 });
 
@@ -245,6 +296,8 @@ describe("a blank profile", () => {
         residency: null,
         studyCountries: [],
         disciplines: [],
+        institutions: [],
+        studyLanguages: [],
         gpa: null,
         gpaScale: null,
         age: null,
@@ -257,5 +310,25 @@ describe("a blank profile", () => {
     expect(isMatchProfileBlank({ ...profile, studyCountries: null, disciplines: null })).toBe(
       false,
     );
+  });
+
+  it("counts a named institution or a study language as an answer", () => {
+    const blank: MatchProfile = {
+      educationLevel: null,
+      citizenship: null,
+      residency: null,
+      studyCountries: [],
+      disciplines: [],
+      institutions: [],
+      studyLanguages: [],
+      gpa: null,
+      gpaScale: null,
+      age: null,
+      needBased: null,
+    };
+    expect(isMatchProfileBlank({ ...blank, institutions: ["University of Edinburgh"] })).toBe(
+      false,
+    );
+    expect(isMatchProfileBlank({ ...blank, studyLanguages: ["en"] })).toBe(false);
   });
 });

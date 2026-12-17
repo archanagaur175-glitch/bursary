@@ -52,13 +52,26 @@ describe("the profile server action", () => {
     mocks.getSession.mockResolvedValue(session);
     mocks.saveProfile.mockResolvedValue({});
 
-    const result = await saveProfileAction({ gpa: 3.55, gpaScale: 4, studyCountries: ["DE"] });
+    const result = await saveProfileAction({
+      gpa: 3.55,
+      gpaScale: 4,
+      studyCountries: ["DE"],
+      institutions: ["University of Edinburgh"],
+      studyLanguages: ["en"],
+    });
 
     expect(result).toEqual({ ok: true });
     expect(mocks.saveProfile).toHaveBeenCalledWith(
       mocks.fakeDb,
       "user_0123456789",
-      expect.objectContaining({ gpa: 3.55, gpaScale: 4, studyCountries: ["DE"], disciplines: [] }),
+      expect.objectContaining({
+        gpa: 3.55,
+        gpaScale: 4,
+        studyCountries: ["DE"],
+        disciplines: [],
+        institutions: ["University of Edinburgh"],
+        studyLanguages: ["en"],
+      }),
     );
   });
 

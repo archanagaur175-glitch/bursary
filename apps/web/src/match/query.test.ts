@@ -63,7 +63,34 @@ describe.skipIf(!ready)("the match query", () => {
       expect(candidate.row.slug.length).toBeGreaterThan(0);
       expect(candidate.eligibility.levels.length).toBeGreaterThan(0);
       expect(candidate.eligibility.levels).toEqual(candidate.row.levels);
+      expect(Array.isArray(candidate.eligibility.institutions)).toBe(true);
+      expect(Array.isArray(candidate.eligibility.language)).toBe(true);
     }
+  });
+
+  it("carries stated institutions and languages of study through in camelCase", async () => {
+    if (!database) throw new Error("no database");
+
+    const candidates = await loadMatchCandidates(database.db);
+    const withInstitutions = candidates.filter(
+      (candidate) => candidate.eligibility.institutions.length > 0,
+    );
+    const withLanguage = candidates.filter(
+      (candidate) => candidate.eligibility.language.length > 0,
+    );
+
+    expect(withInstitutions.length).toBeGreaterThan(0);
+    expect(withLanguage.length).toBeGreaterThan(0);
+    expect(
+      withInstitutions.every((candidate) =>
+        candidate.eligibility.institutions.every((entry) => entry.trim().length > 0),
+      ),
+    ).toBe(true);
+    expect(
+      withLanguage.every((candidate) =>
+        candidate.eligibility.language.every((entry) => entry.trim().length > 0),
+      ),
+    ).toBe(true);
   });
 
   it("carries a stated citizenship restriction through in camelCase", async () => {

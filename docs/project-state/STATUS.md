@@ -1,21 +1,37 @@
-# STATUS (last updated: 2026-12-18T01:45:00Z)
+# STATUS (last updated: 2026-12-18T02:00:00Z)
 
 ## Active
 
 - Phase: release `v1.1.0` on branch `release/1.1.0` from `main` (`11d733e`). CR-14, CR-15 and CR-16 are approved
   and are being implemented in the order CR-15 → CR-16 → CR-14.
-- Current task: CR-16 step 5 complete — the transitive `esbuild@0.18.20` under `@esbuild-kit/core-utils` is
-  overridden to patched `0.25.12` through `pnpm-workspace.yaml` overrides; `pnpm audit --prod` is clean (D061).
-  CR-15 and CR-16 steps 1, 2, 4 and 5 are complete (D056–D061); the catalogue is 77 awards.
-- Next Action (single concrete step): implement CR-16 item 3 — mail configuration and docs only: document the
-  `RESEND_API_KEY` + `MAIL_FROM` pair that switches the existing mailer from the labelled console transport to
-  Resend (in `docs/deployment.md` / `.env.example` as needed), with no code change unless a doc/config gap is
-  found; without the keys the console transport stays honestly labelled.
+- Current task: CR-16 item 3 complete — mail is configuration and documentation only: the existing mailer already
+  switches from the labelled console transport to Resend when both `RESEND_API_KEY` and `MAIL_FROM` are set, and
+  `.env.example` / `docs/deployment.md` now document the verified sender, both-or-neither rule, host runtime env,
+  GitHub secrets for the alerts cron and retry behaviour (D062). CR-15 and CR-16 are complete; the catalogue is
+  77 awards.
+- Next Action (single concrete step): implement CR-14 — add the static `site/` landing page (one HTML file, one
+  CSS file, the existing icon, meta CSP, no JavaScript), `.github/workflows/pages.yml`, the Render deployment
+  steps and mail/site notes in `docs/deployment.md`, a workflow test and an ADR; the live URL and final fetch
+  proof await the human creating the Render service (with `DATABASE_URL`, `BETTER_AUTH_SECRET`, https
+  `NEXT_PUBLIC_SITE_URL`) and enabling GitHub Pages (Source: GitHub Actions).
 - Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); CR-15 implemented on `release/1.1.0`
-  (D056–D057); CR-16 steps 1–2 and 4–5 done (D058–D061). Next: CR-16 item 3 (mail config/docs) and CR-14
-  (awaiting human Render/Pages setup).
+  (D056–D057); CR-16 implemented (D058–D062), with real mail and Render/GitHub secrets waiting on the human
+  accounts. Next: CR-14 (landing page, Pages workflow, Render deployment docs and live verification).
 
 ## Completed (newest first)
+
+- [x] CR-16 item 3 — mail configuration and docs (2026-12-18) — configuration and documentation only, no code
+  change (D062). `apps/web/src/mail/mailer.ts` already selects Resend over `fetch` when both `RESEND_API_KEY`
+  and `MAIL_FROM` are non-blank and otherwise keeps the console transport that logs only a redacted line and
+  never claims an email; the tracker and `/filters` already label the console transport, and
+  `scripts/deployment-rules.mjs` rejects a half-set pair. `.env.example` replaces the stale "Phase 2+
+  integrations. Leave blank for now." comment with the real contract (both values, verified sender, console
+  fallback, host runtime + GitHub secrets). `docs/deployment.md` gains a **Mail (optional)** section covering
+  Resend setup (account, verified domain/sender, API key), the both-or-neither rule, console log format and
+  retry behaviour (Resend non-2xx throws `Resend answered <status>`, digest pending row deleted for retry,
+  reminder stays `scheduled`), and clarifies the known deployment limit that transport is runtime-selected and
+  used only for reminders and weekly digests (verification/reset still off). Gate: typecheck, lint, **118
+  files/830 tests**; real Resend delivery awaits the human's Resend account and keys in Render/GitHub secrets.
 
 - [x] CR-16 step 5 — patched esbuild override (2026-12-18) — `pnpm-workspace.yaml` adds
   `overrides: { "@esbuild-kit/core-utils>esbuild": "0.25.12" }` (pnpm 11 ignores the legacy `pnpm` field in
@@ -437,6 +453,16 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-16 item 3 — mail configuration and docs (2026-12-18):
+
+- `.env.example` and `docs/deployment.md` updated only; `apps/web/src/mail/mailer.ts` and
+  `scripts/deployment-rules.mjs` already implement the both-or-neither rule and the console fallback (8 existing
+  mailer cases and the deployment-config half-pair cases cover them).
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm test` → PASS — **118 files, 830 tests**.
+- No build/e2e re-run required for docs-only change; the code path was unchanged from step 5's 78/78 Playwright
+  run. `pnpm prepush:check` → PASS.
 
 CR-16 step 5 — patched esbuild override (2026-12-18):
 
@@ -954,6 +980,10 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   another approved host with signed-off robots/ToS or more in-session verified seed fetches; none is scheduled.
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
+- CR-16 item 3 mail credentials: the code and docs are ready; the human still needs to supply a Resend account
+  (`RESEND_API_KEY` and a verified `MAIL_FROM`) and add both to the Render web service and GitHub repository
+  secrets once Render/Pages setup happens under CR-14. Until then the console transport stays active and is
+  labelled as such.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
 - Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`; the
   Edinburgh approval was extended to its `registryservices.ed.ac.uk` 301 target on 2026-12-15, and the DAAD

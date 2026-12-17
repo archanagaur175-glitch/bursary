@@ -2,6 +2,28 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D062 — Mail is runtime configuration only, and the guide states both-or-neither explicitly (CR-16)
+
+- Why: CR-16's mail item is config only: the mailer already switches transport when credentials exist, so
+  adding code would duplicate behaviour and tests already cover `selectMailer`. What was missing was honest,
+  actionable documentation — `.env.example` still said "Phase 2+ integrations. Leave blank for now." and the
+  guide mentioned the Resend pair without a setup path, log format, retry semantics or the fact that the same
+  pair must exist in the web host and in GitHub secrets for the alerts cron. Real delivery cannot be proved
+  without the human supplying a Resend account, so the task's deliverable is the documentation and the
+  recorded blocker.
+- Consequence: `.env.example` describes `RESEND_API_KEY` + `MAIL_FROM` as optional and both-or-neither
+  (`MAIL_FROM` verified in Resend), says the console transport logs a redacted line and never claims an email,
+  and notes both places to configure the pair. `docs/deployment.md` gains a **Mail (optional)** section
+  covering Resend account/verified sender/key, the runtime selection (`selectMailer` trims values and chooses
+  Resend only when both are non-blank), console log format `[mail:console] to=<redacted> subject=…` without body
+  (a console-processed row is marked sent only after the log line is written), restart-not-rebuild semantics, and
+  failure handling
+  (`Resend answered <status>` throws, digest pending row deleted for retry, reminder stays `scheduled`). The
+  known deployment limits say transport is runtime-selected, used only for reminders/digests, and still lacks
+  bounce/unsubscribe/attempt tracking; email verification and password reset remain unwired. No source, schema
+  or dependency change; 118 files/830 tests still pass after the docs edit. STATUS records the human blocker for
+  real Resend credentials in Render and GitHub secrets.
+
 ## D061 — A root workspace override pins the legacy transitive esbuild to a patched release (CR-16)
 
 - Why: `pnpm audit --prod` reported one moderate advisory, GHSA-67mh-4wv8-2f99 (`esbuild <=0.24.2`), reached

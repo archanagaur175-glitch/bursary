@@ -15,7 +15,7 @@ product runs on any host that satisfies the requirements below.
   managed Postgres with both extensions works the same way.
 - **A public HTTPS origin.** Better Auth trusts exactly this origin, so every
   link, cookie and CORS decision follows it.
-- Optional: a **Resend** account and a verified sender for real email.
+- Optional: a **Resend** account and a verified sender address for real email.
 
 ## Environment variables
 
@@ -27,7 +27,7 @@ Set these in the host's own secret store for both the build and the runtime.
 | `NEXT_PUBLIC_SITE_URL` | yes | build | Public origin, no path (for example `https://bursary.example`) |
 | `BETTER_AUTH_SECRET` | yes | runtime | 32+ random characters; sessions do not survive a restart without it |
 | `RESEND_API_KEY` | optional | runtime | With `MAIL_FROM`; both or neither |
-| `MAIL_FROM` | optional | runtime | Verified sender address |
+| `MAIL_FROM` | optional | runtime | Sender address verified in Resend |
 | `HSTS_PRELOAD` | optional | build | `true` only once the domain is permanently HTTPS |
 
 Notes:
@@ -41,9 +41,10 @@ Notes:
 - `HSTS_PRELOAD` only takes effect together with an `https` origin. The
   `Strict-Transport-Security` header is sent without `preload` until then, because
   the preload list is effectively irreversible (D054).
-- `RESEND_API_KEY` and `MAIL_FROM` together select the Resend transport. Without
-  them a digest or reminder is recorded and written to the server log by a
-  redacted console transport; nothing else changes.
+- `RESEND_API_KEY` and `MAIL_FROM` together select the Resend transport (see
+  [Mail](#mail-optional)). Without both, a digest or reminder is recorded and
+  written to the server log by a redacted console transport; nothing else
+  changes. `pnpm deploy:check` refuses a half-set pair.
 
 ## Build and run
 
@@ -82,6 +83,35 @@ need a database: every page that reads one is dynamic and the sitemap is
   job carry a `source_id`, seed rows do not.
 - `pnpm db:ping` verifies connectivity and both extensions without printing the
   connection string.
+
+## Mail (optional)
+
+Deadline reminders and weekly digests use one mail interface
+(`apps/web/src/mail/mailer.ts`). It has two transports and picks one from the
+environment:
+
+- **Resend** when both `RESEND_API_KEY` and `MAIL_FROM` are set. Create a
+  Resend account, verify the domain or sender address you name in `MAIL_FROM`,
+  and create an API key for `RESEND_API_KEY`. The sender must be verified in
+  Resend, or the API refuses the message. Resend is called over `fetch`, so no
+  extra package is installed and the key is never logged.
+- **Console** when both are blank (the default for a local clone). It writes
+  `[mail:console] to=<redacted> subject=…` to the server log and never the
+  message body. The tracker and `/filters` tell the reader when this transport
+  is active; it is not an email. A row processed by the console transport is
+  marked sent only after the log line was written.
+
+Set both variables in the web service's runtime environment and add the same
+pair as GitHub repository secrets so the daily `alerts` job in
+`.github/workflows/cron.yml` can send real reminders and digests. Leave both
+unset together; a single value is reported by `pnpm deploy:check` as a problem.
+Changing the mail pair needs only a restart, not a rebuild.
+
+Transport failures stay retryable: a non-2xx response from Resend throws
+`Resend answered <status>`, a digest deletes its pending row so the next run
+tries again, and a reminder stays `scheduled`. Email verification and password
+reset are not wired to this transport yet; only reminders and digests send
+mail.
 
 ## Scheduled jobs
 
@@ -151,8 +181,11 @@ After a deploy, confirm:
   applications (with tasks, notes and reminders), saved filters (with digests),
   notifications and saved scholarships through the foreign keys added in migration
   `0003`.
-- **Mail is one transport.** The console transport records the attempt and writes
-  a redacted line to the server log; it is not an email.
+- **Mail is one transport, chosen at runtime.** Without both `RESEND_API_KEY`
+  and `MAIL_FROM`, the console transport records the attempt and writes a
+  redacted line to the server log; it is not an email. With both set, Resend
+  sends the message. There is no bounce, unsubscribe or attempt counter yet,
+  and the transport is used only for reminders and weekly digests.
 - **Reminder batch.** The alerts job stops at 50 due reminders per run, and there
   is no bounce, unsubscribe or attempt counter yet.
 - **`style-src 'unsafe-inline'`** is deliberate, because Next and React write

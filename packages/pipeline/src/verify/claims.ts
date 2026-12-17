@@ -14,7 +14,7 @@ const CURRENCY_TOKENS: Record<string, string[]> = {
   CNY: ["CNY", "\u00a5"],
   CZK: ["CZK", "K\u010d"],
   DKK: ["DKK"],
-  EUR: ["EUR", "\u20ac"],
+  EUR: ["EUR", "\u20ac", "euro", "euros"],
   GBP: ["GBP", "\u00a3"],
   HKD: ["HKD", "HK$"],
   HUF: ["HUF"],
@@ -45,10 +45,16 @@ export function snippetStatesCurrency(snippet: string, currency: string): boolea
 /** Accept every common thousands style: `1712`, `1,712`, `1 712`, `1'712`, `1.712`. */
 export function snippetStatesNumber(snippet: string, value: number): boolean {
   const digits = String(Math.abs(value));
-  const grouped = (separator: string): string =>
-    digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+  const grouped = (separator: string): string => digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
 
-  const forms = new Set([digits, grouped(","), grouped(", "), grouped("'"), grouped("."), grouped(" ")]);
+  const forms = new Set([
+    digits,
+    grouped(","),
+    grouped(", "),
+    grouped("'"),
+    grouped("."),
+    grouped(" "),
+  ]);
   return [...forms].some((form) =>
     new RegExp(`(^|[^0-9])${form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^0-9]|$)`).test(snippet),
   );

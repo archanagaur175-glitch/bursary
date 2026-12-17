@@ -58,6 +58,15 @@ export {
   discoverFundingLinks,
   type EdinburghExtractorOptions,
 } from "./extract/edinburgh/index.js";
+export {
+  DaadExtractor,
+  decodeDaadEntities,
+  discoverDaadLinks,
+  readDaadPage,
+  type DaadPage,
+  type DaadSection,
+} from "./extract/daad/index.js";
+export { RoutedExtractor, extractorForUrl, isDaadHost } from "./extract/registry.js";
 export type { DiscoverInput, ExtractInput, Extractor } from "./extract/types.js";
 export { snippetStatesCurrency, snippetStatesNumber } from "./verify/claims.js";
 export { verifyExtraction, type VerificationResult } from "./verify/evidence.js";

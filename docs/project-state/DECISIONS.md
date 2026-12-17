@@ -2,6 +2,49 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D057 — A deterministic DAAD extractor reads the approved database detail pages, routes by host, and leaves silent fields null (CR-15)
+
+- Why: after the Edinburgh reload the catalogue held 56 awards (22 seed + 34 Edinburgh) against the 60 target,
+  and the scheduled job had only an Edinburgh reader plus `MockExtractor` for the offline chain. The DAAD
+  scholarship database was already an approved source (`www2.daad.de`, 2026-12-07) and its entry page exposes a
+  public JS bundle listing every award, so a second deterministic reader could grow the catalogue inside the same
+  host approval without a dependency or schema change. One registry source is one host, so the job had to choose
+  the reader by URL rather than by adding a source-specific column. Reading these pages also required shared
+  sentence/snippet helpers instead of duplicating the Edinburgh ones.
+- Consequence: `packages/pipeline/src/extract/text.ts` holds the shared 30-word/380-character snippet bound,
+  `splitSentences`, `clip`, `snippetAt` and `snippetFor` (Edinburgh re-exports them). `normalize/effort.ts`
+  extends the essay pattern to "comprehensive/detailed statement about/of/on" and "statement of reasons", and
+  `verify/claims.ts` accepts the word `euro`/`euros` for EUR alongside `€` and `EUR`. `extract/daad/page.ts`
+  recognises a detail page by an h2 ending `• DAAD` and requires an `Objective` section; `titleRaw` keeps literal
+  entities for verbatim snippets while display fields are decoded, and bodiless headings are dropped.
+  `extract/daad/discover.ts` follows only the entry page's `scholarships.js` bundle on `www2.daad.de` (query and
+  hash stripped), parses the `var scholarships = TAFFY([...])` array without executing it, keeps entries with
+  `isDaad === "1"`, and emits the canonical `?detail=<sapProgid>` URLs (59 on the observed corpus).
+  `extract/daad/fields.ts` classifies effort only from application sections (`application documents|application
+  procedure|application requirements|submitting an application`); levels only from the title and description
+  sections, choosing the sentence naming the most levels and requiring the bounded snippet itself to state each
+  level; an amount only from the `Value` section with exactly one monthly cue and one currency token before the
+  next benefit boundary (thousands separators accepted, EUR); a language only from language sections (the
+  standard "language of instruction … German … English, or German and English" sentence → `de`+`en`, or the
+  "For (study) courses in German/English" anchor); award type and recurrence from title/text. Deadlines stay
+  null because the detail pages state none. `extract/daad/catalog.ts` maps explicit field terms to ISCED-F broad
+  names, treats universal phrases ("all academic disciplines", "any field of study") as unknown, and claims
+  institutions only from "The selected … are …" sentences or `<strong>` blocks introduced by "selected …
+  universit…". `extract/daad/index.ts` returns no candidate when effort or level is missing, attaches a verbatim
+  evidence snippet to every non-null claim (levels, amount, currency, language, disciplines, institutions), and
+  scores confidence 0.75/0.65/0.55 by signal count before the 60/40 verifier. `extract/registry.ts` routes by
+  host (`isDaadHost`, `extractorForUrl`, `RoutedExtractor`) and `commands/job.ts` uses it; `src/index.ts` exports
+  the new APIs. Tests: 27 new (8 text, 2 claims, 14 DAAD across `daad.test.ts` and `discover.test.ts`, 3
+  registry), pipeline 37 files/243 tests, full suite 116 files/808 tests (baseline 111/777). Live DAAD job
+  (2026-12-16): 152 Edinburgh pages (151 parsed, 1 dead AHRC 404) + 60 DAAD documents = 212 crawled; 69
+  candidates total, 21 DAAD accepted, 0 rejected, 6 DAAD review items;
+  the 6 pending rows were resolved by `review resolve --actor cr-15` (5 approved as distinct awards, 1 merged as
+  the DAAD EPOS duplicate of the seed row), leaving `review list --status pending` empty. The live catalogue is
+  77 awards (22 seed `source_id IS NULL` + 34 Edinburgh + 21 DAAD). Caveats: the script answers 304 on a rerun so
+  discovery is skipped until its `source_documents` row is removed, and resolved review decisions are not
+  consulted by dedupe, so a later script change re-queues the same five distinct near-duplicates until handled.
+  No schema or dependency change.
+
 ## D056 — Title similarity ignores generic award words, and the review band takes the stronger of word and trigram agreement (CR-15)
 
 - Why: the title-plus-provider trigram score put 11 distinct Edinburgh awards in the review band (0.569–0.603)

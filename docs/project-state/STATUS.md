@@ -1,18 +1,38 @@
-# STATUS (last updated: 2026-12-16T22:55:00Z)
+# STATUS (last updated: 2026-12-17T18:40:00Z)
 
 ## Active
 
 - Phase: release `v1.1.0` on branch `release/1.1.0` from `main` (`11d733e`). CR-14, CR-15 and CR-16 are approved
   and are being implemented in the order CR-15 → CR-16 → CR-14.
-- Current task: CR-15 step 1 — dedupe scoring fixed (D056): generic award words and the provider name no longer
-  enter title similarity, the duplicate band uses full-title trigram ≥ 0.9, and the review band uses the stronger
-  of sorted distinctive-word trigram and distinctive-word Jaccard ≥ 0.55.
-- Next Action (single concrete step): resolve the 11 pending `review_queue` rows with recorded decisions, then
-  reload the Edinburgh pipeline rows and verify the catalogue counts.
-- Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); baseline is 111 files/777 tests, 78/78
-  Playwright. CR-14/15/16 approved 2026-12-16; CR-15 dedupe fix (D056) is the first task of `v1.1.0`.
+- Current task: CR-15 complete — dedupe scoring (D056), Edinburgh reload (34 accepted), DAAD extractor (D057) and
+  the review queue closed; the live catalogue is 77 awards (22 seed + 34 Edinburgh + 21 DAAD) and
+  `review list --status pending` is empty.
+- Next Action (single concrete step): implement CR-16 step 1 — migration `0003` adding `user_id` FKs to
+  `"user"(id) ON DELETE CASCADE` (after deleting orphan rows, including the 3 orphan `test-reminders-*`
+  applications), regenerate/apply and prove the cascade with tests.
+- Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); CR-15 implemented on `release/1.1.0`
+  (D056–D057). Gate: 116 files/808 tests, 78/78 Playwright, Lighthouse 0.97/1.00, prepush PASS. CR-16 next, then
+  CR-14 (awaiting human Render/Pages setup).
 
 ## Completed (newest first)
+
+- [x] CR-15 catalogue gap, Edinburgh reload, DAAD extractor and review queue (2026-12-17) — the live catalogue is
+      77 awards (22 seed + 34 Edinburgh + 21 DAAD) and `review list --status pending` is empty. Step 1 fixed dedupe
+      scoring (D056, `b875711`). Step 2 resolved the 11 Edinburgh pending rows (9 distinct awards approved, the two
+      Bseisu rows merged into the first); step 3 deleted the stale Edinburgh rows/events/queue items/crawl state,
+      then the reload published 34 Edinburgh awards (152 crawled, 151 parsed, 1 failed AHRC 404, 39 candidates,
+      34 accepted, 5 duplicates, 0 reviews). Step 4 added the shared sentence/snippet helpers
+      (`extract/text.ts`), extended essay effort wording and EUR `euro`/`euros` claim tokens, and built the
+      deterministic DAAD reader (`extract/daad/{page,discover,fields,catalog,index}.ts`) plus host router
+      (`extract/registry.ts` -> `RoutedExtractor` in `commands/job.ts`, D057): entry -> `scholarships.js` (59
+      detail URLs) -> detail pages with verbatim evidence for every non-null field, null deadlines, pages without
+      stated effort/level skipped. Live DAAD run: 212 crawled (152 Edinburgh + 60 DAAD), 211 parsed, 1 failed; 69
+      candidates, 21 DAAD accepted, 0 rejected, 6 DAAD pending review items (5 distinct awards approved, 1 EPOS
+      candidate merged into the seed DAAD EPOS row by `review resolve --actor cr-15`). Step 5 confirmed
+      `review list --status pending` empty and counted the catalogue from Neon. Tests: 27 new (8 text, 2 claims,
+      14 DAAD, 3 registry); gate typecheck, lint, contrast (4), **116 files/808 tests**, build (23 routes plus
+      proxy), **78/78 Playwright**, Lighthouse `/` 0.97 and detail 1.0, `pnpm prepush:check` PASS. No schema or
+      dependency change.
 
 - [x] P4-T10 final status and release — Phase 4 closed and tagged `v1.0.0`. The branch tip `f35df46` (docs-only
       since P4-T09) was re-verified end to end, merged to `main` with `--no-ff`, tagged and pushed. Gate:
@@ -354,6 +374,31 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+Release v1.1.0 — CR-15 catalogue reload, DAAD extractor and review queue (2026-12-17):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **116 files, 808 tests** (5 new test files: 8 shared text-helper, 2 EUR-claim, 14 DAAD
+  across `daad.test.ts` 12 and `discover.test.ts` 2, 3 host-router cases; 4 dedupe cases landed with D056 in
+  `b875711`; baseline v1.0.1 was 111/777).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged.
+- `pnpm exec playwright test` → PASS — **78/78** (Chromium + WebKit, axe included) in 1.3 min.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1228 ms, TBT 16 ms, CLS 0, TTFB 341 ms); the detail page scored 1.0
+  across all four (LCP 216 ms, TBT 8 ms, CLS 0, TTFB 343 ms).
+- Live pipeline run (diagnostic wrapper, `--today 2026-12-16`): 212 crawled, 211 parsed, 1 failed (AHRC 404),
+  69 candidates, 21 accepted, 42 duplicates, 6 reviews, 0 rejected, 6 review items, 0 cycles, 9 rollover changes.
+  The official `pnpm --filter @bursary/pipeline start job --json --today 2026-12-16` first failed with
+  `The pipeline job failed: Error.`; the same wrapper then completed, and a second official run succeeded with
+  153 crawled, 151 parsed, 1 unchanged (DAAD script 304), 1 failed, 39 candidates, 0 accepted, 39 duplicates.
+- Review queue resolved via `review resolve --actor cr-15`: 5 approved (Architecture vs Music, KOSPIE Tunisia vs
+  Indian IITs, Weimar postdoc vs doctoral, Summer vs Winter courses, CAS vs Rustaveli fellowship) and 1 merged
+  (DAAD EPOS detail=50076777 duplicate of the seed row). `review list --status pending` → "No pending review
+  items."
+- Live Neon count: **77** non-deleted scholarships (22 seed `source_id IS NULL` + 34 Edinburgh + 21 DAAD), 3
+  sources, 212 `source_documents`, 165 `verification_events`, 6 resolved `review_queue` rows (5 approved, 1
+  merged), 0 users, 3 orphan `test-reminders-*` applications (0 matching users; for CR-16 FK cleanup).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 445 tracked text files.
 
 Release v1.1.0 — CR-15 dedupe scoring (2026-12-16):
 
@@ -762,23 +807,29 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   GitHub Actions job persists registry, database crawl state, verification events, scholarships, review items
   and rollover, and the bundled alerts run delivers unscoped reminders plus weekly period-chained digests under
   `DATABASE_URL` with a console mail fallback when Resend secrets are absent.
+- Release v1.1.0 additions: D056 title similarity strips generic award words and excludes the provider, the
+  duplicate band uses full-title trigram ≥ 0.9 and the review band uses `max(distinctive-word trigram,
+  Jaccard)` ≥ 0.55; D057 a deterministic DAAD extractor reads the approved `www2.daad.de` detail pages via
+  `scholarships.js`, every non-null claim carries a verbatim snippet, deadlines stay null, and a host router
+  selects the reader in the scheduled job.
 
 ## Open Questions
 
-- P4-T07 production dataset is resolved (2026-12-15): the human chose option A, and a deterministic same-host
-  Edinburgh extractor (D053) ran through the job, publishing 25 awards beside the 22 seed rows for a 47-record
-  live catalogue. Options B (a DAAD extractor) and C (accept the baseline) were not taken. Growing further still
-  needs either a DAAD reader over `scholarships.js`, a second approved host with signed-off robots/ToS, or more
-  in-session verified seed fetches; none of those is scheduled.
+- P4-T07 production dataset and the CR-15 catalogue gap are resolved (2026-12-15/17): the Edinburgh extractor
+  (D053) was reloaded after the dedupe fix and the DAAD extractor (D057) was added over the already-approved
+  `www2.daad.de` source (`scholarships.js` → `?detail=` pages). The live catalogue is **77** awards (22 seed + 34
+  Edinburgh + 21 DAAD) with `review list --status pending` empty; the 60 target is passed. Growing further needs
+  another approved host with signed-off robots/ToS or more in-session verified seed fetches; none is scheduled.
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
 - Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`; the
-  Edinburgh approval was extended to its `registryservices.ed.ac.uk` 301 target on 2026-12-15.
+  Edinburgh approval was extended to its `registryservices.ed.ac.uk` 301 target on 2026-12-15, and the DAAD
+  reader stays on the approved `www2.daad.de` host (entry page, script bundle and detail pages).
 - Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
   fetches (Oxford, Melbourne, Monash return HTTP 403), pages that state no `effort`, and pages with no stated
   level; they stay dropped rather than guessed (CR-10 option A). The pipeline now adds live records beside the
-  seed, so the catalogue is 47 while the hand-verified seed is still 22.
+  seed, so the catalogue is 77 while the hand-verified seed is still 22.
 
 ## Change Requests (pending / approved / rejected)
 
@@ -878,8 +929,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL`; `pnpm deploy:check` names both if they are
   missing (`scripts/deployment-rules.mjs`).
 - `profiles.user_id`, `applications.user_id` and `saved_filters.user_id` are plain text columns with no foreign
-  key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; add the
-  FKs (with a cleanup) before accounts can be closed by a user.
+  key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; three
+  orphan `test-reminders-*` applications remain in the dev database (0 matching users). CR-16 migration `0003`
+  adds the FKs with an orphan cleanup before accounts can be closed by a user.
 - The applications API and its six tracker child routes now require a same-origin `Origin` header on every
   mutation (a missing or foreign origin answers 403) and cap a JSON body at 16 KiB (413). A non-browser caller
   such as `curl` must send `Origin` explicitly; a same-origin XSS could still issue an accepted request, which
@@ -951,44 +1003,48 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - `/s/[slug]` and the drawer start the detail loader and the viewer's application state together; the detail
   loader measured 229 ms and the owned-row query 149 ms average against Neon, and a server total was 107 ms
   over 5 runs. The session lookup still precedes the owned-row query on a signed-in detail visit, so the page
-  waits for two latencies; the catalogue is now 47, so re-measure at the larger size.
+  waits for two latencies; the catalogue is now 77, so re-measure at the larger size.
 - `/matches` scores every live award in process and shows the best 50. The candidate load measured 121 ms at 22
-  rows on 2026-12-14; the catalogue is now 47, and the ranker's in-process time is not separately asserted.
+  rows on 2026-12-14; the catalogue is now 77, and the ranker's in-process time is not separately asserted.
   Re-measure at the larger size; a hard mismatch removes an award, while a soft preference only moves it down.
-- No committed award names a field in `eligibility.disciplines`, so the field-of-study criterion is `unknown` for
-  every current row and the profile's field choices change no score yet. The criterion stays because the pipeline
-  can populate it; the seed is the gap.
-- The matcher reads level, citizenship, residency, GPA, age, destination, field and need. It ignores
-  `institutions`, `tags_required`/`tags_any`, `language` and the applicant's language tests, because the profile
-  has no institution or tag field and the award's `language` list names languages, not scores.
-- The catalogue is 47 live awards (22 hand-verified seed rows with `source_id IS NULL` plus 25 Edinburgh rows from
-  the pipeline) against the 60 plan target. The seed stays 22 until more pages are fetched in-session; the
-  pipeline is now the growth path, but only for the approved Edinburgh host.
-- There are two extractors: the deterministic Edinburgh reader (D053) and `MockExtractor` (CR-5, still used by
-  the offline fixture chain). The Edinburgh reader skips a page that states no effort level or no level, refuses
-  "to be confirmed", past-year and top-up amounts, and leaves a deadline with two distinct stated dates null, so
-  its coverage is deliberately conservative.
+- The 9 DAAD rows that name fields carry ISCED-F broad discipline names with evidence, so the field-of-study
+  criterion can score on them when a profile picks a matching broad field; the seed rows and the other live rows
+  still leave it `unknown`. The matcher still ignores `institutions`, `tags_required`/`tags_any` and `language`
+  (DAAD states language on 2 rows and institutions on 1 row with evidence); CR-16 adds the profile fields and
+  criteria.
+- The catalogue is 77 live awards (22 hand-verified seed rows with `source_id IS NULL` + 34 Edinburgh + 21 DAAD
+  from the pipeline) against the 60 plan target. The seed stays 22 until more pages are fetched in-session; the
+  pipeline is now the growth path for the approved Edinburgh and DAAD hosts.
+- There are three shipped readers: the deterministic Edinburgh reader (D053), the deterministic DAAD reader
+  (D057) and `RoutedExtractor` choosing by host (plus `MockExtractor`, CR-5, still used by the offline fixture
+  chain). Both readers skip a page that states no effort level or no level; Edinburgh also refuses "to be
+  confirmed", past-year and top-up amounts, and leaves a deadline with two distinct stated dates null; DAAD
+  leaves deadlines null (the detail pages state none) and reads an amount only from the `Value` section with one
+  monthly cue. Their coverage is deliberately conservative.
 - The scheduled pipeline job persists what it can prove: registry rows in `sources`, crawl state in
   `source_documents`, one `verification_events` row per candidate plus `unreachable` events for failed or
   skipped fetches, accepted scholarships with eligibility, evidence and cycles, pending and deduplicated
-  `review_queue` rows, and rollover changes. It runs `EdinburghExtractor`, crawls breadth-first within the
-  Edinburgh host (five levels/150 pages per source per run, one limiter and robots cache per origin), and the
-  two other sources still crawl their entry page only. `--today <YYYY-MM-DD>` overrides the rollover day for a
-  manual run. A corrected extractor cannot re-insert an existing URL, so a re-run needs the source's prior rows
-  deleted first. `pnpm job:alerts` bundles the web alerts entry to git-ignored `apps/web/.jobs/alerts.mjs` with
-  esbuild and workspace packages external. The workflow only runs on the default branch (schedules and
-  `workflow_dispatch`); its `DATABASE_URL` secret is the trust boundary, and a fork or clone can dispatch only
-  after configuring its own repository secrets.
+  `review_queue` rows, and rollover changes. It runs `RoutedExtractor`, crawls breadth-first within each
+  approved host (five levels/150 pages per source per run, one limiter and robots cache per origin); Edinburgh
+  follows funding links and DAAD follows entry → `scholarships.js` → 59 detail pages, while EACEA still crawls
+  its entry page only. `--today <YYYY-MM-DD>` overrides the rollover day for a manual run. A corrected extractor
+  cannot re-insert an existing URL, so a re-run needs the source's prior rows deleted first. The DAAD script
+  answers 304 on a rerun, which skips discovery (no detail pages) until its `source_documents` row is removed.
+  `pnpm job:alerts` bundles the web alerts entry to git-ignored `apps/web/.jobs/alerts.mjs` with esbuild and
+  workspace packages external. The workflow only runs on the default branch (schedules and `workflow_dispatch`);
+  its `DATABASE_URL` secret is the trust boundary, and a fork or clone can dispatch only after configuring its
+  own repository secrets.
 - The review CLI is read/resolve only: `review approve` records the decision on the queue row and never publishes,
   merges or edits a scholarship, so the catalogue still grows only through the pipeline's verified write path
   (P4-T06). `resolved_by` is a free-text `--actor` that defaults to `admin` and is not authenticated — the
   `DATABASE_URL` holder is the trust boundary, so the column records an asserted name, not a proven identity.
   There is deliberately no web admin page or role column; adding either is a new auth surface and needs a CR.
-  The first live run left **11** pending near-duplicate review items (candidates between the 0.55 review and 0.9
-  duplicate trigram thresholds); `review list` shows them and they stay pending until an operator resolves them.
-- The Edinburgh funding pages carry no scholarship JSON-LD, so reading them needs the deterministic same-host
-  extractor (D053) rather than the JSON-LD/RSS parsers; the DAAD `scholarships.js` data file remains the other
-  possible source. A third-party HTML parser would be a new dependency and need a CR.
+  The 6 live DAAD review items were resolved 5 approved + 1 merged, leaving no pending rows. Resolved decisions
+  are not consulted by dedupe, so a later DAAD script change that re-crawls the detail pages would queue the same
+  five distinct near-duplicates again and they remain unpublished (approval touches only the queue row).
+- The Edinburgh and DAAD funding pages carry no scholarship JSON-LD, so reading them needs the deterministic
+  same-host extractors (D053, D057) rather than the JSON-LD/RSS parsers. A third-party HTML parser would be a new
+  dependency and need a CR.
 - EACEA sends no validators and Edinburgh answers `200` despite `If-None-Match`; hashing still detects change.
 - robots.txt parsing and claim checks exist twice (`packages/db/src/seed/*` and `packages/pipeline/src/*`);
   consolidate when the one-off seed scripts retire.

@@ -93,7 +93,7 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P4-T05 Security: headers, CSP, rate limits, input validation, dependency audit.
 - [x] P4-T06 GitHub Actions cron for crawl, verify, rollover, alerts.
 - [x] P4-T07 Production dataset via the pipeline (sources pre-approved).
-      _(Edinburgh extractor; live catalogue 47 awards from 25 new records.)_
+      _(CR-15 added the DAAD reader beside Edinburgh; live catalogue 77 awards: 22 seed + 34 Edinburgh + 21 DAAD.)_
 - [x] P4-T08 Deployment config and docs.
       _(`pnpm deploy:check`, HSTS preload opt-in, `docs/deployment.md`, README.)_
 - [x] P4-T09 Full e2e on Chromium + WebKit and fresh-clone test.

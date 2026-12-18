@@ -1,27 +1,31 @@
-# STATUS (last updated: 2026-12-18T02:15:00Z)
+# STATUS (last updated: 2026-12-18T17:20:00Z)
 
 ## Active
 
-- Phase: release `v1.1.0` on branch `release/1.1.0` from `main` (`11d733e`). CR-14, CR-15 and CR-16 are approved
-  and are being implemented in the order CR-15 → CR-16 → CR-14.
-- Current task: CR-14 implementation complete — the static `site/` landing page (one HTML file, one CSS file, the
-  existing icon, meta CSP, no JavaScript), `.github/workflows/pages.yml`, the origin-validating
-  `scripts/pages-site.mjs` substitution helper, Render and Pages steps in `docs/deployment.md`,
-  `tests/pages-site.test.ts` and D063 are committed on `release/1.1.0`. The live URL and final fetch proof await
-  the human creating the Render service and enabling GitHub Pages (Source: GitHub Actions). CR-15 and CR-16 are
-  complete; the catalogue is 77 awards.
-- Next Action (human): follow `docs/deployment.md` → **Render web service** and **Landing page (GitHub Pages)**:
-  create the Render service with `DATABASE_URL`, `BETTER_AUTH_SECRET`, an https `NEXT_PUBLIC_SITE_URL`, no
-  `HSTS_PRELOAD` and the optional Resend pair; add repository secret `DATABASE_URL`, variable
-  `NEXT_PUBLIC_SITE_URL` (plus optional mail secrets); enable Pages (Source: GitHub Actions); then send the live
-  app URL. After that the agent fetches the live app and `https://archanagaur175-glitch.github.io/bursary/`,
-  updates README/STATUS and runs the release gate to tag `v1.1.0`.
-- Resume Snapshot: P4 complete and released as `v1.0.1` (D047–D055); CR-15 implemented on `release/1.1.0`
-  (D056–D057); CR-16 implemented (D058–D062); CR-14 implementation complete (D063) with live verification and
-  README live link waiting on the human Render/Pages setup. Next: human setup, live fetch, final status, merge to
-  `main` and tag `v1.1.0`.
+- Phase: release `v1.1.0` — CR-14, CR-15 and CR-16 are implemented; the release branch `release/1.1.0` is
+  merging to `main`, with the live app on Render at <https://bursary-s0yy.onrender.com> and the static landing
+  page on GitHub Pages at <https://archanagaur175-glitch.github.io/bursary/>.
+- Current task: release gate, merge to `main`, live verification of the rendered branch code and the Pages
+  landing page, tag `v1.1.0`. The human created the Render web service (tracking `main`, free instance, Node 22,
+  health check `/`) with `DATABASE_URL` (the live Neon database: 77 awards, 6 migrations, 0 users),
+  `BETTER_AUTH_SECRET` and `NEXT_PUBLIC_SITE_URL=https://bursary-s0yy.onrender.com`, added repository secret
+  `DATABASE_URL` and variable `NEXT_PUBLIC_SITE_URL`, and enabled GitHub Pages (Source: GitHub Actions). The
+  service first built `main` at `11d733e`; merging the release is what publishes CR-15/CR-16/CR-14 app code
+  there, and the Pages workflow (only on `main`) is what publishes `site/`.
+- Next Action: gate → commit docs → push `release/1.1.0` → merge `--no-ff` to `main` → wait for the Render
+  redeploy and the Pages workflow → fetch both live URLs → tag and push `v1.1.0`. Record the final fetch in
+  the Verification Log. No human action pending.
+- Resume Snapshot: P4 released as `v1.0.1` (D047–D055); CR-15 (D056–D057), CR-16 (D058–D062) and CR-14 (D063)
+  complete on `release/1.1.0`; human Render/Pages setup done and live app verified before the merge.
 
 ## Completed (newest first)
+
+- [x] CR-14 live deployment setup, verification and release (2026-12-18) — the human created the Render web
+  service and Pages, the app answered at <https://bursary-s0yy.onrender.com> with the live database (77 awards,
+  6 migrations), canonical/sitemap/robots on the Render origin, nonce CSP and security headers, working 404s
+  and OG card, and a self-cleaning `playwright-live-*@example.org` sign-up/sign-in/sign-out journey across
+  `/onboarding`, `/matches` and `/tracker`. `README.md` now names both live URLs; the release gate, merge to
+  `main`, Pages publish and tag `v1.1.0` close the release (details in the Verification Log).
 
 - [x] CR-16 item 3 — mail configuration and docs (2026-12-18) — configuration and documentation only, no code
   change (D062). `apps/web/src/mail/mailer.ts` already selects Resend over `fetch` when both `RESEND_API_KEY`
@@ -456,6 +460,35 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+Release v1.1.0 — CR-14 live deployment and release gate (2026-12-18):
+
+- Human setup: Render web service created for `archanagaur175-glitch/bursary`, tracking `main` (free instance,
+  Node 22, health check `/`, build `corepack enable && pnpm install --frozen-lockfile && pnpm build &&
+  pnpm db:migrate && pnpm db:seed:taxonomy && pnpm db:seed:scholarships`, start `pnpm start`), with
+  `DATABASE_URL` (the same Neon database: 77 live awards, 6 migrations, 0 users), `BETTER_AUTH_SECRET` and
+  `NEXT_PUBLIC_SITE_URL=https://bursary-s0yy.onrender.com`, no `HSTS_PRELOAD`; repository secret `DATABASE_URL`,
+  repository variable `NEXT_PUBLIC_SITE_URL`; GitHub Pages enabled with Source: GitHub Actions. The first build
+  was `main` at `11d733e`; after `NEXT_PUBLIC_SITE_URL` was added a rebuild with cleared cache was required
+  because the value is inlined at build time (the earlier restart kept `http://localhost:3000`).
+- Live app verified before the release merge (`https://bursary-s0yy.onrender.com`): `/` 200 with a fresh
+  per-request nonce CSP, security headers and HSTS without `preload`; canonical, `og:url`, `/sitemap.xml`
+  (78 URLs) and `/robots.txt` on the Render origin; 77 live awards (24 per page, 4 pages);
+  `/s/great-scholarships-2027` 200 with `MonetaryGrant` JSON-LD; OG card 200 `image/png` cached
+  `s-maxage=86400`; unknown slug and unknown path 404; `/api/auth/ok` 200; `/api/auth/sign-in/email` answers
+  401 (not 403) so the origin is trusted; a `playwright-live-*@example.org` sign-up returned 200 with a session
+  cookie, signed-in `/onboarding`, `/matches` and `/tracker` 200, sign-out 200, then `cleanup-e2e` deleted the
+  account and rate-limit rows (0 users). The build running then was `main` (`11d733e`) code; the release merge
+  redeploys the branch code.
+- Local release gate on this docs commit: `pnpm typecheck` PASS; `pnpm lint` PASS; `pnpm check:contrast` PASS (4);
+  `pnpm test` PASS — **119 files, 838 tests**; `pnpm build` PASS — **23 routes plus `ƒ Proxy (Middleware)`**;
+  `pnpm exec playwright test` PASS — **78/78** in 1.3 min (Chromium + WebKit); `node scripts/lighthouse.mjs`
+  PASS (exit 0, empty assertion log; a first run exited 1 with an empty `assertion-results.json`, the immediate
+  rerun was clean) — `/` performance 0.97, accessibility/best practices/SEO 1.0 (LCP 1221 ms, TBT 12 ms, CLS 0,
+  TTFB 340 ms), detail page 1.0 across all four (LCP 211 ms, TBT 4 ms, CLS 0, TTFB 722 ms); `pnpm prepush:check`
+  PASS.
+- Pending in this commit: merge `release/1.1.0` to `main` with `--no-ff`, Render redeploy of the branch code,
+  Pages workflow publish, final fetch of both URLs and tag `v1.1.0`.
 
 CR-14 implementation — landing page, Pages workflow, Render/Pages docs (2026-12-18):
 
@@ -1000,16 +1033,11 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Open Questions
 
-- CR-14 human setup (2026-12-18): static `site/`, `.github/workflows/pages.yml`, `scripts/pages-site.mjs`, the
-  Render/Pages guide and D063 are committed, but the human must create the Render web service (recommended: Node
-  22, build `pnpm install --frozen-lockfile && pnpm build && pnpm db:migrate && pnpm db:seed:taxonomy &&
-  pnpm db:seed:scholarships`, start `pnpm start`, env `DATABASE_URL`, `BETTER_AUTH_SECRET`, https
-  `NEXT_PUBLIC_SITE_URL`, no `HSTS_PRELOAD`, optional Resend pair), add repository secret `DATABASE_URL` and
-  variable `NEXT_PUBLIC_SITE_URL` (optional mail secrets), and enable GitHub Pages (Source: GitHub Actions).
-  Recommended default: use the Render service's default `https://<service>.onrender.com` origin and mirror it in
-  `NEXT_PUBLIC_SITE_URL`. Reply with the live app URL so README can name it and the agent can fetch the app and
-  Pages URL before tagging `v1.1.0`. Until then the landing-page source keeps its `__LIVE_APP_URL__` sentinel and
-  `pages.yml` fails rather than publishing a dead link.
+- CR-14 is resolved (2026-12-18): the human created the Render web service and enabled Pages; the app runs at
+  `https://bursary-s0yy.onrender.com` (free instance, tracking `main`, `DATABASE_URL` = the live Neon database,
+  `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL` = that origin) and the landing page at
+  `https://archanagaur175-glitch.github.io/bursary/`. The repository holds the Actions secret `DATABASE_URL` and
+  variable `NEXT_PUBLIC_SITE_URL` for the cron and Pages workflows. Remaining optional step: Resend credentials.
 - P4-T07 production dataset and the CR-15 catalogue gap are resolved (2026-12-15/17): the Edinburgh extractor
   (D053) was reloaded after the dedupe fix and the DAAD extractor (D057) was added over the already-approved
   `www2.daad.de` source (`scholarships.js` → `?detail=` pages). The live catalogue is **77** awards (22 seed + 34
@@ -1019,8 +1047,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - CR-16 item 3 mail credentials: the code and docs are ready; the human still needs to supply a Resend account
   (`RESEND_API_KEY` and a verified `MAIL_FROM`) and add both to the Render web service and GitHub repository
-  secrets once Render/Pages setup happens under CR-14. Until then the console transport stays active and is
-  labelled as such.
+  secrets. Until then the console transport stays active and is labelled as such.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
 - Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`; the
   Edinburgh approval was extended to its `registryservices.ed.ac.uk` 301 target on 2026-12-15, and the DAAD
@@ -1122,11 +1149,11 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - The onboarding form does not render language tests: a stored `languageTests` value is carried through a save,
   but there is no control to enter test scores yet. The new "Languages you study in" picker is the language of
   study (against award `language`), not test scores; the matcher still ignores language tests entirely.
-- `BETTER_AUTH_SECRET` lives only in the untracked `.env` locally; the CI browser job generates an ephemeral
-  one per run. Better Auth refuses to sign or read a session on its default secret in production (the v0.3.0
-  Browser run failed on exactly that), so a deployment must set a persistent secret or sessions will not work at
-  all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL`; `pnpm deploy:check` names both if they are
-  missing (`scripts/deployment-rules.mjs`).
+- `BETTER_AUTH_SECRET` is set by the human in the Render service and lives locally in the untracked `.env`; the
+  CI browser job generates an ephemeral one per run. Better Auth refuses to sign or read a session on its default
+  secret in production (the v0.3.0 Browser run failed on exactly that), so a deployment must set a persistent
+  secret or sessions will not work at all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL`;
+  `pnpm deploy:check` names both if they are missing (`scripts/deployment-rules.mjs`).
 - `profiles.user_id`, `applications.user_id`, `saved_filters.user_id`, `reminders.user_id`,
   `notifications.user_id` and `saved_scholarships.user_id` now cascade from `"user"(id)` (CR-16 migration `0003`),
   so deleting an account removes its rows; the e2e cleanup script only deletes the user. `alert_digests.user_id`
@@ -1144,6 +1171,20 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   their bucket is hit again and unused rows remain until cleaned, so the table grows with distinct buckets until a
   cleanup job exists. The auth client address comes from `X-Forwarded-For`/`X-Real-IP`, so a host that sets
   neither collapses every visitor into one bucket and a large shared network (NAT) shares the auth budget.
+- The live deployment is a Render free web service tracking `main` at `https://bursary-s0yy.onrender.com`
+  (`NEXT_PUBLIC_SITE_URL` set to that origin, rebuilt with a cleared cache after the value was added because it
+  is inlined at build time). The free plan spins an idle instance down, so the first request waits for a restart;
+  the Postgres rate-limit rows and sessions survive it. On Render Better Auth logs "Rate limiting could not
+  determine a client IP and is falling back to a single shared per-path bucket": Render's proxy headers are not
+  among Better Auth's trusted defaults, so Better Auth's built-in limiter shares one bucket while our own
+  Postgres limiter still keys on `X-Forwarded-For`/`X-Real-IP`. Configuring `advanced.ipAddress` in
+  `apps/web/src/auth/server.ts` would be a code change and need a CR. No Resend pair is set on Render or in
+  GitHub, so console transport applies; `HSTS_PRELOAD` is unset.
+- The landing page publishes from `site/` through `.github/workflows/pages.yml` on pushes to `main` that touch
+  the site, the script or the workflow, replacing the `__LIVE_APP_URL__` sentinel with the repository variable
+  `NEXT_PUBLIC_SITE_URL` at `https://archanagaur175-glitch.github.io/bursary/`. It has no JavaScript, sets no
+  cookies and makes no runtime requests; the workflow fails rather than publishing a dead link if the variable
+  is missing or not an https origin.
 - The root layout reads `headers()` for the CSP nonce, so every HTML route is dynamic (`ƒ`), including
   `/_not-found`; `icon.svg` and `robots.txt` stay static. This is the cost of a nonce rather than a hash; a
   hash-based policy could make the shell static again.
@@ -1165,10 +1206,11 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   signed-in `deliverRemindersAction` still sends the account's own due rows on demand. A reminder that fails
   stays `scheduled` with no attempt count, and the run stops at 50 rows; a successful run through the console
   transport marks the row `sent` even though the message only reached the server log (the action says so). The
-  workflow needs `secrets.DATABASE_URL` and the optional `secrets.RESEND_API_KEY`/`MAIL_FROM` for real mail
-  (without them the console transport applies); `vars.NEXT_PUBLIC_SITE_URL` sets the origin used in links and
-  falls back to `http://localhost:3000`. There is no bounce, unsubscribe or in-app channel yet (`channel` is
-  stored, only `email` is sent). A reminder keeps the instant derived from the saved deadline; a later
+  repository holds `secrets.DATABASE_URL` and `vars.NEXT_PUBLIC_SITE_URL`; the optional
+  `secrets.RESEND_API_KEY`/`MAIL_FROM` are still unset, so the console transport applies (they are needed for
+  real mail); `vars.NEXT_PUBLIC_SITE_URL` sets the origin used in links and falls back to
+  `http://localhost:3000`. There is no bounce, unsubscribe or in-app channel yet (`channel` is stored, only
+  `email` is sent). A reminder keeps the instant derived from the saved deadline; a later
   catalogue rollover does not move it (D041).
 - The calendar export is date-only and has no `VTIMEZONE`: an all-day event with an exclusive `DTEND` is read in
   the viewer's zone, which is what a deadline means, and the alarms are absolute UTC instants. There is no
@@ -1280,7 +1322,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - Canonical links, `og:url` and the JSON-LD `url` come from `NEXT_PUBLIC_SITE_URL`; unset, they fall back to
   `http://localhost:3000` (honest for local builds, wrong for a public deployment). A deployment must set it —
   `pnpm deploy:check` reports the fallback — and `pnpm build` inlines it, so changing it needs a rebuild rather
-  than a restart.
+  than a restart. The Render deployment sets it to `https://bursary-s0yy.onrender.com`.
 - `next/og`'s Satori build in Next 16.5 cannot parse a variable font (fontkit never reads `name`, so every
   `fvar` table throws); `src/fonts/static.ts` flattens each face to its default instance, so only the default
   weight is drawn. Drop the flattening when the renderer reads `fvar`.

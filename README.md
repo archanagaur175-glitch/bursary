@@ -4,9 +4,12 @@
 
 Hyper-tailored scholarship discovery and application tracking.
 
-> Status: `v1.0.1` — all four phases are released. The catalogue, matching, tracker, alerts, the sourcing job and
-> the deployment story are complete; a deployment still has to provide its own database, origin, secret and
-> optional mail credentials, described in [docs/deployment.md](docs/deployment.md).
+> Status: `v1.1.0` — all four phases are released and deployed. The live catalogue runs at
+> [bursary-s0yy.onrender.com](https://bursary-s0yy.onrender.com) and the static landing page at
+> [archanagaur175-glitch.github.io/bursary](https://archanagaur175-glitch.github.io/bursary/). The catalogue (77
+> live awards), matching, tracker, alerts, the sourcing job and the deployment story are complete; a fork still
+> has to provide its own database, origin, secret and optional mail credentials, described in
+> [docs/deployment.md](docs/deployment.md).
 
 ## What this will be
 
@@ -86,8 +89,12 @@ docs/deployment.md    What a deployment needs and how to verify it
 
 Bursary runs on any Node 22 host with a Postgres database that provides
 `pg_trgm` and `vector`. The chosen deployment shape is a Render web service for
-the app plus a static landing page on GitHub Pages; the Render steps, the Pages
-workflow, the required variables, the scheduled-job secrets and the known limits
+the app plus a static landing page on GitHub Pages:
+
+- Live app: <https://bursary-s0yy.onrender.com>
+- Landing page: <https://archanagaur175-glitch.github.io/bursary/>
+
+The Render steps, the Pages workflow, the required variables, the scheduled-job secrets and the known limits
 are all in [docs/deployment.md](docs/deployment.md).
 
 ## Quality gates

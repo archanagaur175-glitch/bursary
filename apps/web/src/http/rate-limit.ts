@@ -1,65 +1,76 @@
 /**
- * A tiny in-process fixed-window rate limiter.
+ * A fixed-window rate limiter backed by one Postgres row per scope and bucket.
  *
- * A single deployment instance needs only a bounded map; a multi-instance
- * deployment needs a shared store, which no dependency here provides. The
- * clock is injected so the window arithmetic is testable without timers.
+ * The upsert increments the counter and overwrites an expired window in one
+ * atomic statement, so concurrent requests and separate server instances share
+ * one budget. The clock is injected so the window arithmetic is testable
+ * without timers.
  */
+import { sql, type SQL } from "drizzle-orm";
+
 export interface LimitResult {
   readonly allowed: boolean;
   readonly remaining: number;
   readonly retryAfterSeconds: number;
 }
 
-interface Window {
-  count: number;
-  resetAt: number;
+export interface RateLimitDatabase {
+  execute(query: SQL): Promise<unknown>;
+}
+
+/** Turns the stored count and window end into the caller's answer. */
+export function limitDecision(
+  count: number,
+  resetAt: Date,
+  limit: number,
+  now: number,
+): LimitResult {
+  const allowed = count <= limit;
+  return {
+    allowed,
+    remaining: Math.max(0, limit - count),
+    retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil((resetAt.getTime() - now) / 1000)),
+  };
+}
+
+function resetTime(value: unknown): Date {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
+  if (typeof value === "string" || typeof value === "number") {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  throw new Error("rate limit upsert returned an invalid reset time");
 }
 
 export class FixedWindowLimiter {
-  private readonly hits = new Map<string, Window>();
-
   constructor(
+    readonly scope: string,
     readonly limit: number,
     readonly windowMs: number,
-    private readonly maxKeys = 5000,
   ) {}
 
-  check(key: string, now = Date.now()): LimitResult {
-    this.prune(now);
-    const current = this.hits.get(key);
+  async check(db: RateLimitDatabase, bucket: string, now = Date.now()): Promise<LimitResult> {
+    const at = new Date(now).toISOString();
+    const resetAt = new Date(now + this.windowMs).toISOString();
+    const rows = (await db.execute(sql`
+      insert into "rate_limits" ("scope", "bucket", "count", "reset_at")
+      values (${this.scope}, ${bucket}, 1, ${resetAt}::timestamptz)
+      on conflict ("scope", "bucket") do update
+      set "count" = case
+            when "rate_limits"."reset_at" <= ${at}::timestamptz then 1
+            else "rate_limits"."count" + 1
+          end,
+          "reset_at" = case
+            when "rate_limits"."reset_at" <= ${at}::timestamptz then ${resetAt}::timestamptz
+            else "rate_limits"."reset_at"
+          end
+      returning "count", "reset_at"
+    `)) as Array<{ count?: unknown; reset_at?: unknown }>;
 
-    if (!current || current.resetAt <= now) {
-      this.hits.set(key, { count: 1, resetAt: now + this.windowMs });
-      return { allowed: true, remaining: this.limit - 1, retryAfterSeconds: 0 };
-    }
-
-    if (current.count >= this.limit) {
-      return {
-        allowed: false,
-        remaining: 0,
-        retryAfterSeconds: Math.max(1, Math.ceil((current.resetAt - now) / 1000)),
-      };
-    }
-
-    current.count += 1;
-    return { allowed: true, remaining: this.limit - current.count, retryAfterSeconds: 0 };
-  }
-
-  reset(): void {
-    this.hits.clear();
-  }
-
-  /** Expired keys are dropped before the map grows past its cap. */
-  private prune(now: number): void {
-    if (this.hits.size < this.maxKeys) return;
-    for (const [key, window] of this.hits) {
-      if (window.resetAt <= now) this.hits.delete(key);
-    }
-    while (this.hits.size >= this.maxKeys) {
-      const oldest = this.hits.keys().next().value;
-      if (oldest === undefined) break;
-      this.hits.delete(oldest);
-    }
+    const row = rows[0];
+    if (!row) throw new Error("rate limit upsert returned no row");
+    const count = Number(row.count);
+    if (!Number.isFinite(count)) throw new Error("rate limit upsert returned an invalid count");
+    return limitDecision(count, resetTime(row.reset_at), this.limit, now);
   }
 }

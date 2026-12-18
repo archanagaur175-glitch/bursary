@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { COUNTRY_NAMES } from "./country-names";
-import { countryName, facetValueLabel, formatAmountRange, formatDate } from "./labels";
+import { countryName, facetValueLabel, formatAmountRange, formatDate, languageName } from "./labels";
 
 interface SeedCountry {
   readonly code: string;
@@ -28,6 +28,15 @@ describe("country names", () => {
 
   it("labels a study-country facet through the same map", () => {
     expect(facetValueLabel("studyCountries", "HK")).toBe("Hong Kong");
+  });
+});
+
+describe("language names", () => {
+  it("names a language from its code or plain name and keeps an unknown value", () => {
+    expect(languageName("en")).toBe("English");
+    expect(languageName("DE")).toBe("German");
+    expect(languageName("english")).toBe("English");
+    expect(languageName("Klingon")).toBe("Klingon");
   });
 });
 

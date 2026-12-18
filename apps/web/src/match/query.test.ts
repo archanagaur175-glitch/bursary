@@ -47,7 +47,10 @@ describe.skipIf(!ready)("the match query", () => {
         return {
           candidates: await loadMatchCandidates(snapshot),
           counted: (await snapshot.execute(
-            sql`SELECT count(*)::int AS count FROM scholarships WHERE deleted_at IS NULL`,
+            sql`SELECT count(*)::int AS count
+                FROM scholarships s
+                JOIN scholarship_eligibility e ON e.scholarship_id = s.id
+                WHERE s.deleted_at IS NULL`,
           )) as Array<{ count: number }>,
         };
       },
@@ -60,7 +63,34 @@ describe.skipIf(!ready)("the match query", () => {
       expect(candidate.row.slug.length).toBeGreaterThan(0);
       expect(candidate.eligibility.levels.length).toBeGreaterThan(0);
       expect(candidate.eligibility.levels).toEqual(candidate.row.levels);
+      expect(Array.isArray(candidate.eligibility.institutions)).toBe(true);
+      expect(Array.isArray(candidate.eligibility.language)).toBe(true);
     }
+  });
+
+  it("carries stated institutions and languages of study through in camelCase", async () => {
+    if (!database) throw new Error("no database");
+
+    const candidates = await loadMatchCandidates(database.db);
+    const withInstitutions = candidates.filter(
+      (candidate) => candidate.eligibility.institutions.length > 0,
+    );
+    const withLanguage = candidates.filter(
+      (candidate) => candidate.eligibility.language.length > 0,
+    );
+
+    expect(withInstitutions.length).toBeGreaterThan(0);
+    expect(withLanguage.length).toBeGreaterThan(0);
+    expect(
+      withInstitutions.every((candidate) =>
+        candidate.eligibility.institutions.every((entry) => entry.trim().length > 0),
+      ),
+    ).toBe(true);
+    expect(
+      withLanguage.every((candidate) =>
+        candidate.eligibility.language.every((entry) => entry.trim().length > 0),
+      ),
+    ).toBe(true);
   });
 
   it("carries a stated citizenship restriction through in camelCase", async () => {
@@ -100,20 +130,16 @@ describe.skipIf(!ready)("the match query", () => {
     );
   });
 
-  it(
-    "loads every candidate inside the latency budget",
-    async () => {
-      if (!database) throw new Error("no database");
+  it("loads every candidate inside the latency budget", async () => {
+    if (!database) throw new Error("no database");
+    await loadMatchCandidates(database.db);
+    const runs = 3;
+    const started = performance.now();
+    for (let index = 0; index < runs; index += 1) {
       await loadMatchCandidates(database.db);
-      const runs = 3;
-      const started = performance.now();
-      for (let index = 0; index < runs; index += 1) {
-        await loadMatchCandidates(database.db);
-      }
-      const average = (performance.now() - started) / runs;
-      console.log(`match candidates average ${average.toFixed(1)} ms over ${runs} runs`);
-      expect(average).toBeLessThan(1500);
-    },
-    30_000,
-  );
+    }
+    const average = (performance.now() - started) / runs;
+    console.log(`match candidates average ${average.toFixed(1)} ms over ${runs} runs`);
+    expect(average).toBeLessThan(1500);
+  }, 30_000);
 });

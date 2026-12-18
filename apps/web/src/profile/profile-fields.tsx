@@ -6,12 +6,13 @@
  * an error appears. No control holds state: `profile-form.tsx` does, so one
  * submit can validate every field at once.
  */
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { InputHTMLAttributes } from "react";
 
 import { Checkbox } from "../ui/checkbox";
 import { cx } from "../ui/cx";
 import { Input, Select } from "../ui/field-controls";
 
+import { describedBy, FieldFrame } from "./field-frame";
 import type { CountryOption } from "./options";
 
 /** Stable ids, so a validation failure can focus the field it named. */
@@ -21,6 +22,8 @@ export const FIELD_IDS = {
   citizenship: "citizenship",
   residency: "residency",
   disciplines: "disciplines",
+  institutions: "institutions",
+  studyLanguages: "study-languages",
   studyCountries: "study-countries",
   gpa: "gpa",
   gpaScale: "gpa-scale",
@@ -32,40 +35,6 @@ export type ProfileField = keyof typeof FIELD_IDS;
 export interface Choice {
   readonly value: string;
   readonly label: string;
-}
-
-function describedBy(id: string, hint?: string, error?: string): string | undefined {
-  const ids = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean);
-  return ids.length > 0 ? ids.join(" ") : undefined;
-}
-
-interface FieldFrameProps {
-  readonly id: string;
-  readonly label: string;
-  readonly hint?: string;
-  readonly error?: string;
-  readonly children: ReactNode;
-}
-
-function FieldFrame({ id, label, hint, error, children }: FieldFrameProps) {
-  return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-medium text-ink">
-        {label}
-      </label>
-      {hint ? (
-        <p id={`${id}-hint`} className="mt-1 text-sm text-ink-muted">
-          {hint}
-        </p>
-      ) : null}
-      <div className="mt-1">{children}</div>
-      {error ? (
-        <p id={`${id}-error`} className="mt-1 text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
 }
 
 interface TextFieldProps {

@@ -28,6 +28,28 @@ export const EFFORT_LEVELS = [
 ] as const;
 export type EffortLevel = (typeof EFFORT_LEVELS)[number];
 
+/**
+ * Languages the onboarding form offers as languages of study (ISO 639-1).
+ * Award `language` values stay free text; the matcher compares them
+ * case-insensitively, so a stated code not offered here still appears in the
+ * explanation rather than being dropped.
+ */
+export const STUDY_LANGUAGES = [
+  "ar",
+  "de",
+  "en",
+  "es",
+  "fr",
+  "it",
+  "ja",
+  "ko",
+  "nl",
+  "pt",
+  "ru",
+  "zh",
+] as const;
+export type StudyLanguage = (typeof STUDY_LANGUAGES)[number];
+
 export const SCHOLARSHIP_STATUSES = [
   "active",
   "upcoming",

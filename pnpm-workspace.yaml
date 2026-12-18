@@ -7,3 +7,9 @@ packages:
 # postinstall step and is pulled in by drizzle-kit, vite and vitest.
 allowBuilds:
   esbuild: true
+
+# The transitive esbuild@0.18.20 pulled by drizzle-kit's legacy
+# @esbuild-kit/esm-loader is below the patched GHSA-67mh-4wv8-2f99 range
+# (<=0.24.2); pin it to the patched release drizzle-kit itself already uses.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": 0.25.12

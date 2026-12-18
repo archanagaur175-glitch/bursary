@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import { and, desc, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applications, createDatabase, requireDatabaseUrl, scholarships } from "@bursary/db";
-
+import { createDatabase, rateLimits, requireDatabaseUrl, scholarships, user } from "@bursary/db";
 /**
  * The tracker's public boundary, proved rather than assumed.
  *
@@ -27,7 +26,10 @@ vi.mock("@/src/auth/session", () => ({ getSession: mocks.getSession }));
 
 vi.mock("@/src/db/server", () => ({ serverDatabase: () => mocks.pool.current }));
 
-import { DELETE as deleteApplication, PATCH as patchApplication } from "@/app/api/applications/[id]/route";
+import {
+  DELETE as deleteApplication,
+  PATCH as patchApplication,
+} from "@/app/api/applications/[id]/route";
 import { DELETE as deleteNoteRoute } from "@/app/api/applications/[id]/notes/[noteId]/route";
 import { POST as addNoteRoute } from "@/app/api/applications/[id]/notes/route";
 import { DELETE as deleteReminderRoute } from "@/app/api/applications/[id]/reminders/[reminderId]/route";
@@ -37,7 +39,10 @@ import {
   PATCH as patchTaskRoute,
 } from "@/app/api/applications/[id]/tasks/[taskId]/route";
 import { POST as addTaskRoute } from "@/app/api/applications/[id]/tasks/route";
-import { GET as listApplications, POST as saveApplicationRoute } from "@/app/api/applications/route";
+import {
+  GET as listApplications,
+  POST as saveApplicationRoute,
+} from "@/app/api/applications/route";
 import { GET as calendarRoute } from "@/app/tracker/calendar.ics/route";
 import { saveApplication } from "@/src/applications/query";
 import {
@@ -78,8 +83,17 @@ const strangerEmail = `stranger-${randomUUID()}@example.org`;
 type Identity = "owner" | "stranger" | null;
 let current: Identity = null;
 
-beforeAll(() => {
+beforeAll(async () => {
   mocks.pool.current = database?.db ?? null;
+  if (database && ready) {
+    await database.db
+      .insert(user)
+      .values([
+        { id: ownerId, name: "Authz Owner", email: ownerEmail, emailVerified: true },
+        { id: strangerId, name: "Authz Stranger", email: strangerEmail, emailVerified: true },
+      ])
+      .onConflictDoNothing();
+  }
 });
 
 beforeEach(() => {
@@ -97,9 +111,11 @@ beforeEach(() => {
 
 afterAll(async () => {
   if (database && ready) {
+    // Applications, tasks, notes and reminders cascade from the user.
     await database.db
-      .delete(applications)
-      .where(inArray(applications.user_id, [ownerId, strangerId]));
+      .delete(rateLimits)
+      .where(and(eq(rateLimits.scope, "api"), inArray(rateLimits.bucket, [ownerId, strangerId])));
+    await database.db.delete(user).where(inArray(user.id, [ownerId, strangerId]));
   }
   await database?.close();
 });
@@ -188,7 +204,9 @@ describe.skipIf(!ready)("the tracker's authorization boundary", { timeout: 30_00
     );
     expect(foreignSave.status).toBe(403);
 
-    const missingOrigin = await saveApplicationRoute(jsonRequest({ scholarshipSlug: "any-award" }, null));
+    const missingOrigin = await saveApplicationRoute(
+      jsonRequest({ scholarshipSlug: "any-award" }, null),
+    );
     expect(missingOrigin.status).toBe(403);
 
     const foreignChild = await addTaskRoute(
@@ -216,7 +234,10 @@ describe.skipIf(!ready)("the tracker's authorization boundary", { timeout: 30_00
     );
     expect(app.status).toBe(404);
 
-    const child = await deleteTaskRoute(jsonRequest(), params({ id: randomUUID(), taskId: "nope" }));
+    const child = await deleteTaskRoute(
+      jsonRequest(),
+      params({ id: randomUUID(), taskId: "nope" }),
+    );
     expect(child.status).toBe(404);
   });
 
@@ -241,7 +262,10 @@ describe.skipIf(!ready)("the tracker's authorization boundary", { timeout: 30_00
 
   it("lists only the session account's applications", async () => {
     const award = await datedAward();
-    const saved = await saveApplication(db(), ownerId, { scholarshipSlug: award.slug, stage: "saved" });
+    const saved = await saveApplication(db(), ownerId, {
+      scholarshipSlug: award.slug,
+      stage: "saved",
+    });
     if (!saved) throw new Error("the award could not be saved");
 
     signIn("owner");
@@ -259,7 +283,10 @@ describe.skipIf(!ready)("the tracker's authorization boundary", { timeout: 30_00
 
   it("answers a foreign id exactly like a missing one on every route", async () => {
     const award = await datedAward();
-    const saved = await saveApplication(db(), ownerId, { scholarshipSlug: award.slug, stage: "saved" });
+    const saved = await saveApplication(db(), ownerId, {
+      scholarshipSlug: award.slug,
+      stage: "saved",
+    });
     if (!saved) throw new Error("the award could not be saved");
     const ownedApp = saved.application.id;
 
@@ -332,11 +359,17 @@ describe.skipIf(!ready)("the tracker's authorization boundary", { timeout: 30_00
     signIn("owner");
 
     const award = await datedAward();
-    const saved = await saveApplication(db(), ownerId, { scholarshipSlug: award.slug, stage: "saved" });
+    const saved = await saveApplication(db(), ownerId, {
+      scholarshipSlug: award.slug,
+      stage: "saved",
+    });
     if (!saved) throw new Error("the award could not be saved");
     const ownedApp = saved.application.id;
 
-    const moved = await patchApplication(jsonRequest({ stage: "preparing" }), params({ id: ownedApp }));
+    const moved = await patchApplication(
+      jsonRequest({ stage: "preparing" }),
+      params({ id: ownedApp }),
+    );
     expect(moved.status).toBe(200);
 
     const taskResponse = await addTaskRoute(
@@ -385,7 +418,10 @@ describe.skipIf(!ready)("the tracker's authorization boundary", { timeout: 30_00
 
   it("exports only the session account's stated deadlines", async () => {
     const award = await datedAward();
-    const saved = await saveApplication(db(), ownerId, { scholarshipSlug: award.slug, stage: "saved" });
+    const saved = await saveApplication(db(), ownerId, {
+      scholarshipSlug: award.slug,
+      stage: "saved",
+    });
     if (!saved) throw new Error("the award could not be saved");
 
     signIn("owner");

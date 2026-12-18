@@ -10,9 +10,11 @@
 import { z } from "./zod.js";
 
 import { gpaValue, iso2Code } from "./common.js";
-import { EDUCATION_LEVELS } from "./enums.js";
+import { EDUCATION_LEVELS, STUDY_LANGUAGES } from "./enums.js";
 
 const languageTestKey = z.string().trim().min(1).max(40);
+const profileTextList = z.array(z.string().trim().min(1).max(160)).max(50).default([]);
+const studyLanguageList = z.array(z.enum(STUDY_LANGUAGES)).max(50).default([]);
 
 /** Scores as the test reports them (IELTS 7.5, TOEFL 110, Duolingo 120). */
 export const languageTestsSchema = z.record(languageTestKey, z.number().finite().min(0).max(2000));
@@ -24,7 +26,9 @@ const profileFields = {
   citizenship: iso2Code.nullable().default(null),
   residency: iso2Code.nullable().default(null),
   studyCountries: z.array(iso2Code).max(50).default([]),
-  disciplines: z.array(z.string().trim().min(1).max(160)).max(50).default([]),
+  disciplines: profileTextList,
+  institutions: profileTextList,
+  studyLanguages: studyLanguageList,
   gpa: gpaValue.default(null),
   gpaScale: gpaValue.default(null),
   age: z.number().int().min(0).max(120).nullable().default(null),
@@ -57,6 +61,8 @@ export const profileSchema = z
     ...profileFields,
     studyCountries: z.array(iso2Code).nullable(),
     disciplines: z.array(z.string().trim().min(1).max(160)).nullable(),
+    institutions: z.array(z.string().trim().min(1).max(160)).max(50).nullable().default(null),
+    studyLanguages: z.array(z.enum(STUDY_LANGUAGES)).max(50).nullable().default(null),
     createdAt: z.iso.datetime({ offset: true }),
     updatedAt: z.iso.datetime({ offset: true }),
   })

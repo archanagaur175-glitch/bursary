@@ -10,7 +10,7 @@ import type { EffortLevel } from "@bursary/schema";
 const NO_WRITING = /\bno\s+(?:essay|personal statement|statement of purpose|writing sample)\b/i;
 const PORTFOLIO = /\b(?:portfolio|audition|showreel|show reel)\b/i;
 const ESSAY =
-  /\b(?:essay|personal statement|statement of purpose|statement of intent|research proposal|writing sample|dissertation proposal)\b/i;
+  /\b(?:essay|personal statement|statement of purpose|statement of intent|research proposal|writing sample|dissertation proposal|(?:comprehensive|detailed)\s+statement\s+(?:about|of|on)\b|statement\s+of\s+(?:the\s+)?reasons\b)/i;
 const REFERENCES = /\b(?:references?|bibliography|citations?|cited sources?)\b/i;
 const SHORT_FORM =
   /\b(?:short answer|short answers|short response|short statement|questionnaire|motivation letter|letter of motivation|cover letter)\b/i;

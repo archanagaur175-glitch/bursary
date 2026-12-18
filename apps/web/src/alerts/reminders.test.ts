@@ -3,7 +3,14 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
-import { applications, createDatabase, reminders, requireDatabaseUrl, scholarships, user } from "@bursary/db";
+import {
+  applications,
+  createDatabase,
+  reminders,
+  requireDatabaseUrl,
+  scholarships,
+  user,
+} from "@bursary/db";
 
 import type { Mailer } from "../mail/mailer";
 
@@ -45,9 +52,7 @@ afterAll(async () => {
     await database.db
       .delete(applications)
       .where(inArray(applications.user_id, [userId, scopedOwnerId, scopedOtherId]));
-    await database.db
-      .delete(user)
-      .where(inArray(user.id, [userId, scopedOwnerId, scopedOtherId]));
+    await database.db.delete(user).where(inArray(user.id, [userId, scopedOwnerId, scopedOtherId]));
   }
   await database?.close();
 });
@@ -96,13 +101,12 @@ describe("reminder wording", () => {
 
 describe.skipIf(!ready)("reminder delivery", () => {
   it("marks a due reminder sent only after the transport accepts it", async () => {
-    const [scholarship] = await db()
-      .select({ id: scholarships.id })
-      .from(scholarships)
-      .limit(1);
+    const [scholarship] = await db().select({ id: scholarships.id }).from(scholarships).limit(1);
     if (!scholarship) return; // A database without the seeded catalogue proves nothing here.
 
-    await db().insert(user).values({ id: userId, name: "Reminder Test", email, emailVerified: true });
+    await db()
+      .insert(user)
+      .values({ id: userId, name: "Reminder Test", email, emailVerified: true });
 
     const [application] = await db()
       .insert(applications)
@@ -170,11 +174,13 @@ describe.skipIf(!ready)("reminder delivery", () => {
   });
 
   it("leaves a reminder scheduled when the transport refuses it", async () => {
-    const [scholarship] = await db()
-      .select({ id: scholarships.id })
-      .from(scholarships)
-      .limit(1);
+    const [scholarship] = await db().select({ id: scholarships.id }).from(scholarships).limit(1);
     if (!scholarship) return;
+
+    await db()
+      .insert(user)
+      .values({ id: userId, name: "Reminder Test", email, emailVerified: true })
+      .onConflictDoNothing();
 
     const [application] = await db()
       .insert(applications)
@@ -228,16 +234,15 @@ describe.skipIf(!ready)("reminder delivery", () => {
   });
 
   it("delivers only the run's own reminders, while the job path reads every due row", async () => {
-    const [scholarship] = await db()
-      .select({ id: scholarships.id })
-      .from(scholarships)
-      .limit(1);
+    const [scholarship] = await db().select({ id: scholarships.id }).from(scholarships).limit(1);
     if (!scholarship) return;
 
-    await db().insert(user).values([
-      { id: scopedOwnerId, name: "Scoped Owner", email: scopedOwnerEmail, emailVerified: true },
-      { id: scopedOtherId, name: "Scoped Other", email: scopedOtherEmail, emailVerified: true },
-    ]);
+    await db()
+      .insert(user)
+      .values([
+        { id: scopedOwnerId, name: "Scoped Owner", email: scopedOwnerEmail, emailVerified: true },
+        { id: scopedOtherId, name: "Scoped Other", email: scopedOtherEmail, emailVerified: true },
+      ]);
 
     const [ownerApplication] = await db()
       .insert(applications)

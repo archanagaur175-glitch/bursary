@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { eq, sql } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createDatabase, profiles, requireDatabaseUrl } from "@bursary/db";
+import { createDatabase, profiles, requireDatabaseUrl, user } from "@bursary/db";
 
 import { loadProfile, saveProfile } from "./query";
 
@@ -32,9 +32,24 @@ const database = openDatabase();
 const ready = await hasSchema();
 const userId = `test-${randomUUID()}`;
 
+beforeAll(async () => {
+  if (database && ready) {
+    await database.db
+      .insert(user)
+      .values({
+        id: userId,
+        name: "Profile Test",
+        email: `${userId}@example.org`,
+        emailVerified: true,
+      })
+      .onConflictDoNothing();
+  }
+});
+
 afterAll(async () => {
   if (database && ready) {
-    await database.db.delete(profiles).where(eq(profiles.user_id, userId));
+    // The profile row cascades from the user.
+    await database.db.execute(sql`delete from "user" where id = ${userId}`);
   }
   await database?.close();
 });
@@ -55,6 +70,8 @@ describe.skipIf(!ready)("the profile store", () => {
       citizenship: "DE",
       studyCountries: ["DE", "NL"],
       disciplines: ["Engineering and engineering trades"],
+      institutions: ["University of Edinburgh"],
+      studyLanguages: ["en", "de"],
       gpa: 3.55,
       gpaScale: 4,
       age: 24,
@@ -65,6 +82,8 @@ describe.skipIf(!ready)("the profile store", () => {
     expect(saved.gpa).toBe(3.55);
     expect(saved.gpaScale).toBe(4);
     expect(saved.studyCountries).toEqual(["DE", "NL"]);
+    expect(saved.institutions).toEqual(["University of Edinburgh"]);
+    expect(saved.studyLanguages).toEqual(["en", "de"]);
 
     const loaded = await loadProfile(db(), userId);
     expect(loaded).not.toBeNull();
@@ -82,6 +101,8 @@ describe.skipIf(!ready)("the profile store", () => {
     expect(after.citizenship).toBeNull();
     expect(after.studyCountries).toEqual([]);
     expect(after.disciplines).toEqual([]);
+    expect(after.institutions).toEqual([]);
+    expect(after.studyLanguages).toEqual([]);
     expect(after.gpa).toBeNull();
     expect(after.languageTests).toBeNull();
     expect(after.createdAt).toBe(before?.createdAt);

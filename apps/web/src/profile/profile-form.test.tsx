@@ -29,12 +29,23 @@ describe("the onboarding form", () => {
     expect(html).not.toContain('aria-invalid="true"');
   });
 
-  it("offers the eleven broad fields as checkboxes", () => {
+  it("offers the eleven broad fields and twelve study languages as checkboxes", () => {
     const html = render();
     const checkboxes = html.match(/type="checkbox"/g) ?? [];
 
-    expect(checkboxes).toHaveLength(11);
+    expect(checkboxes).toHaveLength(23);
     expect(html).toContain("Health and welfare");
+    expect(html).toContain("Japanese");
+  });
+
+  it("renders institutions as a textarea and study languages as a labelled picker", () => {
+    const html = render();
+
+    expect(html).toContain('id="institutions"');
+    expect(html).toContain("<textarea");
+    expect(html).toContain("Languages you study in");
+    expect(html).toContain('id="study-languages-0"');
+    expect(html).toContain("language test scores are separate");
   });
 
   it("offers citizenship, residence and a multi-select of destinations", () => {
@@ -65,6 +76,8 @@ describe("the onboarding form", () => {
       residency: "NL",
       studyCountries: ["DE"],
       disciplines: ["Education"],
+      institutions: ["University of Edinburgh"],
+      studyLanguages: ["en"],
       gpa: 3.55,
       gpaScale: 4,
       age: 24,
@@ -79,6 +92,7 @@ describe("the onboarding form", () => {
     expect(html).toContain('value="3.55"');
     expect(html).toContain('value="4"');
     expect(html).toContain('value="24"');
+    expect(html).toContain("University of Edinburgh");
     expect(html).toContain("checked");
   });
 });

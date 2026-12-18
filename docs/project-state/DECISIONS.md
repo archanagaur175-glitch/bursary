@@ -2,6 +2,208 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D063 — The landing page is static on GitHub Pages and links to the Render app through the repository variable (CR-14)
+
+- Why: the product needs a server for auth, Postgres reads, server actions and the per-request CSP
+  nonce, so GitHub Pages can host only a landing page while Render runs `apps/web`. The live app origin is
+  not known until the human creates the Render service, and a committed guessed URL would be a dead or
+  misleading link. `NEXT_PUBLIC_SITE_URL` is already required as the GitHub repository variable for the
+  scheduled alerts job and must be the app's `https` origin, so the landing-page workflow can inject that
+  one source of truth at publish time and fail when it is absent. CR-14 was written when D055 was the last
+  ADR; CR-15 and CR-16 filled D056–D062, so this ADR takes the next free number.
+- Consequence: `site/` holds one `index.html`, one `styles.css`, a copy of the existing
+  `apps/web/app/icon.svg` and a meta CSP (`default-src 'none'; style-src 'self'; img-src 'self';
+  base-uri 'none'; form-action 'none'`) with no JavaScript, no inline styling and no runtime requests; the
+  call-to-action href is the sentinel `__LIVE_APP_URL__`. `scripts/pages-site.mjs` validates
+  `NEXT_PUBLIC_SITE_URL` as an HTTPS origin and replaces exactly one sentinel, and
+  `.github/workflows/pages.yml` runs it before `actions/upload-pages-artifact@v3` uploads `site/` and
+  `actions/deploy-pages@v4` deploys on pushes to `main` touching the site, script or workflow and on
+  `workflow_dispatch`, with `pages: write`, `id-token: write` and the `github-pages` environment. The human
+  still has to enable Pages with Source: GitHub Actions and create the Render service; no `render.yaml` is
+  committed because the documented dashboard fields cover Node 22, the build/start commands and the
+  environment variables. `docs/deployment.md` gains the Render steps, the Pages setup and their limits,
+  `README.md` points to the deployment shape, and `tests/pages-site.test.ts` proves the static-file layout,
+  CSP/no-JS rules, origin validation, placeholder replacement and the workflow's upload path. Real fetches
+  of the app and the Pages URL remain pending until the human creates the Render service with
+  `DATABASE_URL`, `BETTER_AUTH_SECRET` and an https `NEXT_PUBLIC_SITE_URL`, adds the repository secret
+  `DATABASE_URL` and variable `NEXT_PUBLIC_SITE_URL` (plus optional mail secrets), and enables Pages. No
+  dependency, schema or product-code change.
+
+## D062 — Mail is runtime configuration only, and the guide states both-or-neither explicitly (CR-16)
+
+- Why: CR-16's mail item is config only: the mailer already switches transport when credentials exist, so
+  adding code would duplicate behaviour and tests already cover `selectMailer`. What was missing was honest,
+  actionable documentation — `.env.example` still said "Phase 2+ integrations. Leave blank for now." and the
+  guide mentioned the Resend pair without a setup path, log format, retry semantics or the fact that the same
+  pair must exist in the web host and in GitHub secrets for the alerts cron. Real delivery cannot be proved
+  without the human supplying a Resend account, so the task's deliverable is the documentation and the
+  recorded blocker.
+- Consequence: `.env.example` describes `RESEND_API_KEY` + `MAIL_FROM` as optional and both-or-neither
+  (`MAIL_FROM` verified in Resend), says the console transport logs a redacted line and never claims an email,
+  and notes both places to configure the pair. `docs/deployment.md` gains a **Mail (optional)** section
+  covering Resend account/verified sender/key, the runtime selection (`selectMailer` trims values and chooses
+  Resend only when both are non-blank), console log format `[mail:console] to=<redacted> subject=…` without body
+  (a console-processed row is marked sent only after the log line is written), restart-not-rebuild semantics, and
+  failure handling
+  (`Resend answered <status>` throws, digest pending row deleted for retry, reminder stays `scheduled`). The
+  known deployment limits say transport is runtime-selected, used only for reminders/digests, and still lacks
+  bounce/unsubscribe/attempt tracking; email verification and password reset remain unwired. No source, schema
+  or dependency change; 118 files/830 tests still pass after the docs edit. STATUS records the human blocker for
+  real Resend credentials in Render and GitHub secrets.
+
+## D061 — A root workspace override pins the legacy transitive esbuild to a patched release (CR-16)
+
+- Why: `pnpm audit --prod` reported one moderate advisory, GHSA-67mh-4wv8-2f99 (`esbuild <=0.24.2`), reached
+  through `better-auth > drizzle-kit > @esbuild-kit/esm-loader > @esbuild-kit/core-utils`, which declares
+  `esbuild ~0.18.20`. Drizzle-kit already runs its own code on `esbuild@^0.25.4`, so the vulnerable copy only
+  exists for that legacy loader; CR-16 approved overriding it to a patched release and proving the toolchain
+  rather than leaving an accepted audit finding. pnpm 11 no longer reads the `pnpm` field in `package.json`,
+  so the first attempt there was ignored with a warning.
+- Consequence: `pnpm-workspace.yaml` carries `overrides: { "@esbuild-kit/core-utils>esbuild": "0.25.12" }`
+  (the patched version already present in the lockfile), and the lockfile records the override and drops every
+  `@esbuild/*@0.18.20` snapshot; no unrelated package changed and `drizzle-kit@0.31.11` did not need a bump.
+  `pnpm why esbuild -r` now lists only `0.25.12` (drizzle-kit and core-utils) and `0.28.2` (root devDependency,
+  tsx, vite), and `pnpm audit --prod` reports no known vulnerabilities. `pnpm install --frozen-lockfile` passes
+  and `pnpm db:generate` still runs under the override ("No schema changes, nothing to migrate"), proving the
+  legacy esm-loader path and the CLI toolchain work. Full gate: typecheck, lint, contrast (4), 118 files/830
+  tests, build (23 routes + proxy), 78/78 Playwright, Lighthouse `/` 0.97 and detail 1.0 (empty assertion log).
+  No application source or schema change; `@esbuild-kit/*` remains deprecated upstream and should be re-checked
+  when drizzle-kit/better-auth upgrade.
+
+## D060 — Institutions and the languages you study in are profile answers and soft matcher criteria; tags stay unknown (CR-16)
+
+- Why: CR-16's approved matcher item asked to wire the award fields the live data leaves mostly silent. The
+  profile had no place to say which institutions the applicant attends or which languages they study in, so
+  those award fields could only ever read `unknown`; and the approved wording is explicit that "languages you
+  study in" means the language of instruction, not language test scores, which no award states as a requirement.
+  `tags_required`/`tags_any` has no applicant-side tag concept to compare against, so inventing one would be a
+  guess; it stays `unknown`. Pipeline capture only needed to be confirmed honest: the DAAD reader already
+  records disciplines, institutions and language solely from sentences that state them, each with verbatim
+  evidence, and Edinburgh pages state no broad discipline or language of instruction.
+- Consequence: `packages/schema/src/enums.ts` adds `STUDY_LANGUAGES` (12 ISO 639-1 codes: `ar`, `de`, `en`,
+  `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pt`, `ru`, `zh`) and `StudyLanguage`. `packages/schema/src/profile.ts`
+  adds `institutions` (max 50 trimmed strings of 1–160 characters) and `studyLanguages` (enum codes, max 50) to
+  `profileInputSchema`, and nullable stored columns `institutions`/`studyLanguages` to `profileSchema`;
+  `packages/db/src/schema/profiles.ts` adds `institutions text[]` and `study_languages text[]` (migration
+  `0005_fluffy_skreet.sql`). The onboarding form gains `InstitutionListField` (one institution per line) and
+  `LanguagePicker` (checkboxes labelled "Languages you study in", stating that language test scores are
+  separate) in the "What you want to study" section; both are optional and empty means unknown. The form
+  conversion (`profile/form.ts`) splits institutions on newlines, trims and drops blanks, and validates languages
+  through the same schema the server action re-runs; `profile/options.ts` supplies the 12 `LANGUAGE_OPTIONS`
+  from `LANGUAGE_LABELS` in `search/labels.ts`, and `languageName` canonicalises a code or plain name
+  (`en`/`English`) for display. `MATCH_WEIGHTS` in `match/evaluate.ts` now totals 100 across ten criteria:
+  hard `level 20`, `citizenship 20`, `residency 10`, `gpa 10`, `age 5`; soft `studyCountry 10`, `discipline 10`,
+  `institution 5`, `language 5`, `need 5`. `institutionCheck` compares names case-insensitively; `languageCheck`
+  compares codes through `languageName` so `"en"` matches `"English"`. Both are soft — a stated mismatch only
+  lowers the score — and either side silent stays `unknown`; `isMatchProfileBlank` treats a non-empty
+  institutions or studyLanguages list as an answer. `match/query.ts` maps the two eligibility columns to
+  camelCase for the ranker. Tests: 16 new cases (schema profile input/stored, form conversions and errors,
+  labels/options, profile form and action/query round-trip, matcher evaluate/rank/summary/query). Full gate:
+  typecheck, lint, contrast (4), 118 files/830 tests, build (23 routes + proxy), 78/78 Playwright, Lighthouse
+  `/` 0.97 and detail 1.0, Neon migration applied with 6 migrations and no test rows. No dependency change.
+
+## D059 — Rate-limit counters live in Postgres behind one atomic upsert and fail closed when the store is down (CR-16)
+
+- Why: P4-T05 kept fixed-window counters in one process's memory, so a restart, a second instance or a load balancer
+  reset or split every budget. The plan needs the limits to hold across instances without adding Redis or another
+  dependency, and a budget the service cannot check must not silently become unlimited.
+- Consequence: `packages/db/src/schema/rate-limits.ts` defines `rate_limits(scope, bucket, count, reset_at)` with
+  composite primary key `(scope, bucket)` and an index on `reset_at`; migration `0004_outstanding_power_pack.sql`
+  creates it. `FixedWindowLimiter(scope, limit, windowMs).check(db, bucket, now)` in
+  `apps/web/src/http/rate-limit.ts` spends one hit with a single `INSERT ... ON CONFLICT (scope, bucket) DO UPDATE`
+  that increments a live window or starts an expired one and returns `count` and `reset_at`; timestamps are sent
+  as ISO strings cast `::timestamptz` because postgres-js rejects `Date` parameters in a raw `execute`.
+  `limitDecision` is the pure allowed/remaining/retry arithmetic. `limiters.ts` configures the shared budgets
+  (API 120/min per account, server actions 60/min per account, auth POSTs 30/min per client address) through
+  `checkSharedLimit` and `actionBudget`; the API guard, auth route, profile action, saved-filter actions and
+  reminder action await them. Store failures log only the error name and fail closed: the API and auth route answer
+  500 `LIMIT_UNAVAILABLE`, and server actions return their existing "try again" message without writing. The auth
+  client key still comes from `X-Forwarded-For`/`X-Real-IP` with a shared `local` fallback. Expired rows are
+  overwritten on the next hit for their bucket; unused rows stay in the table until a cleanup removes them, and
+  `cleanup-e2e.mjs` clears the table with its test users. Tests: 2 pure `limitDecision` cases and 4 Neon cases
+  (budget and reset, independent buckets/scopes, shared budget across two database connections, 12 concurrent
+  requests yielding exactly 5 allowed); profile action tests cover the over-budget and unavailable paths with a
+  fake database; authorization suites clear their `rate_limits` rows. No dependency change.
+
+## D058 — Every user-owned row cascades from `"user"`, and an orphan insert is refused by the database (CR-16)
+
+- Why: `profiles`, `applications`, `saved_filters`, `reminders`, `notifications` and `saved_scholarships`
+  stored `user_id` as plain text with no foreign key, so deleting an account left its profile, tracker and
+  alerts behind. The dev database already held four such orphans (one profile, three `test-reminders-*`
+  applications, plus one reminder that cascaded from an application), and the e2e cleanup had to delete every
+  user-owned table by hand. The database should enforce the ownership every query already assumes.
+- Consequence: `packages/db/src/schema/profiles.ts` adds `.references(() => user.id, { onDelete: "cascade" })`
+  to the `user_id` columns of those six tables; migration `0003_dapper_switch.sql` adds the six constraints.
+  The orphan rows were deleted first (then the migration applied), leaving 0 orphans and 77 live awards.
+  Tests that write synthetic `user_id` values (`profile/query`, `applications/query`,
+  `applications/tracker-query`, `applications/authorization`, `alerts/reminders`, `filters/query`,
+  `filters/authorization`) now insert `"user"` rows and clean up by deleting the user, relying on the cascade.
+  `packages/db/src/user-cascade.test.ts` proves a profile insert for a missing account fails with Postgres
+  `23503` and deleting a user clears profile, saved scholarship, application (tasks, notes, reminders),
+  saved filter, digest and notification rows. `packages/db/scripts/cleanup-e2e.mjs` only deletes users now.
+  `apps/web/src/match/query.test.ts` counts only live awards joined to eligibility, because the pipeline's
+  rollover test briefly inserts a synthetic award without an eligibility row in parallel. No dependency change.
+
+## D057 — A deterministic DAAD extractor reads the approved database detail pages, routes by host, and leaves silent fields null (CR-15)
+
+- Why: after the Edinburgh reload the catalogue held 56 awards (22 seed + 34 Edinburgh) against the 60 target,
+  and the scheduled job had only an Edinburgh reader plus `MockExtractor` for the offline chain. The DAAD
+  scholarship database was already an approved source (`www2.daad.de`, 2026-12-07) and its entry page exposes a
+  public JS bundle listing every award, so a second deterministic reader could grow the catalogue inside the same
+  host approval without a dependency or schema change. One registry source is one host, so the job had to choose
+  the reader by URL rather than by adding a source-specific column. Reading these pages also required shared
+  sentence/snippet helpers instead of duplicating the Edinburgh ones.
+- Consequence: `packages/pipeline/src/extract/text.ts` holds the shared 30-word/380-character snippet bound,
+  `splitSentences`, `clip`, `snippetAt` and `snippetFor` (Edinburgh re-exports them). `normalize/effort.ts`
+  extends the essay pattern to "comprehensive/detailed statement about/of/on" and "statement of reasons", and
+  `verify/claims.ts` accepts the word `euro`/`euros` for EUR alongside `€` and `EUR`. `extract/daad/page.ts`
+  recognises a detail page by an h2 ending `• DAAD` and requires an `Objective` section; `titleRaw` keeps literal
+  entities for verbatim snippets while display fields are decoded, and bodiless headings are dropped.
+  `extract/daad/discover.ts` follows only the entry page's `scholarships.js` bundle on `www2.daad.de` (query and
+  hash stripped), parses the `var scholarships = TAFFY([...])` array without executing it, keeps entries with
+  `isDaad === "1"`, and emits the canonical `?detail=<sapProgid>` URLs (59 on the observed corpus).
+  `extract/daad/fields.ts` classifies effort only from application sections (`application documents|application
+  procedure|application requirements|submitting an application`); levels only from the title and description
+  sections, choosing the sentence naming the most levels and requiring the bounded snippet itself to state each
+  level; an amount only from the `Value` section with exactly one monthly cue and one currency token before the
+  next benefit boundary (thousands separators accepted, EUR); a language only from language sections (the
+  standard "language of instruction … German … English, or German and English" sentence → `de`+`en`, or the
+  "For (study) courses in German/English" anchor); award type and recurrence from title/text. Deadlines stay
+  null because the detail pages state none. `extract/daad/catalog.ts` maps explicit field terms to ISCED-F broad
+  names, treats universal phrases ("all academic disciplines", "any field of study") as unknown, and claims
+  institutions only from "The selected … are …" sentences or `<strong>` blocks introduced by "selected …
+  universit…". `extract/daad/index.ts` returns no candidate when effort or level is missing, attaches a verbatim
+  evidence snippet to every non-null claim (levels, amount, currency, language, disciplines, institutions), and
+  scores confidence 0.75/0.65/0.55 by signal count before the 60/40 verifier. `extract/registry.ts` routes by
+  host (`isDaadHost`, `extractorForUrl`, `RoutedExtractor`) and `commands/job.ts` uses it; `src/index.ts` exports
+  the new APIs. Tests: 27 new (8 text, 2 claims, 14 DAAD across `daad.test.ts` and `discover.test.ts`, 3
+  registry), pipeline 37 files/243 tests, full suite 116 files/808 tests (baseline 111/777). Live DAAD job
+  (2026-12-16): 152 Edinburgh pages (151 parsed, 1 dead AHRC 404) + 60 DAAD documents = 212 crawled; 69
+  candidates total, 21 DAAD accepted, 0 rejected, 6 DAAD review items;
+  the 6 pending rows were resolved by `review resolve --actor cr-15` (5 approved as distinct awards, 1 merged as
+  the DAAD EPOS duplicate of the seed row), leaving `review list --status pending` empty. The live catalogue is
+  77 awards (22 seed `source_id IS NULL` + 34 Edinburgh + 21 DAAD). Caveats: the script answers 304 on a rerun so
+  discovery is skipped until its `source_documents` row is removed, and resolved review decisions are not
+  consulted by dedupe, so a later script change re-queues the same five distinct near-duplicates until handled.
+  No schema or dependency change.
+
+## D056 — Title similarity ignores generic award words, and the review band takes the stronger of word and trigram agreement (CR-15)
+
+- Why: the title-plus-provider trigram score put 11 distinct Edinburgh awards in the review band (0.569–0.603)
+  because "scholarship", "postgraduate", "edinburgh" and "University of Edinburgh" dominated it — The Garden
+  Scholarship against The Glenmore Postgraduate Scholarship, Minto against GREAT Scholarships 2027, LLM European
+  Law against LLM Comparative Private Law. The queue should hold genuine near-duplicates, not awards that merely
+  share the vocabulary of their kind.
+- Consequence: `packages/pipeline/src/dedupe/dedupe.ts` removes a fixed list of generic award words (a, an, the,
+  and, of, for, in, on, or, at, to, with, award(s), scholarship(s), funding, student(s), postgraduate(s),
+  undergraduate, university/universities, edinburgh) and no longer puts the provider name into the title
+  comparison. Canonical URL and the title|provider|country fingerprint checks are unchanged. A candidate is a
+  duplicate at full-title trigram ≥ 0.9; the review band uses the stronger of the sorted distinctive-word trigram
+  and the distinctive-word Jaccard at ≥ 0.55, so a one-word change inside a long title ("Zz Job Test Worldwide"
+  against "… Global") still reaches review while the false pairs now score at most 0.27 and true near-duplicates
+  (a changed year, one word of a shared name) stay at 0.57 or above. The offline e2e fixture's near-duplicate is
+  now "Example Global Scholarship 2028" (D021). The decision changes no schema and no dependency.
+
 ## D055 — The browser gate runs Chromium and WebKit, a secure request decides `upgrade-insecure-requests`, and a fresh clone proves itself without a database
 
 - Why: every browser check so far ran only on Chromium, so nothing proved the product on the engine Safari ships.

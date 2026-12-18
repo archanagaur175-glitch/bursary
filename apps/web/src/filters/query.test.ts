@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { inArray, sql } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { alertDigests, createDatabase, requireDatabaseUrl, savedFilters } from "@bursary/db";
+import { alertDigests, createDatabase, requireDatabaseUrl, savedFilters, user } from "@bursary/db";
 import { digestPayloadSchema, scholarshipFilterSchema } from "@bursary/schema";
 
 import {
@@ -41,12 +41,26 @@ const ready = await hasSchema();
 const firstUser = `test-filters-${randomUUID()}`;
 const otherUser = `test-filters-${randomUUID()}`;
 
+beforeAll(async () => {
+  if (database && ready) {
+    await database.db
+      .insert(user)
+      .values(
+        [firstUser, otherUser].map((id) => ({
+          id,
+          name: "Filters Test",
+          email: `${id}@example.org`,
+          emailVerified: true,
+        })),
+      )
+      .onConflictDoNothing();
+  }
+});
+
 afterAll(async () => {
   if (database && ready) {
-    // Digests cascade from the saved filter row.
-    await database.db
-      .delete(savedFilters)
-      .where(inArray(savedFilters.user_id, [firstUser, otherUser]));
+    // Saved filters and their digests cascade from the user.
+    await database.db.delete(user).where(inArray(user.id, [firstUser, otherUser]));
   }
   await database?.close();
 });

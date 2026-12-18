@@ -1,34 +1,124 @@
-# STATUS (last updated: 2026-12-16T16:25:00Z)
+# STATUS (last updated: 2026-12-18T17:20:00Z)
 
 ## Active
 
-- Phase: 4 — Polish, testing, deployment — complete and released as `v1.0.1` (the `v1.0.0` tag carried one
-  WebKit navigation race in the browser suite; the fix is on `main`). The approved plan has no further task;
-  work stops here for the human's next instruction.
-- Current task: P4-T10 is complete. The branch was re-verified on its tip, merged to `main` with `--no-ff` and
-  tagged `v1.0.0`; push-to-main CI then failed one WebKit journey, which was fixed and released as `v1.0.1`.
-- Next Action (single concrete step): wait for `APPROVED: CR-14`, `APPROVED: CR-15` and `APPROVED: CR-16`. The
-  human asked to fix the catalogue gap and the recorded debt alongside the deployment; CRs 14–16 are written
-  under Change Requests below.
-- Resume Snapshot: P4-T01 gave the four dialogs `data-motion` entrances and a Chromium reduced-motion proof
-  (D047); P4-T02 made the public read paths wait for one database latency (D048); P4-T03 added sitemap, robots,
-  the catalogue canonical and the OG 404/cache behaviour (D049); P4-T04 added the product's own 404, route
-  error boundary, global error document, loading skeletons and `Notice` panels (D050); P4-T05 added a
-  per-request nonce Content-Security-Policy from `apps/web/proxy.ts`, static security headers, a same-origin
-  check plus 16 KiB body limit on every mutating JSON route, per-user/per-IP rate limits and a jitless Zod
-  (D051). P4-T06 made the daily job real: `.github/workflows/cron.yml` runs the pipeline `job` command
-  (registry, crawl with database validators, verification events, scholarships, review items, rollover) and the
-  bundled alerts run (due reminders and weekly digests) under `secrets.DATABASE_URL` (D052). P4-T07 replaced
-  the mock extractor with a deterministic same-host Edinburgh extractor over the approved funding subsite and
-  grew the catalogue to 47 live awards (D053). P4-T08 added `scripts/deployment-rules.mjs` shared by
-  `next.config.ts` and `pnpm deploy:check`, gated HSTS `preload` behind `HSTS_PRELOAD=true` on an HTTPS origin,
-  and documented requirements, variables, scheduled-job secrets and single-instance limits (D054). P4-T09 added
-  the WebKit project beside Chromium, made `upgrade-insecure-requests` follow the request's own HTTPS-ness
-  rather than `NODE_ENV` (WebKit upgraded every subresource on an HTTP `next start`), and added
-  `pnpm check:fresh-clone` (D055). P4-T10 re-verified the tip and released `v1.0.0`. Baseline is 111 files/777
-  tests, 78/78 Playwright and Lighthouse `/` 0.97 with the detail page 1.0.
+- Phase: release `v1.1.0` — CR-14, CR-15 and CR-16 are implemented; the release branch `release/1.1.0` is
+  merging to `main`, with the live app on Render at <https://bursary-s0yy.onrender.com> and the static landing
+  page on GitHub Pages at <https://archanagaur175-glitch.github.io/bursary/>.
+- Current task: release gate, merge to `main`, live verification of the rendered branch code and the Pages
+  landing page, tag `v1.1.0`. The human created the Render web service (tracking `main`, free instance, Node 22,
+  health check `/`) with `DATABASE_URL` (the live Neon database: 77 awards, 6 migrations, 0 users),
+  `BETTER_AUTH_SECRET` and `NEXT_PUBLIC_SITE_URL=https://bursary-s0yy.onrender.com`, added repository secret
+  `DATABASE_URL` and variable `NEXT_PUBLIC_SITE_URL`, and enabled GitHub Pages (Source: GitHub Actions). The
+  service first built `main` at `11d733e`; merging the release is what publishes CR-15/CR-16/CR-14 app code
+  there, and the Pages workflow (only on `main`) is what publishes `site/`.
+- Next Action: gate → commit docs → push `release/1.1.0` → merge `--no-ff` to `main` → wait for the Render
+  redeploy and the Pages workflow → fetch both live URLs → tag and push `v1.1.0`. Record the final fetch in
+  the Verification Log. No human action pending.
+- Resume Snapshot: P4 released as `v1.0.1` (D047–D055); CR-15 (D056–D057), CR-16 (D058–D062) and CR-14 (D063)
+  complete on `release/1.1.0`; human Render/Pages setup done and live app verified before the merge.
 
 ## Completed (newest first)
+
+- [x] CR-14 live deployment setup, verification and release (2026-12-18) — the human created the Render web
+  service and Pages, the app answered at <https://bursary-s0yy.onrender.com> with the live database (77 awards,
+  6 migrations), canonical/sitemap/robots on the Render origin, nonce CSP and security headers, working 404s
+  and OG card, and a self-cleaning `playwright-live-*@example.org` sign-up/sign-in/sign-out journey across
+  `/onboarding`, `/matches` and `/tracker`. `README.md` now names both live URLs; the release gate, merge to
+  `main`, Pages publish and tag `v1.1.0` close the release (details in the Verification Log).
+
+- [x] CR-16 item 3 — mail configuration and docs (2026-12-18) — configuration and documentation only, no code
+  change (D062). `apps/web/src/mail/mailer.ts` already selects Resend over `fetch` when both `RESEND_API_KEY`
+  and `MAIL_FROM` are non-blank and otherwise keeps the console transport that logs only a redacted line and
+  never claims an email; the tracker and `/filters` already label the console transport, and
+  `scripts/deployment-rules.mjs` rejects a half-set pair. `.env.example` replaces the stale "Phase 2+
+  integrations. Leave blank for now." comment with the real contract (both values, verified sender, console
+  fallback, host runtime + GitHub secrets). `docs/deployment.md` gains a **Mail (optional)** section covering
+  Resend setup (account, verified domain/sender, API key), the both-or-neither rule, console log format and
+  retry behaviour (Resend non-2xx throws `Resend answered <status>`, digest pending row deleted for retry,
+  reminder stays `scheduled`), and clarifies the known deployment limit that transport is runtime-selected and
+  used only for reminders and weekly digests (verification/reset still off). Gate: typecheck, lint, **118
+  files/830 tests**; real Resend delivery awaits the human's Resend account and keys in Render/GitHub secrets.
+
+- [x] CR-16 step 5 — patched esbuild override (2026-12-18) — `pnpm-workspace.yaml` adds
+  `overrides: { "@esbuild-kit/core-utils>esbuild": "0.25.12" }` (pnpm 11 ignores the legacy `pnpm` field in
+  `package.json`, so the setting lives in the workspace file). The transitive `esbuild@0.18.20` under
+  `better-auth > drizzle-kit > @esbuild-kit/esm-loader` is gone; `pnpm why esbuild` shows only `0.25.12` and
+  `0.28.2`. Lockfile drops all `@esbuild/*@0.18.20` snapshots; `pnpm install --frozen-lockfile` passes;
+  `pnpm audit --prod` reports **no known vulnerabilities** (GHSA-67mh-4wv8-2f99 no longer present).
+  `drizzle-kit@0.31.11` was not bumped; `pnpm db:generate` runs and reports "No schema changes, nothing to
+  migrate", proving drizzle-kit works with the override. Gate: typecheck, lint, contrast (4), **118 files/830
+  tests**, build (23 routes + proxy), **78/78 Playwright**, Lighthouse `/` 0.97 and detail 1.0 (empty
+  assertion log). No source or schema change.
+
+- [x] CR-16 step 4 — profile institutions and study languages in the matcher (2026-12-18) — `completed` (D060).
+      `packages/schema/src/enums.ts` adds `STUDY_LANGUAGES` (12 ISO 639-1 codes: `ar`, `de`, `en`, `es`, `fr`,
+      `it`, `ja`, `ko`, `nl`, `pt`, `ru`, `zh`) and `StudyLanguage`. `packages/schema/src/profile.ts` adds
+      `institutions` (newline/array of trimmed 1–160 char names, max 50) and `studyLanguages` (enum codes, max 50)
+      to the input contract, stored nullable on `profileSchema`. `profiles` gets `institutions text[]` and
+      `study_languages text[]` (migration `0005_fluffy_skreet.sql`, applied to Neon). The form gains a textarea
+      (`InstitutionListField`, one per line) and a checkbox picker (`LanguagePicker`, labelled "Languages you
+      study in", stating that test scores are separate) in "What you want to study"; shared `FieldFrame` and
+      `LANGUAGE_LABELS`/`languageName` live in `profile/field-frame.tsx` and `search/labels.ts`. The matcher now
+      has ten criteria with weights summing to 100 (`level 20`, `citizenship 20`, `residency 10`, `gpa 10`,
+      `age 5` hard; `studyCountry 10`, `discipline 10`, `institution 5`, `language 5`, `need 5` soft):
+      `institutionCheck` compares names case-insensitively and `languageCheck` accepts a code or plain name
+      (`en` ↔ `English`) against `eligibility.language`; `isMatchProfileBlank` counts either list as an answer.
+      `match/query.ts` maps `institutions`/`language` from the eligibility row. Pipeline capture needed no code
+      change: the DAAD reader already records disciplines, institutions and language only from sentences that
+      state them, each with a verbatim evidence snippet (DAAD tests prove all three); Edinburgh pages state
+      neither broad discipline nor language of instruction, so those stay unknown deliberately, and `tags`
+      remains unknown until an applicant-side tag concept exists. Tests: **118 files/830 tests** (16 new cases
+      across schema profile, form/options/profile-form, labels, actions, profile query and matcher evaluate/rank/
+      summary/query). Gate: typecheck, lint, contrast (4), build (23 routes + proxy), **78/78 Playwright**,
+      Lighthouse `/` 0.97 and detail 1.0 (empty assertion log). Neon after migration: 6 migrations, new array
+      columns present, 0 test users/profiles/applications/`rate_limits` rows, 77 live awards.
+
+- [x] CR-16 step 2 — shared Postgres rate limits (2026-12-18) — `packages/db/src/schema/rate-limits.ts` adds
+      `rate_limits(scope, bucket, count, reset_at)` (composite PK `(scope, bucket)`, index on `reset_at`) and
+      migration `0004_outstanding_power_pack.sql` creates it. `apps/web/src/http/rate-limit.ts` is now an async
+      `FixedWindowLimiter` that spends each hit with one `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` using
+      ISO timestamps cast `::timestamptz` (postgres-js rejects `Date` parameters in raw `execute`), with a pure
+      `limitDecision` helper. `limiters.ts` keeps the API 120/min, server-action 60/min and auth 30/min budgets
+      shared through `checkSharedLimit`/`actionBudget`; the API guard, auth route, profile, saved-filter and
+      reminder actions await them and fail closed if the store is unavailable (API/auth 500 `LIMIT_UNAVAILABLE`,
+      actions return their try-again message without writing). Tests: 2 pure decision cases + 4 Neon cases
+      (budget and reset, independent buckets/scopes, two database connections sharing one budget, 12 concurrent
+      requests yielding exactly 5 allowed), profile action over-budget/unavailable cases, and authorization
+      suites clearing `rate_limits` rows; `cleanup-e2e.mjs` clears the table with its test users. Gate: typecheck,
+      lint, contrast (4), **118 files/814 tests**, build (23 routes + proxy), **78/78 Playwright**, Lighthouse
+      `/` 0.97 and detail 1.0 (empty assertion log), `pnpm prepush:check`. No dependency change.
+
+- [x] CR-16 step 1 — user foreign keys and cascade (2026-12-18) — `packages/db/src/schema/profiles.ts` now
+      references `"user"(id)` with `ON DELETE CASCADE` from `profiles`, `applications`, `saved_filters`,
+      `reminders`, `notifications` and `saved_scholarships`; migration `0003_dapper_switch.sql` adds the six
+      constraints. Deleted the dev orphans before applying (1 orphan profile, 3 orphan `test-reminders-*`
+      applications, 1 orphan reminder cascaded with its application); the DB now holds 0 orphans, 0 users and
+      77 live awards. Neon-guarded tests create users before writing user-owned rows and clean up by deleting
+      the user; new `packages/db/src/user-cascade.test.ts` proves an orphan profile insert is refused (`23503`)
+      and deleting a user removes profile, saved scholarship, application (tasks, notes, reminders), saved
+      filter, digest and notification rows. `packages/db/scripts/cleanup-e2e.mjs` now only deletes users and
+      relies on the cascade. The existing match query test counts only awards joined to eligibility, so a
+      parallel pipeline test's transient rollover row cannot make it flaky. Tests: 117 files/810 tests; typecheck
+      and lint PASS. Schema change only; no dependency change.
+
+- [x] CR-15 catalogue gap, Edinburgh reload, DAAD extractor and review queue (2026-12-17) — the live catalogue is
+      77 awards (22 seed + 34 Edinburgh + 21 DAAD) and `review list --status pending` is empty. Step 1 fixed dedupe
+      scoring (D056, `b875711`). Step 2 resolved the 11 Edinburgh pending rows (9 distinct awards approved, the two
+      Bseisu rows merged into the first); step 3 deleted the stale Edinburgh rows/events/queue items/crawl state,
+      then the reload published 34 Edinburgh awards (152 crawled, 151 parsed, 1 failed AHRC 404, 39 candidates,
+      34 accepted, 5 duplicates, 0 reviews). Step 4 added the shared sentence/snippet helpers
+      (`extract/text.ts`), extended essay effort wording and EUR `euro`/`euros` claim tokens, and built the
+      deterministic DAAD reader (`extract/daad/{page,discover,fields,catalog,index}.ts`) plus host router
+      (`extract/registry.ts` -> `RoutedExtractor` in `commands/job.ts`, D057): entry -> `scholarships.js` (59
+      detail URLs) -> detail pages with verbatim evidence for every non-null field, null deadlines, pages without
+      stated effort/level skipped. Live DAAD run: 212 crawled (152 Edinburgh + 60 DAAD), 211 parsed, 1 failed; 69
+      candidates, 21 DAAD accepted, 0 rejected, 6 DAAD pending review items (5 distinct awards approved, 1 EPOS
+      candidate merged into the seed DAAD EPOS row by `review resolve --actor cr-15`). Step 5 confirmed
+      `review list --status pending` empty and counted the catalogue from Neon. Tests: 27 new (8 text, 2 claims,
+      14 DAAD, 3 registry); gate typecheck, lint, contrast (4), **116 files/808 tests**, build (23 routes plus
+      proxy), **78/78 Playwright**, Lighthouse `/` 0.97 and detail 1.0, `pnpm prepush:check` PASS. No schema or
+      dependency change.
 
 - [x] P4-T10 final status and release — Phase 4 closed and tagged `v1.0.0`. The branch tip `f35df46` (docs-only
       since P4-T09) was re-verified end to end, merged to `main` with `--no-ff`, tagged and pushed. Gate:
@@ -370,6 +460,172 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+Release v1.1.0 — CR-14 live deployment and release gate (2026-12-18):
+
+- Human setup: Render web service created for `archanagaur175-glitch/bursary`, tracking `main` (free instance,
+  Node 22, health check `/`, build `corepack enable && pnpm install --frozen-lockfile && pnpm build &&
+  pnpm db:migrate && pnpm db:seed:taxonomy && pnpm db:seed:scholarships`, start `pnpm start`), with
+  `DATABASE_URL` (the same Neon database: 77 live awards, 6 migrations, 0 users), `BETTER_AUTH_SECRET` and
+  `NEXT_PUBLIC_SITE_URL=https://bursary-s0yy.onrender.com`, no `HSTS_PRELOAD`; repository secret `DATABASE_URL`,
+  repository variable `NEXT_PUBLIC_SITE_URL`; GitHub Pages enabled with Source: GitHub Actions. The first build
+  was `main` at `11d733e`; after `NEXT_PUBLIC_SITE_URL` was added a rebuild with cleared cache was required
+  because the value is inlined at build time (the earlier restart kept `http://localhost:3000`).
+- Live app verified before the release merge (`https://bursary-s0yy.onrender.com`): `/` 200 with a fresh
+  per-request nonce CSP, security headers and HSTS without `preload`; canonical, `og:url`, `/sitemap.xml`
+  (78 URLs) and `/robots.txt` on the Render origin; 77 live awards (24 per page, 4 pages);
+  `/s/great-scholarships-2027` 200 with `MonetaryGrant` JSON-LD; OG card 200 `image/png` cached
+  `s-maxage=86400`; unknown slug and unknown path 404; `/api/auth/ok` 200; `/api/auth/sign-in/email` answers
+  401 (not 403) so the origin is trusted; a `playwright-live-*@example.org` sign-up returned 200 with a session
+  cookie, signed-in `/onboarding`, `/matches` and `/tracker` 200, sign-out 200, then `cleanup-e2e` deleted the
+  account and rate-limit rows (0 users). The build running then was `main` (`11d733e`) code; the release merge
+  redeploys the branch code.
+- Local release gate on this docs commit: `pnpm typecheck` PASS; `pnpm lint` PASS; `pnpm check:contrast` PASS (4);
+  `pnpm test` PASS — **119 files, 838 tests**; `pnpm build` PASS — **23 routes plus `ƒ Proxy (Middleware)`**;
+  `pnpm exec playwright test` PASS — **78/78** in 1.3 min (Chromium + WebKit); `node scripts/lighthouse.mjs`
+  PASS (exit 0, empty assertion log; a first run exited 1 with an empty `assertion-results.json`, the immediate
+  rerun was clean) — `/` performance 0.97, accessibility/best practices/SEO 1.0 (LCP 1221 ms, TBT 12 ms, CLS 0,
+  TTFB 340 ms), detail page 1.0 across all four (LCP 211 ms, TBT 4 ms, CLS 0, TTFB 722 ms); `pnpm prepush:check`
+  PASS.
+- Pending in this commit: merge `release/1.1.0` to `main` with `--no-ff`, Render redeploy of the branch code,
+  Pages workflow publish, final fetch of both URLs and tag `v1.1.0`.
+
+CR-14 implementation — landing page, Pages workflow, Render/Pages docs (2026-12-18):
+
+- Added `site/index.html`, `site/styles.css`, `site/icon.svg` (one HTML file, one CSS file, exact copy of
+  `apps/web/app/icon.svg`, meta CSP, no JavaScript, no inline styling, no external runtime requests).
+- Added `scripts/pages-site.mjs` (validates `NEXT_PUBLIC_SITE_URL` as an https origin and replaces the single
+  `__LIVE_APP_URL__` sentinel; refuses missing, http, path/query/fragment and credential values) and
+  `.github/workflows/pages.yml` (push `main` paths + `workflow_dispatch`, `pages: write`/`id-token: write`,
+  `github-pages` environment, official configure/upload/deploy Pages actions, upload path `site`, repository
+  variable injection).
+- `docs/deployment.md` gains **Render web service** and **Landing page (GitHub Pages)** sections plus cold-start
+  and Pages limits; `README.md` layout/deployment updated; D063 recorded. No `render.yaml`, dependency, schema or
+  product-code change.
+- `tests/pages-site.test.ts` → PASS, 8 cases (site file layout/icon copy, meta CSP/no-JS/no-inline rules,
+  placeholder rendering refusal, https-origin validation, Pages workflow triggers/permissions/actions/upload).
+- Manual helper check: `NEXT_PUBLIC_SITE_URL=https://bursary.example/ node scripts/pages-site.mjs <temp copy>`
+  wrote `href="https://bursary.example"` and removed the sentinel; unset env exited 1 with
+  `FAIL  NEXT_PUBLIC_SITE_URL is not set`.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **119 files, 838 tests**.
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**.
+- `pnpm prepush:check` → PASS (run before commit/push).
+- Live fetch of the Render app and the GitHub Pages URL is pending the human steps recorded in Open Questions;
+  Playwright and Lighthouse were not re-run for this static/docs-only commit (no product code changed).
+
+CR-16 item 3 — mail configuration and docs (2026-12-18):
+
+- `.env.example` and `docs/deployment.md` updated only; `apps/web/src/mail/mailer.ts` and
+  `scripts/deployment-rules.mjs` already implement the both-or-neither rule and the console fallback (8 existing
+  mailer cases and the deployment-config half-pair cases cover them).
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm test` → PASS — **118 files, 830 tests**.
+- No build/e2e re-run required for docs-only change; the code path was unchanged from step 5's 78/78 Playwright
+  run. `pnpm prepush:check` → PASS.
+
+CR-16 step 5 — patched esbuild override (2026-12-18):
+
+- `pnpm install` → PASS; `pnpm install --frozen-lockfile` → PASS. Lockfile diff removes all `@esbuild/*@0.18.20`
+  snapshots and adds `overrides` + `@esbuild-kit/core-utils>esbuild: 0.25.12` (unrelated packages unchanged).
+- `pnpm why esbuild -r` → two versions only: `0.25.12` (shared by drizzle-kit and `@esbuild-kit/core-utils`) and
+  `0.28.2` (root devDependency/tsx/vite); no `0.18.20`.
+- `pnpm audit --prod` → PASS: "No known vulnerabilities found" (previously 1 moderate GHSA-67mh-4wv8-2f99).
+- `pnpm db:generate` → PASS: drizzle-kit started with the override and reported "No schema changes, nothing to
+  migrate" (git status stayed limited to `pnpm-lock.yaml` and `pnpm-workspace.yaml`).
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **118 files, 830 tests**.
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**.
+- `pnpm exec playwright test` → PASS — **78/78** in 1.3 min; teardown left 0 test rows.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1.2 s, TBT 10 ms, CLS 0, TTFB 330 ms); the detail page scored 1.0
+  across all four (LCP 0.2 s, TBT 10 ms, CLS 0, TTFB 290 ms).
+- `pnpm prepush:check` → PASS.
+
+CR-16 step 4 — profile institutions and study languages in the matcher (2026-12-18):
+
+- `pnpm db:generate` → migration `0005_fluffy_skreet.sql` adding `profiles.institutions text[]` and
+  `profiles.study_languages text[]`; `pnpm db:migrate` → PASS: migrations applied.
+- Live Neon verified: 6 applied migrations, both array columns present, 77 live awards, 0 users, 0 profiles,
+  0 applications, 0 `rate_limits` rows.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **118 files, 830 tests** (16 new cases: schema profile input/stored, form newline
+  splitting and language validation, options labels, profile form controls, `languageName`, profile action
+  payload, profile query round-trip, matcher weights/reasons for institution and language, blank-profile list
+  handling, match summary fixtures and Neon candidate query mapping).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**.
+- `pnpm exec playwright test` → PASS — **78/78** (Chromium + WebKit, axe included) in 1.3 min; teardown left
+  0 test users, profiles, applications and `rate_limits` rows.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1.2 s, TBT 10 ms, CLS 0, TTFB 320 ms); the detail page scored 1.0
+  across all four (LCP 0.2 s, TBT 10 ms, CLS 0, TTFB 270 ms).
+- `pnpm prepush:check` → PASS (re-run before commit/push).
+
+CR-16 step 2 — shared Postgres rate limits (2026-12-18):
+
+- `pnpm db:generate` → migration `0004_outstanding_power_pack.sql` creating `rate_limits` with composite PK
+  `(scope, bucket)` and `rate_limits_reset_at_idx`; `pnpm db:migrate` → PASS: migrations applied.
+- Live Neon schema and counts verified: four non-null columns (`scope`, `bucket`, `count`, `reset_at`), PK present,
+  0 `rate_limits` rows, 0 test buckets, 77 live awards, 0 users.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **118 files, 814 tests** (new `rate-limit.test.ts` with 2 pure decision + 4 Neon cases and
+  2 new profile action cases; 4 old in-memory limiter cases removed from `security.test.ts`; authorization suites
+  clear `rate_limits` rows).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**.
+- `pnpm exec playwright test` → PASS — **78/78** in 1.3 min; teardown left 0 test users and 0 `rate_limits` rows.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1.2 s, TBT 10 ms, CLS 0, TTFB 320 ms); the detail page scored 1.0
+  across all four (LCP 0.2 s, TBT 10 ms, CLS 0, TTFB 330 ms).
+- `pnpm prepush:check` → PASS.
+
+CR-16 step 1 — user foreign keys and cascade (2026-12-18):
+
+- Orphan cleanup before migration → deleted 1 profile, 3 applications, 0 standalone reminders (the 1 orphan
+  reminder cascaded with its application), 0 saved_filters/notifications/saved_scholarships; 0 orphans remain.
+- `pnpm db:generate` → migration `0003_dapper_switch.sql` with six `ON DELETE cascade` FKs to `"user"("id")`.
+- `pnpm db:migrate` → PASS: migrations applied. Live Neon counts after: 77 live awards, 0 users, 0 rows in
+  profiles/applications/reminders/saved_filters/notifications/saved_scholarships, 0 pending review items; the
+  six user FKs plus the four auth `ON DELETE cascade` FKs are present, 0 orphans.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm test` → PASS — **117 files, 810 tests** (2 new cascade/FK cases in `packages/db/src/user-cascade.test.ts`;
+  the user-owned store/authorization suites now create their user rows and clean up by deleting the user).
+  Two earlier full runs hit a transient `match/query.test.ts` count mismatch because a parallel pipeline test
+  briefly inserts a rollover scholarship with no eligibility row; the count query now joins eligibility.
+- `pnpm prepush:check` → PASS.
+
+Release v1.1.0 — CR-15 catalogue reload, DAAD extractor and review queue (2026-12-17):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm check:contrast` → PASS (4).
+- `pnpm test` → PASS — **116 files, 808 tests** (5 new test files: 8 shared text-helper, 2 EUR-claim, 14 DAAD
+  across `daad.test.ts` 12 and `discover.test.ts` 2, 3 host-router cases; 4 dedupe cases landed with D056 in
+  `b875711`; baseline v1.0.1 was 111/777).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged.
+- `pnpm exec playwright test` → PASS — **78/78** (Chromium + WebKit, axe included) in 1.3 min.
+- `node scripts/lighthouse.mjs` → PASS (exit 0) with an empty assertion log — `/` scored performance 0.97,
+  accessibility/best practices/SEO 1.0 (LCP 1228 ms, TBT 16 ms, CLS 0, TTFB 341 ms); the detail page scored 1.0
+  across all four (LCP 216 ms, TBT 8 ms, CLS 0, TTFB 343 ms).
+- Live pipeline run (diagnostic wrapper, `--today 2026-12-16`): 212 crawled, 211 parsed, 1 failed (AHRC 404),
+  69 candidates, 21 accepted, 42 duplicates, 6 reviews, 0 rejected, 6 review items, 0 cycles, 9 rollover changes.
+  The official `pnpm --filter @bursary/pipeline start job --json --today 2026-12-16` first failed with
+  `The pipeline job failed: Error.`; the same wrapper then completed, and a second official run succeeded with
+  153 crawled, 151 parsed, 1 unchanged (DAAD script 304), 1 failed, 39 candidates, 0 accepted, 39 duplicates.
+- Review queue resolved via `review resolve --actor cr-15`: 5 approved (Architecture vs Music, KOSPIE Tunisia vs
+  Indian IITs, Weimar postdoc vs doctoral, Summer vs Winter courses, CAS vs Rustaveli fellowship) and 1 merged
+  (DAAD EPOS detail=50076777 duplicate of the seed row). `review list --status pending` → "No pending review
+  items."
+- Live Neon count: **77** non-deleted scholarships (22 seed `source_id IS NULL` + 34 Edinburgh + 21 DAAD), 3
+  sources, 212 `source_documents`, 165 `verification_events`, 6 resolved `review_queue` rows (5 approved, 1
+  merged), 0 users, 3 orphan `test-reminders-*` applications (0 matching users; for CR-16 FK cleanup).
+- `pnpm prepush:check` → PASS — no tracked env files, noreply authors only, 445 tracked text files.
+
+Release v1.1.0 — CR-15 dedupe scoring (2026-12-16):
+
+- `pnpm vitest run packages/pipeline/src/dedupe` → PASS — 3 files/24 tests (4 new cases: generic-word
+  stripping, eight observed false-positive pairs now `new`, a changed year still `review`, and the identical
+  Bseisu title at a second URL now an identity `duplicate`).
+- `pnpm vitest run packages/pipeline` → PASS — **32 files/216 tests** after updating the offline near-duplicate
+  fixture to "Example Global Scholarship 2028"; `pnpm --filter @bursary/pipeline typecheck` → PASS and
+  `pnpm lint` → PASS (exit 0).
 
 Release follow-up v1.0.1 (2026-12-16):
 
@@ -769,27 +1025,41 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   GitHub Actions job persists registry, database crawl state, verification events, scholarships, review items
   and rollover, and the bundled alerts run delivers unscoped reminders plus weekly period-chained digests under
   `DATABASE_URL` with a console mail fallback when Resend secrets are absent.
+- Release v1.1.0 additions: D056 title similarity strips generic award words and excludes the provider, the
+  duplicate band uses full-title trigram ≥ 0.9 and the review band uses `max(distinctive-word trigram,
+  Jaccard)` ≥ 0.55; D057 a deterministic DAAD extractor reads the approved `www2.daad.de` detail pages via
+  `scholarships.js`, every non-null claim carries a verbatim snippet, deadlines stay null, and a host router
+  selects the reader in the scheduled job.
 
 ## Open Questions
 
-- P4-T07 production dataset is resolved (2026-12-15): the human chose option A, and a deterministic same-host
-  Edinburgh extractor (D053) ran through the job, publishing 25 awards beside the 22 seed rows for a 47-record
-  live catalogue. Options B (a DAAD extractor) and C (accept the baseline) were not taken. Growing further still
-  needs either a DAAD reader over `scholarships.js`, a second approved host with signed-off robots/ToS, or more
-  in-session verified seed fetches; none of those is scheduled.
+- CR-14 is resolved (2026-12-18): the human created the Render web service and enabled Pages; the app runs at
+  `https://bursary-s0yy.onrender.com` (free instance, tracking `main`, `DATABASE_URL` = the live Neon database,
+  `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL` = that origin) and the landing page at
+  `https://archanagaur175-glitch.github.io/bursary/`. The repository holds the Actions secret `DATABASE_URL` and
+  variable `NEXT_PUBLIC_SITE_URL` for the cron and Pages workflows. Remaining optional step: Resend credentials.
+- P4-T07 production dataset and the CR-15 catalogue gap are resolved (2026-12-15/17): the Edinburgh extractor
+  (D053) was reloaded after the dedupe fix and the DAAD extractor (D057) was added over the already-approved
+  `www2.daad.de` source (`scholarships.js` → `?detail=` pages). The live catalogue is **77** awards (22 seed + 34
+  Edinburgh + 21 DAAD) with `review list --status pending` empty; the 60 target is passed. Growing further needs
+  another approved host with signed-off robots/ToS or more in-session verified seed fetches; none is scheduled.
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
+- CR-16 item 3 mail credentials: the code and docs are ready; the human still needs to supply a Resend account
+  (`RESEND_API_KEY` and a verified `MAIL_FROM`) and add both to the Render web service and GitHub repository
+  secrets. Until then the console transport stays active and is labelled as such.
 - None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
 - Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`; the
-  Edinburgh approval was extended to its `registryservices.ed.ac.uk` 301 target on 2026-12-15.
+  Edinburgh approval was extended to its `registryservices.ed.ac.uk` 301 target on 2026-12-15, and the DAAD
+  reader stays on the approved `www2.daad.de` host (entry page, script bundle and detail pages).
 - Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
   fetches (Oxford, Melbourne, Monash return HTTP 403), pages that state no `effort`, and pages with no stated
   level; they stay dropped rather than guessed (CR-10 option A). The pipeline now adds live records beside the
-  seed, so the catalogue is 47 while the hand-verified seed is still 22.
+  seed, so the catalogue is 77 while the hand-verified seed is still 22.
 
 ## Change Requests (pending / approved / rejected)
 
-- CR-16 (**pending**, proposed 2026-12-16) — pay down the five recorded debts.
+- CR-16 (**approved** 2026-12-16) — pay down the five recorded debts.
   **What:** (1) **Foreign keys:** migration `0003` adds `user_id` FKs to `"user"(id) ON DELETE CASCADE` for
   `profiles`, `applications`, `saved_filters`, `reminders`, `notifications` and the unused `saved_scholarships`,
   deleting orphan rows first, with teardown/tests proving the cascade. (2) **Rate limits:** move the fixed-window
@@ -812,7 +1082,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   **Alternatives:** keep the items as accepted risks; Redis for rate limits (new dependency and service, would
   need its own CR); languages from test scores (no award states required scores — would be a guess).
 
-- CR-15 (**pending**, proposed 2026-12-16) — close the catalogue gap toward 60 and clear `review_queue`.
+- CR-15 (**approved** 2026-12-16) — close the catalogue gap toward 60 and clear `review_queue`.
   **Finding:** all 11 pending rows are distinct Edinburgh awards flagged by title trigram (`0.569–0.603`) against
   different awards (The Garden Scholarship vs The Glenmore Postgraduate Scholarship, Minto Scholarship vs GREAT
   Scholarships 2027, The Sibbald Scholarship vs The Glenmore…, LLM European Law vs LLM Comparative Private Law);
@@ -829,7 +1099,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   **Impact:** pipeline code + tests; a destructive reload of the pipeline's own rows in the dev database (seed
   and accounts untouched); no schema change. Verification: unit cases, live run output, counts, full gate.
 
-- CR-14 (**pending**, proposed 2026-12-16) — deploy the app to Render and publish a landing page on GitHub Pages.
+- CR-14 (**approved** 2026-12-16) — deploy the app to Render and publish a landing page on GitHub Pages.
   **What:** (1) run `apps/web` on a Render Node web service as built (`pnpm build` → `pnpm start`, Node ≥22) with
   `DATABASE_URL`, `BETTER_AUTH_SECRET` and an https `NEXT_PUBLIC_SITE_URL`; the Resend pair optional;
   `HSTS_PRELOAD` stays off until the domain is permanently HTTPS; a `render.yaml` blueprint is added only if the
@@ -877,26 +1147,44 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   any other origin — including `127.0.0.1` — must set `NEXT_PUBLIC_SITE_URL` before sign-in works; the e2e suite
   moved to `localhost:3000` for this reason.
 - The onboarding form does not render language tests: a stored `languageTests` value is carried through a save,
-  but there is no control to enter it yet. The matcher reads need from the single tri-state answer and ignores
-  language tests entirely.
-- `BETTER_AUTH_SECRET` lives only in the untracked `.env` locally; the CI browser job generates an ephemeral
-  one per run. Better Auth refuses to sign or read a session on its default secret in production (the v0.3.0
-  Browser run failed on exactly that), so a deployment must set a persistent secret or sessions will not work at
-  all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL`; `pnpm deploy:check` names both if they are
-  missing (`scripts/deployment-rules.mjs`).
-- `profiles.user_id`, `applications.user_id` and `saved_filters.user_id` are plain text columns with no foreign
-  key to `user.id`: deleting an account leaves them behind. The e2e teardown deletes them explicitly; add the
-  FKs (with a cleanup) before accounts can be closed by a user.
+  but there is no control to enter test scores yet. The new "Languages you study in" picker is the language of
+  study (against award `language`), not test scores; the matcher still ignores language tests entirely.
+- `BETTER_AUTH_SECRET` is set by the human in the Render service and lives locally in the untracked `.env`; the
+  CI browser job generates an ephemeral one per run. Better Auth refuses to sign or read a session on its default
+  secret in production (the v0.3.0 Browser run failed on exactly that), so a deployment must set a persistent
+  secret or sessions will not work at all. `BETTER_AUTH_URL`/`baseURL` follows `NEXT_PUBLIC_SITE_URL`;
+  `pnpm deploy:check` names both if they are missing (`scripts/deployment-rules.mjs`).
+- `profiles.user_id`, `applications.user_id`, `saved_filters.user_id`, `reminders.user_id`,
+  `notifications.user_id` and `saved_scholarships.user_id` now cascade from `"user"(id)` (CR-16 migration `0003`),
+  so deleting an account removes its rows; the e2e cleanup script only deletes the user. `alert_digests.user_id`
+  is still a plain text column, but its row cascades through `saved_filter_id` and its account id matches the
+  owner of that filter. The dev orphans were deleted before applying the migration (0 remain).
 - The applications API and its six tracker child routes now require a same-origin `Origin` header on every
   mutation (a missing or foreign origin answers 403) and cap a JSON body at 16 KiB (413). A non-browser caller
   such as `curl` must send `Origin` explicitly; a same-origin XSS could still issue an accepted request, which
   is what the CSP is for. Saved-filter, profile, digest and reminder writes are server actions: they rely on
   Next's own origin check plus a 60/min per-account budget, and carry no separate token.
-- Rate limits are in-process fixed windows (`src/http/rate-limit.ts`): 120 requests/min per account on the
-  JSON API, 60/min per account on server actions, 30/min per address on auth POSTs. A multi-instance
-  deployment needs a shared store (for example Redis) before the budget is global; the client address comes
-  from `X-Forwarded-For`/`X-Real-IP`, so a host that does not set either collapses every visitor into one
-  bucket. A large shared network (NAT) also shares the auth budget.
+- Rate limits are shared fixed windows in Postgres (`rate_limits`, `src/http/rate-limit.ts`): 120 requests/min
+  per account on the JSON API, 60/min per account on server actions, 30/min per address on auth POSTs. One atomic
+  upsert increments a live window or resets an expired one, so the budgets hold across instances and restarts;
+  store failures fail closed (API/auth 500, actions ask to try again). Expired rows are overwritten only when
+  their bucket is hit again and unused rows remain until cleaned, so the table grows with distinct buckets until a
+  cleanup job exists. The auth client address comes from `X-Forwarded-For`/`X-Real-IP`, so a host that sets
+  neither collapses every visitor into one bucket and a large shared network (NAT) shares the auth budget.
+- The live deployment is a Render free web service tracking `main` at `https://bursary-s0yy.onrender.com`
+  (`NEXT_PUBLIC_SITE_URL` set to that origin, rebuilt with a cleared cache after the value was added because it
+  is inlined at build time). The free plan spins an idle instance down, so the first request waits for a restart;
+  the Postgres rate-limit rows and sessions survive it. On Render Better Auth logs "Rate limiting could not
+  determine a client IP and is falling back to a single shared per-path bucket": Render's proxy headers are not
+  among Better Auth's trusted defaults, so Better Auth's built-in limiter shares one bucket while our own
+  Postgres limiter still keys on `X-Forwarded-For`/`X-Real-IP`. Configuring `advanced.ipAddress` in
+  `apps/web/src/auth/server.ts` would be a code change and need a CR. No Resend pair is set on Render or in
+  GitHub, so console transport applies; `HSTS_PRELOAD` is unset.
+- The landing page publishes from `site/` through `.github/workflows/pages.yml` on pushes to `main` that touch
+  the site, the script or the workflow, replacing the `__LIVE_APP_URL__` sentinel with the repository variable
+  `NEXT_PUBLIC_SITE_URL` at `https://archanagaur175-glitch.github.io/bursary/`. It has no JavaScript, sets no
+  cookies and makes no runtime requests; the workflow fails rather than publishing a dead link if the variable
+  is missing or not an https origin.
 - The root layout reads `headers()` for the CSP nonce, so every HTML route is dynamic (`ƒ`), including
   `/_not-found`; `icon.svg` and `robots.txt` stay static. This is the cost of a nonce rather than a hash; a
   hash-based policy could make the shell static again.
@@ -909,19 +1197,20 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - Zod's JIT is disabled in `packages/schema/src/zod.ts` because its `Function("")` probe is an eval attempt
   that a strict CSP blocks and Chrome reports. Parsing stays correct; it simply uses the interpreted path on
   both server and client at this catalogue size.
-- `pnpm audit --prod` reports one moderate advisory (GHSA-67mh-4wv8-2f99, `esbuild <=0.24.2`) reached through
-  `better-auth > drizzle-kit > @esbuild-kit/esm-loader`. It affects the esbuild development server, not a
-  production request path; no override was added (a dependency change needs a CR). Re-check when
-  `better-auth` or `drizzle-kit` updates.
+- `pnpm audit --prod` is clean after CR-16 step 5 (D061): `pnpm-workspace.yaml` overrides the transitive
+  `esbuild@0.18.20` under `@esbuild-kit/core-utils` to the patched `0.25.12` that drizzle-kit already uses.
+  `drizzle-kit@0.31.11` still depends on the legacy `@esbuild-kit/esm-loader`, so re-check the override when
+  `better-auth`/`drizzle-kit` updates.
 - Reminder delivery is scheduled: `.github/workflows/cron.yml` runs `pnpm job:alerts` daily at `17 5 * * *` and
   delivers every due reminder unscoped through `deliverDueReminders`, followed by weekly digests; the
   signed-in `deliverRemindersAction` still sends the account's own due rows on demand. A reminder that fails
   stays `scheduled` with no attempt count, and the run stops at 50 rows; a successful run through the console
   transport marks the row `sent` even though the message only reached the server log (the action says so). The
-  workflow needs `secrets.DATABASE_URL` and the optional `secrets.RESEND_API_KEY`/`MAIL_FROM` for real mail
-  (without them the console transport applies); `vars.NEXT_PUBLIC_SITE_URL` sets the origin used in links and
-  falls back to `http://localhost:3000`. There is no bounce, unsubscribe or in-app channel yet (`channel` is
-  stored, only `email` is sent). A reminder keeps the instant derived from the saved deadline; a later
+  repository holds `secrets.DATABASE_URL` and `vars.NEXT_PUBLIC_SITE_URL`; the optional
+  `secrets.RESEND_API_KEY`/`MAIL_FROM` are still unset, so the console transport applies (they are needed for
+  real mail); `vars.NEXT_PUBLIC_SITE_URL` sets the origin used in links and falls back to
+  `http://localhost:3000`. There is no bounce, unsubscribe or in-app channel yet (`channel` is stored, only
+  `email` is sent). A reminder keeps the instant derived from the saved deadline; a later
   catalogue rollover does not move it (D041).
 - The calendar export is date-only and has no `VTIMEZONE`: an all-day event with an exclusive `DTEND` is read in
   the viewer's zone, which is what a deadline means, and the alarms are absolute UTC instants. There is no
@@ -958,44 +1247,52 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - `/s/[slug]` and the drawer start the detail loader and the viewer's application state together; the detail
   loader measured 229 ms and the owned-row query 149 ms average against Neon, and a server total was 107 ms
   over 5 runs. The session lookup still precedes the owned-row query on a signed-in detail visit, so the page
-  waits for two latencies; the catalogue is now 47, so re-measure at the larger size.
+  waits for two latencies; the catalogue is now 77, so re-measure at the larger size.
 - `/matches` scores every live award in process and shows the best 50. The candidate load measured 121 ms at 22
-  rows on 2026-12-14; the catalogue is now 47, and the ranker's in-process time is not separately asserted.
+  rows on 2026-12-14; the catalogue is now 77, and the ranker's in-process time is not separately asserted.
   Re-measure at the larger size; a hard mismatch removes an award, while a soft preference only moves it down.
-- No committed award names a field in `eligibility.disciplines`, so the field-of-study criterion is `unknown` for
-  every current row and the profile's field choices change no score yet. The criterion stays because the pipeline
-  can populate it; the seed is the gap.
-- The matcher reads level, citizenship, residency, GPA, age, destination, field and need. It ignores
-  `institutions`, `tags_required`/`tags_any`, `language` and the applicant's language tests, because the profile
-  has no institution or tag field and the award's `language` list names languages, not scores.
-- The catalogue is 47 live awards (22 hand-verified seed rows with `source_id IS NULL` plus 25 Edinburgh rows from
-  the pipeline) against the 60 plan target. The seed stays 22 until more pages are fetched in-session; the
-  pipeline is now the growth path, but only for the approved Edinburgh host.
-- There are two extractors: the deterministic Edinburgh reader (D053) and `MockExtractor` (CR-5, still used by
-  the offline fixture chain). The Edinburgh reader skips a page that states no effort level or no level, refuses
-  "to be confirmed", past-year and top-up amounts, and leaves a deadline with two distinct stated dates null, so
-  its coverage is deliberately conservative.
+- The 9 DAAD rows that name fields carry ISCED-F broad discipline names with evidence, so the field-of-study
+  criterion can score on them when a profile picks a matching broad field; the seed rows and the other live rows
+  still leave it `unknown`. CR-16 step 4 wired `institutions` and "languages you study in" (D060): the profile
+  stores up to 50 named institutions and 12 offered study languages, the matcher scores each as a 5-point soft
+  criterion (case-insensitive institution names; language code or plain name against `eligibility.language`), and
+  the DAAD reader already captures institutions/disciplines/language with verbatim evidence (DAAD states language
+  on 2 rows and institutions on 1 row). Edinburgh pages state no broad discipline or language of instruction, so
+  those stay unknown. `tags_required`/`tags_any` remain ignored and unknown until an applicant-side tag concept
+  exists.
+- The catalogue is 77 live awards (22 hand-verified seed rows with `source_id IS NULL` + 34 Edinburgh + 21 DAAD
+  from the pipeline) against the 60 plan target. The seed stays 22 until more pages are fetched in-session; the
+  pipeline is now the growth path for the approved Edinburgh and DAAD hosts.
+- There are three shipped readers: the deterministic Edinburgh reader (D053), the deterministic DAAD reader
+  (D057) and `RoutedExtractor` choosing by host (plus `MockExtractor`, CR-5, still used by the offline fixture
+  chain). Both readers skip a page that states no effort level or no level; Edinburgh also refuses "to be
+  confirmed", past-year and top-up amounts, and leaves a deadline with two distinct stated dates null; DAAD
+  leaves deadlines null (the detail pages state none) and reads an amount only from the `Value` section with one
+  monthly cue. Their coverage is deliberately conservative.
 - The scheduled pipeline job persists what it can prove: registry rows in `sources`, crawl state in
   `source_documents`, one `verification_events` row per candidate plus `unreachable` events for failed or
   skipped fetches, accepted scholarships with eligibility, evidence and cycles, pending and deduplicated
-  `review_queue` rows, and rollover changes. It runs `EdinburghExtractor`, crawls breadth-first within the
-  Edinburgh host (five levels/150 pages per source per run, one limiter and robots cache per origin), and the
-  two other sources still crawl their entry page only. `--today <YYYY-MM-DD>` overrides the rollover day for a
-  manual run. A corrected extractor cannot re-insert an existing URL, so a re-run needs the source's prior rows
-  deleted first. `pnpm job:alerts` bundles the web alerts entry to git-ignored `apps/web/.jobs/alerts.mjs` with
-  esbuild and workspace packages external. The workflow only runs on the default branch (schedules and
-  `workflow_dispatch`); its `DATABASE_URL` secret is the trust boundary, and a fork or clone can dispatch only
-  after configuring its own repository secrets.
+  `review_queue` rows, and rollover changes. It runs `RoutedExtractor`, crawls breadth-first within each
+  approved host (five levels/150 pages per source per run, one limiter and robots cache per origin); Edinburgh
+  follows funding links and DAAD follows entry → `scholarships.js` → 59 detail pages, while EACEA still crawls
+  its entry page only. `--today <YYYY-MM-DD>` overrides the rollover day for a manual run. A corrected extractor
+  cannot re-insert an existing URL, so a re-run needs the source's prior rows deleted first. The DAAD script
+  answers 304 on a rerun, which skips discovery (no detail pages) until its `source_documents` row is removed.
+  `pnpm job:alerts` bundles the web alerts entry to git-ignored `apps/web/.jobs/alerts.mjs` with esbuild and
+  workspace packages external. The workflow only runs on the default branch (schedules and `workflow_dispatch`);
+  its `DATABASE_URL` secret is the trust boundary, and a fork or clone can dispatch only after configuring its
+  own repository secrets.
 - The review CLI is read/resolve only: `review approve` records the decision on the queue row and never publishes,
   merges or edits a scholarship, so the catalogue still grows only through the pipeline's verified write path
   (P4-T06). `resolved_by` is a free-text `--actor` that defaults to `admin` and is not authenticated — the
   `DATABASE_URL` holder is the trust boundary, so the column records an asserted name, not a proven identity.
   There is deliberately no web admin page or role column; adding either is a new auth surface and needs a CR.
-  The first live run left **11** pending near-duplicate review items (candidates between the 0.55 review and 0.9
-  duplicate trigram thresholds); `review list` shows them and they stay pending until an operator resolves them.
-- The Edinburgh funding pages carry no scholarship JSON-LD, so reading them needs the deterministic same-host
-  extractor (D053) rather than the JSON-LD/RSS parsers; the DAAD `scholarships.js` data file remains the other
-  possible source. A third-party HTML parser would be a new dependency and need a CR.
+  The 6 live DAAD review items were resolved 5 approved + 1 merged, leaving no pending rows. Resolved decisions
+  are not consulted by dedupe, so a later DAAD script change that re-crawls the detail pages would queue the same
+  five distinct near-duplicates again and they remain unpublished (approval touches only the queue row).
+- The Edinburgh and DAAD funding pages carry no scholarship JSON-LD, so reading them needs the deterministic
+  same-host extractors (D053, D057) rather than the JSON-LD/RSS parsers. A third-party HTML parser would be a new
+  dependency and need a CR.
 - EACEA sends no validators and Edinburgh answers `200` despite `If-None-Match`; hashing still detects change.
 - robots.txt parsing and claim checks exist twice (`packages/db/src/seed/*` and `packages/pipeline/src/*`);
   consolidate when the one-off seed scripts retire.
@@ -1025,7 +1322,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - Canonical links, `og:url` and the JSON-LD `url` come from `NEXT_PUBLIC_SITE_URL`; unset, they fall back to
   `http://localhost:3000` (honest for local builds, wrong for a public deployment). A deployment must set it —
   `pnpm deploy:check` reports the fallback — and `pnpm build` inlines it, so changing it needs a rebuild rather
-  than a restart.
+  than a restart. The Render deployment sets it to `https://bursary-s0yy.onrender.com`.
 - `next/og`'s Satori build in Next 16.5 cannot parse a variable font (fontkit never reads `name`, so every
   `fvar` table throws); `src/fonts/static.ts` flattens each face to its default instance, so only the default
   weight is drawn. Drop the flattening when the renderer reads `fvar`.

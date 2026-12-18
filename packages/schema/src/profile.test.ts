@@ -14,6 +14,28 @@ describe("profile input contract", () => {
     expect(parsed.languageTests).toBeNull();
     expect(parsed.studyCountries).toEqual([]);
     expect(parsed.disciplines).toEqual([]);
+    expect(parsed.institutions).toEqual([]);
+    expect(parsed.studyLanguages).toEqual([]);
+  });
+
+  it("accepts institutions as trimmed text and languages from the offered codes", () => {
+    const parsed = profileInputSchema.parse({
+      institutions: ["  University of Edinburgh  "],
+      studyLanguages: ["en", "de"],
+    });
+
+    expect(parsed.institutions).toEqual(["University of Edinburgh"]);
+    expect(parsed.studyLanguages).toEqual(["en", "de"]);
+  });
+
+  it("rejects a language code outside the offered list and overlong lists", () => {
+    expect(profileInputSchema.safeParse({ studyLanguages: ["xx"] }).success).toBe(false);
+    expect(profileInputSchema.safeParse({ studyLanguages: ["EN"] }).success).toBe(false);
+    expect(
+      profileInputSchema.safeParse({ institutions: Array.from({ length: 51 }, () => "School") })
+        .success,
+    ).toBe(false);
+    expect(profileInputSchema.safeParse({ institutions: ["   "] }).success).toBe(false);
   });
 
   it("keeps a fractional GPA against its scale", () => {
@@ -83,8 +105,21 @@ describe("stored profile contract", () => {
     const parsed = profileSchema.parse(row);
 
     expect(parsed.disciplines).toBeNull();
+    expect(parsed.institutions).toBeNull();
+    expect(parsed.studyLanguages).toBeNull();
     expect(parsed.residency).toBeNull();
     expect(parsed.studyCountries).toEqual(["DE", "NL"]);
+  });
+
+  it("accepts stated institutions and study languages on a stored row", () => {
+    const parsed = profileSchema.parse({
+      ...row,
+      institutions: ["University of Edinburgh"],
+      studyLanguages: ["en", "ja"],
+    });
+
+    expect(parsed.institutions).toEqual(["University of Edinburgh"]);
+    expect(parsed.studyLanguages).toEqual(["en", "ja"]);
   });
 
   it("requires the user id and both timestamps", () => {

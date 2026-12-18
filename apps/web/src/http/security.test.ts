@@ -4,48 +4,6 @@ import { readJson } from "./body";
 import { contentSecurityPolicy, isSecureRequest } from "./csp";
 import { clientKey } from "./limiters";
 import { isSameOrigin } from "./origin";
-import { FixedWindowLimiter } from "./rate-limit";
-
-describe("the fixed-window limiter", () => {
-  it("allows the budget, refuses the next call and says when to retry", () => {
-    const limiter = new FixedWindowLimiter(2, 60_000);
-
-    expect(limiter.check("account", 1_000)).toMatchObject({ allowed: true, remaining: 1 });
-    expect(limiter.check("account", 1_000)).toMatchObject({ allowed: true, remaining: 0 });
-    expect(limiter.check("account", 31_000)).toEqual({
-      allowed: false,
-      remaining: 0,
-      retryAfterSeconds: 30,
-    });
-  });
-
-  it("starts a fresh window when the old one has passed", () => {
-    const limiter = new FixedWindowLimiter(1, 1_000);
-
-    expect(limiter.check("account", 0).allowed).toBe(true);
-    expect(limiter.check("account", 999).allowed).toBe(false);
-    expect(limiter.check("account", 1_000).allowed).toBe(true);
-  });
-
-  it("keeps accounts independent", () => {
-    const limiter = new FixedWindowLimiter(1, 60_000);
-
-    expect(limiter.check("one", 0).allowed).toBe(true);
-    expect(limiter.check("two", 0).allowed).toBe(true);
-    expect(limiter.check("one", 0).allowed).toBe(false);
-  });
-
-  it("drops the oldest key instead of growing without a cap", () => {
-    const limiter = new FixedWindowLimiter(1, 60_000, 2);
-
-    limiter.check("one", 0);
-    limiter.check("two", 0);
-    limiter.check("three", 0);
-
-    // "one" was evicted, so it starts a new window instead of being refused.
-    expect(limiter.check("one", 0).allowed).toBe(true);
-  });
-});
 
 describe("the same-origin check", () => {
   const request = (url: string, origin?: string): Request => {
@@ -54,21 +12,23 @@ describe("the same-origin check", () => {
   };
 
   it("accepts our own origin and the request's own origin", () => {
-    expect(isSameOrigin(request("http://localhost:3000/api/applications", "http://localhost:3000"))).toBe(
-      true,
-    );
-    expect(isSameOrigin(request("http://127.0.0.1:3000/api/applications", "http://127.0.0.1:3000"))).toBe(
-      true,
-    );
+    expect(
+      isSameOrigin(request("http://localhost:3000/api/applications", "http://localhost:3000")),
+    ).toBe(true);
+    expect(
+      isSameOrigin(request("http://127.0.0.1:3000/api/applications", "http://127.0.0.1:3000")),
+    ).toBe(true);
   });
 
   it("refuses another origin, a missing origin and the opaque null origin", () => {
-    expect(isSameOrigin(request("http://localhost:3000/api/applications", "https://evil.example"))).toBe(
-      false,
-    );
+    expect(
+      isSameOrigin(request("http://localhost:3000/api/applications", "https://evil.example")),
+    ).toBe(false);
     expect(isSameOrigin(request("http://localhost:3000/api/applications"))).toBe(false);
     expect(isSameOrigin(request("http://localhost:3000/api/applications", "null"))).toBe(false);
-    expect(isSameOrigin(request("http://localhost:3000/api/applications", "not a url"))).toBe(false);
+    expect(isSameOrigin(request("http://localhost:3000/api/applications", "not a url"))).toBe(
+      false,
+    );
   });
 });
 

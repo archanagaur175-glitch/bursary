@@ -7,7 +7,7 @@
  */
 import type { EducationLevel } from "@bursary/schema";
 
-import { countryName, LEVEL_LABELS } from "../search/labels";
+import { countryName, languageName, LEVEL_LABELS } from "../search/labels";
 
 import type { MatchCriterion, MatchEligibility, MatchProfile, MatchState } from "./evaluate";
 
@@ -27,6 +27,8 @@ export const CRITERIA: Record<MatchCriterion, { readonly label: string; readonly
     age: { label: "Age", hard: true },
     studyCountry: { label: "Study destination", hard: false },
     discipline: { label: "Field of study", hard: false },
+    institution: { label: "Institution", hard: false },
+    language: { label: "Language of study", hard: false },
     need: { label: "Need-based funding", hard: false },
   };
 
@@ -52,10 +54,19 @@ function hasStatedList(values: readonly string[] | null): boolean {
   return (values?.length ?? 0) > 0;
 }
 
-function overlap(profile: readonly string[] | null, award: readonly string[]): string[] {
+function overlap(
+  profile: readonly string[] | null,
+  award: readonly string[],
+  key: (value: string) => string = normalise,
+): string[] {
   if (!profile) return [];
-  const wanted = new Map(profile.map((value) => [normalise(value), value]));
-  return award.filter((value) => wanted.has(normalise(value)));
+  const wanted = new Set(profile.map(key));
+  return award.filter((value) => wanted.has(key(value)));
+}
+
+/** A code and its plain name compare as the same language ("en" and "English"). */
+function languageKey(value: string): string {
+  return languageName(value).toLowerCase();
 }
 
 export const levelCheck: Check = (profile, eligibility) => {
@@ -212,6 +223,49 @@ export const disciplineCheck: Check = (profile, eligibility) => {
     : {
         state: "mismatch",
         detail: `The award names ${joinNames(eligibility.disciplines)}, not your chosen field.`,
+      };
+};
+
+export const institutionCheck: Check = (profile, eligibility) => {
+  if (!hasStatedList(profile.institutions)) {
+    return { state: "unknown", detail: "You have not named any institutions." };
+  }
+  if (eligibility.institutions.length === 0) {
+    return { state: "unknown", detail: "The award does not name an institution." };
+  }
+
+  const shared = overlap(profile.institutions, eligibility.institutions);
+  return shared.length > 0
+    ? {
+        state: "match",
+        detail: `The award names ${joinNames(shared)}, one of your chosen institutions.`,
+      }
+    : {
+        state: "mismatch",
+        detail: `The award names ${joinNames(eligibility.institutions)}, not one of your chosen institutions.`,
+      };
+};
+
+export const languageCheck: Check = (profile, eligibility) => {
+  if (!hasStatedList(profile.studyLanguages)) {
+    return { state: "unknown", detail: "You have not chosen any languages of study." };
+  }
+  if (eligibility.language.length === 0) {
+    return { state: "unknown", detail: "The award does not state a language of study." };
+  }
+
+  const shared = overlap(profile.studyLanguages, eligibility.language, languageKey);
+  return shared.length > 0
+    ? {
+        state: "match",
+        detail: `The award states ${joinNames(shared, languageName)}, one of the languages you study in.`,
+      }
+    : {
+        state: "mismatch",
+        detail: `The award states ${joinNames(
+          eligibility.language,
+          languageName,
+        )}; you chose ${joinNames(profile.studyLanguages ?? [], languageName)}.`,
       };
 };
 

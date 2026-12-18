@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+
+import { classifyEffort } from "../normalize/effort.js";
+import { clip, snippetAt, snippetFor, splitSentences } from "./text.js";
+
+describe("text helpers", () => {
+  it("keeps an abbreviation from ending a sentence", () => {
+    const text = "Bring transcripts (e.g. your degree) and a CV. The deadline is in May.";
+    const sentences = splitSentences(text);
+
+    expect(sentences).toHaveLength(2);
+    expect(sentences[0]?.text).toBe("Bring transcripts (e.g. your degree) and a CV.");
+    expect(sentences[1]?.text).toBe("The deadline is in May.");
+  });
+
+  it("does not split times, decimals or initials inside words", () => {
+    const text = "Doors open at 11.00am. The average is 2.5 points. Read more at 11.30.";
+    const sentences = splitSentences(text);
+
+    expect(sentences).toHaveLength(3);
+    expect(sentences[0]?.text).toBe("Doors open at 11.00am.");
+    expect(sentences[1]?.text).toBe("The average is 2.5 points.");
+  });
+
+  it("splits on question marks and exclamation marks too", () => {
+    const sentences = splitSentences("Are you eligible? Yes! Apply by May.");
+
+    expect(sentences.map((entry) => entry.text)).toEqual([
+      "Are you eligible?",
+      "Yes!",
+      "Apply by May.",
+    ]);
+  });
+
+  it("bounds a snippet to 30 words and 380 characters", () => {
+    const text = `${"Context ".repeat(60)}The award is 1,400 euros ${"tail ".repeat(60)}`;
+    const snippet = snippetAt(text, text.indexOf("1,400"), "1,400".length);
+
+    expect(snippet.split(/\s+/).length).toBeLessThanOrEqual(30);
+    expect(snippet.length).toBeLessThanOrEqual(380);
+    expect(snippet).toContain("1,400");
+  });
+
+  it("returns the first match as a bounded snippet", () => {
+    const claim = snippetFor("The value is 1,400 euros per month.", /1,400 euros/);
+
+    expect(claim?.match).toBe("1,400 euros");
+    expect(claim?.snippet).toBe("The value is 1,400 euros per month.");
+  });
+
+  it("clips a summary at a word boundary", () => {
+    const clipped = clip("A long sentence ".repeat(30), 40);
+
+    expect(clipped.length).toBeLessThanOrEqual(40);
+    expect(clipped.endsWith("long")).toBe(true);
+  });
+});
+
+describe("extended essay wording", () => {
+  it("recognises a comprehensive statement about the applicant", () => {
+    expect(classifyEffort("Submit a comprehensive statement about your background.")).toBe("essay");
+    expect(classifyEffort("Include a detailed statement on your research plans.")).toBe("essay");
+  });
+
+  it("recognises a statement of reasons", () => {
+    expect(classifyEffort("Write a statement of reasons for your choice.")).toBe("essay");
+  });
+});

@@ -6,7 +6,7 @@ Hyper-tailored scholarship discovery and application tracking.
 
 > Status: `v1.1.0` — all four phases are released and deployed. The live catalogue runs at
 > [bursary-s0yy.onrender.com](https://bursary-s0yy.onrender.com) and the static landing page at
-> [archanagaur175-glitch.github.io/bursary](https://archanagaur175-glitch.github.io/bursary/). The catalogue (77
+> [archanagaur175-glitch.github.io/bursary](https://archanagaur175-glitch.github.io/bursary/). The catalogue (78
 > live awards), matching, tracker, alerts, the sourcing job and the deployment story are complete; a fork still
 > has to provide its own database, origin, secret and optional mail credentials, described in
 > [docs/deployment.md](docs/deployment.md).

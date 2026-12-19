@@ -1,31 +1,28 @@
-# STATUS (last updated: 2026-12-18T17:20:00Z)
+# STATUS (last updated: 2026-12-19T23:12:00Z)
 
 ## Active
 
-- Phase: release `v1.1.0` — CR-14, CR-15 and CR-16 are implemented; the release branch `release/1.1.0` is
-  merging to `main`, with the live app on Render at <https://bursary-s0yy.onrender.com> and the static landing
-  page on GitHub Pages at <https://archanagaur175-glitch.github.io/bursary/>.
-- Current task: release gate, merge to `main`, live verification of the rendered branch code and the Pages
-  landing page, tag `v1.1.0`. The human created the Render web service (tracking `main`, free instance, Node 22,
-  health check `/`) with `DATABASE_URL` (the live Neon database: 77 awards, 6 migrations, 0 users),
-  `BETTER_AUTH_SECRET` and `NEXT_PUBLIC_SITE_URL=https://bursary-s0yy.onrender.com`, added repository secret
-  `DATABASE_URL` and variable `NEXT_PUBLIC_SITE_URL`, and enabled GitHub Pages (Source: GitHub Actions). The
-  service first built `main` at `11d733e`; merging the release is what publishes CR-15/CR-16/CR-14 app code
-  there, and the Pages workflow (only on `main`) is what publishes `site/`.
-- Next Action: gate → commit docs → push `release/1.1.0` → merge `--no-ff` to `main` → wait for the Render
-  redeploy and the Pages workflow → fetch both live URLs → tag and push `v1.1.0`. Record the final fetch in
-  the Verification Log. No human action pending.
-- Resume Snapshot: P4 released as `v1.0.1` (D047–D055); CR-15 (D056–D057), CR-16 (D058–D062) and CR-14 (D063)
-  complete on `release/1.1.0`; human Render/Pages setup done and live app verified before the merge.
+- Phase: `v1.1.0` released — CR-14, CR-15 and CR-16 are merged to `main` (`c4616c7`), tagged `v1.1.0` and
+  deployed: the app runs at <https://bursary-s0yy.onrender.com> and the landing page at
+  <https://archanagaur175-glitch.github.io/bursary/>.
+- Current task: release closed. Post-merge CI on `c4616c7` is green (Verify and Browser 78/78 with axe and
+  Lighthouse), the Pages workflow published the landing page, the Render deployment answers on the branch code
+  and the first scheduled job on `main` succeeded. Render's free-tier incident (2026-12-18 17:31–21:48 UTC)
+  delayed the first post-merge fetch; it was resolved before verification.
+- Next Action: none. New scope — Resend credentials, Render client-IP configuration, email verification and
+  password reset — needs a CR or human action as recorded under Open Questions and Known Issues.
+- Resume Snapshot: v1.1.0 released; 78 live awards (22 seed + 35 Edinburgh + 21 DAAD); CI, Pages, Render and
+  the scheduled pipeline/alerts verified on `main`.
 
 ## Completed (newest first)
 
-- [x] CR-14 live deployment setup, verification and release (2026-12-18) — the human created the Render web
-  service and Pages, the app answered at <https://bursary-s0yy.onrender.com> with the live database (77 awards,
-  6 migrations), canonical/sitemap/robots on the Render origin, nonce CSP and security headers, working 404s
-  and OG card, and a self-cleaning `playwright-live-*@example.org` sign-up/sign-in/sign-out journey across
-  `/onboarding`, `/matches` and `/tracker`. `README.md` now names both live URLs; the release gate, merge to
-  `main`, Pages publish and tag `v1.1.0` close the release (details in the Verification Log).
+- [x] CR-14 live deployment setup, verification and release (2026-12-18/19) — the human created the Render web
+  service and Pages, the app answered at <https://bursary-s0yy.onrender.com> with the live database (77 awards
+  at setup, 78 after the first scheduled run; 6 migrations), canonical/sitemap/robots on the Render origin,
+  nonce CSP and security headers, working 404s and OG card, and a self-cleaning `playwright-live-*@example.org`
+  sign-up/sign-in/sign-out journey across `/onboarding`, `/matches` and `/tracker`. `README.md` now names both
+  live URLs; the release gate, merge to `main`, Pages publish, Render redeploy of the branch code, the first
+  scheduled job and tag `v1.1.0` close the release (details in the Verification Log).
 
 - [x] CR-16 item 3 — mail configuration and docs (2026-12-18) — configuration and documentation only, no code
   change (D062). `apps/web/src/mail/mailer.ts` already selects Resend over `fetch` when both `RESEND_API_KEY`
@@ -460,6 +457,33 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+Release v1.1.0 — final live verification, scheduled jobs and tag (2026-12-19):
+
+- Render's free-tier incident (`Free services not spinning up and delayed deploys for new free services`,
+  2026-12-18 17:31–21:48 UTC, all regions) made the first post-merge fetch answer `502` with
+  `x-render-routing: no-deploy` even though the deploy log reported `next start` ready on port 10000. The
+  incident was resolved at 21:48 UTC; after recovery the app answered on the branch code.
+- Live app (`https://bursary-s0yy.onrender.com`): `/` 200 with a fresh per-request nonce CSP, HSTS without
+  `preload`, canonical and `og:url` on the Render origin; `/sitemap.xml` 79 URLs (the index plus 78 awards) and
+  `/robots.txt` naming the Render sitemap with six disallows; `/s/great-scholarships-2027` 200 with
+  `MonetaryGrant` JSON-LD; OG card 200 `image/png` cached `s-maxage=86400`; unknown slug and unknown path 404;
+  a bad password answers 401 (origin trusted); a `playwright-live-*@example.org` sign-up returned 200 with a
+  session cookie, signed-in `/onboarding` 200 now renders `id="institutions"` and "Languages you study in"
+  (the CR-16 branch code), `/matches` and `/tracker` 200, sign-out 200; `cleanup-e2e` deleted the account and
+  rate-limit rows (0 users, 0 test rows).
+- Landing page (`https://archanagaur175-glitch.github.io/bursary/`): 200 with the call to action pointing at
+  `https://bursary-s0yy.onrender.com`, no `__LIVE_APP_URL__` sentinel, the meta CSP, no script tag, and
+  `styles.css`/`icon.svg` 200. Workflow `50346966880` (Landing page) succeeded on `c4616c7`.
+- Post-merge CI run `50346968415` on `c4616c7`: **success** — Verify (typecheck, lint, contrast, 119 files/838
+  tests, build, secret scan) and Browser (migrate, seeds, Playwright 78/78 with axe, Lighthouse).
+- First scheduled jobs run on `main` (`50477918497`, 2026-12-19 10:46 UTC) succeeded with the repository
+  secret: pipeline 3 sources, 152 crawled, 150 parsed, 2 failed (DAAD entry HTTP 503, known AHRC dead link
+  404), 40 candidates, 1 accepted, 39 duplicates, 0 rejected, 0 review items, 9 rollover changes; accepted
+  `john-fisher-high-performance-computing-hpc-masters-scholarships`. Alerts: 0 due reminders and 0 digest
+  filters (no accounts), console transport. Live Neon after the run: **78** non-deleted awards (22 seed + 35
+  Edinburgh + 21 DAAD), 6 migrations, 0 users.
+- Tag `v1.1.0` (annotated, tag object `f09a181`) is on merge `c4616c7` and was pushed to `origin`.
 
 Release v1.1.0 — CR-14 live deployment and release gate (2026-12-18):
 
@@ -1055,7 +1079,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
   fetches (Oxford, Melbourne, Monash return HTTP 403), pages that state no `effort`, and pages with no stated
   level; they stay dropped rather than guessed (CR-10 option A). The pipeline now adds live records beside the
-  seed, so the catalogue is 77 while the hand-verified seed is still 22.
+  seed, so the catalogue is 78 while the hand-verified seed is still 22.
 
 ## Change Requests (pending / approved / rejected)
 
@@ -1247,9 +1271,9 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - `/s/[slug]` and the drawer start the detail loader and the viewer's application state together; the detail
   loader measured 229 ms and the owned-row query 149 ms average against Neon, and a server total was 107 ms
   over 5 runs. The session lookup still precedes the owned-row query on a signed-in detail visit, so the page
-  waits for two latencies; the catalogue is now 77, so re-measure at the larger size.
+  waits for two latencies; the catalogue is now 78, so re-measure at the larger size.
 - `/matches` scores every live award in process and shows the best 50. The candidate load measured 121 ms at 22
-  rows on 2026-12-14; the catalogue is now 77, and the ranker's in-process time is not separately asserted.
+  rows on 2026-12-14; the catalogue is now 78, and the ranker's in-process time is not separately asserted.
   Re-measure at the larger size; a hard mismatch removes an award, while a soft preference only moves it down.
 - The 9 DAAD rows that name fields carry ISCED-F broad discipline names with evidence, so the field-of-study
   criterion can score on them when a profile picks a matching broad field; the seed rows and the other live rows
@@ -1260,7 +1284,7 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   on 2 rows and institutions on 1 row). Edinburgh pages state no broad discipline or language of instruction, so
   those stay unknown. `tags_required`/`tags_any` remain ignored and unknown until an applicant-side tag concept
   exists.
-- The catalogue is 77 live awards (22 hand-verified seed rows with `source_id IS NULL` + 34 Edinburgh + 21 DAAD
+- The catalogue is 78 live awards (22 hand-verified seed rows with `source_id IS NULL` + 35 Edinburgh + 21 DAAD
   from the pipeline) against the 60 plan target. The seed stays 22 until more pages are fetched in-session; the
   pipeline is now the growth path for the approved Edinburgh and DAAD hosts.
 - There are three shipped readers: the deterministic Edinburgh reader (D053), the deterministic DAAD reader

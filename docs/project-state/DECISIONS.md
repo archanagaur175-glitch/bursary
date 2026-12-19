@@ -23,11 +23,13 @@ Newest first. Each decision records what, why, and any consequence.
   committed because the documented dashboard fields cover Node 22, the build/start commands and the
   environment variables. `docs/deployment.md` gains the Render steps, the Pages setup and their limits,
   `README.md` points to the deployment shape, and `tests/pages-site.test.ts` proves the static-file layout,
-  CSP/no-JS rules, origin validation, placeholder replacement and the workflow's upload path. Real fetches
-  of the app and the Pages URL remain pending until the human creates the Render service with
-  `DATABASE_URL`, `BETTER_AUTH_SECRET` and an https `NEXT_PUBLIC_SITE_URL`, adds the repository secret
-  `DATABASE_URL` and variable `NEXT_PUBLIC_SITE_URL` (plus optional mail secrets), and enables Pages. No
-  dependency, schema or product-code change.
+  CSP/no-JS rules, origin validation, placeholder replacement and the workflow's upload path. The human then
+  created the Render service with `DATABASE_URL`, `BETTER_AUTH_SECRET` and an https `NEXT_PUBLIC_SITE_URL`,
+  added the repository secret `DATABASE_URL` and variable `NEXT_PUBLIC_SITE_URL` (plus optional mail secrets),
+  and enabled Pages, which unblocked the real fetches described next. No dependency, schema or product-code
+  change. Both URLs were fetched after the release merge: the Pages workflow
+  published the landing page with the Render origin injected, and the app answered on the `v1.1.0` branch code
+  (CR-16 onboarding fields present) once Render's 2026-12-18 free-tier incident was resolved.
 
 ## D062 — Mail is runtime configuration only, and the guide states both-or-neither explicitly (CR-16)
 

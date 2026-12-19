@@ -86,6 +86,37 @@ describe("stated benefit phrases", () => {
     });
     expect(valueTextClaim("Nothing about benefits here.")).toBeNull();
   });
+
+  it("recognises waivers, housing, materials and cost-of-attendance benefits", () => {
+    expect(statedValuePhrase("The award covers a full tuition waiver.")).toBe(
+      "full tuition waiver",
+    );
+    expect(statedValuePhrase("It provides housing and course materials.")).toBe(
+      "housing and course materials",
+    );
+    expect(statedValuePhrase("The scholarship funds room and board.")).toBe("room and board");
+    expect(statedValuePhrase("The package covers the full cost of attendance.")).toBe(
+      "full cost of attendance",
+    );
+    expect(statedValuePhrase("It pays educational expenses up to the limit.")).toBe(
+      "educational expenses",
+    );
+    expect(statedValuePhrase("A living stipend is included.")).toBe("living stipend");
+  });
+
+  it("refuses locally negated benefits but keeps a later positive clause", () => {
+    expect(statedValuePhrase("The scholarship does not cover full tuition fees.")).toBeNull();
+    expect(statedValuePhrase("No stipend is provided.")).toBeNull();
+    expect(
+      statedValuePhrase("There is no application fee, and the award covers full tuition."),
+    ).toBe("full tuition");
+    expect(
+      statedValuePhrase("It does not cover books, but provides housing and a monthly stipend."),
+    ).toBe("housing and a monthly stipend");
+    expect(
+      statedValuePhrase("The award does not cover books, housing or full tuition fees."),
+    ).toBeNull();
+  });
 });
 
 describe("extended essay wording", () => {

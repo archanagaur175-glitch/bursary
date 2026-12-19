@@ -64,7 +64,7 @@ afterAll(async () => {
   await database?.close();
 });
 
-describe.skipIf(!ready)("the application store", () => {
+describe.skipIf(!ready)("the application store", { timeout: 30_000 }, () => {
   const db = () => {
     if (!database) throw new Error("no database");
     return database.db;

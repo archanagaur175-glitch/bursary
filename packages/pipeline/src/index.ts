@@ -66,9 +66,49 @@ export {
   type DaadPage,
   type DaadSection,
 } from "./extract/daad/index.js";
-export { RoutedExtractor, extractorForUrl, isDaadHost } from "./extract/registry.js";
+export {
+  GENERIC_HOST_CONFIGS,
+  GenericHtmlExtractor,
+  canonicalHostFor,
+  configForUrl,
+  countryCodesFromList,
+  discoverGenericLinks,
+  extractAmount,
+  extractCountries,
+  extractDeadline,
+  extractLevels,
+  extractMerit,
+  extractNeed,
+  extractStudyCountries,
+  extractValueText,
+  inferAwardType,
+  inferRecurrence,
+  normalizeHost,
+  pathMatchesPrefix,
+  readGenericPage,
+  splitDeadlineSentences,
+  statusFor,
+  type AmountClaim,
+  type BooleanClaim,
+  type CountriesResult,
+  type CountryClaim,
+  type DeadlineClaim,
+  type DeadlineOptions,
+  type GenericExtractorOptions,
+  type GenericHostConfig,
+  type GenericPage,
+  type LevelClaim,
+  type StudyCountryRule,
+} from "./extract/generic/index.js";
+export {
+  RoutedExtractor,
+  extractorForUrl,
+  isDaadHost,
+  isEdinburghHost,
+  type ExtractorRoutingOptions,
+} from "./extract/registry.js";
 export type { DiscoverInput, ExtractInput, Extractor } from "./extract/types.js";
-export { snippetStatesCurrency, snippetStatesNumber } from "./verify/claims.js";
+export { snippetStatesCurrency, snippetStatesNumber, snippetStatesText } from "./verify/claims.js";
 export { verifyExtraction, type VerificationResult } from "./verify/evidence.js";
 export {
   formatVerificationReport,

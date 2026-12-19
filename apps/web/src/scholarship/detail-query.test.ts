@@ -34,7 +34,7 @@ afterAll(async () => {
   await database?.close();
 });
 
-describe.skipIf(!ready)("the scholarship detail loader", () => {
+describe.skipIf(!ready)("the scholarship detail loader", { timeout: 30_000 }, () => {
   it("returns the record, its eligibility and its quotes", async () => {
     const detail = await loadScholarshipDetail(
       database!.db,

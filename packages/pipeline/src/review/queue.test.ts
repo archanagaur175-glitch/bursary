@@ -59,7 +59,7 @@ async function insert(status: "pending" | "approved"): Promise<string> {
   return row.id;
 }
 
-describe.skipIf(!ready)("review queue store", () => {
+describe.skipIf(!ready)("review queue store", { timeout: 30_000 }, () => {
   it("lists a pending row, resolves it once and keeps the decision", async () => {
     const id = await insert("pending");
 

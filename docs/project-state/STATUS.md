@@ -1,16 +1,17 @@
-# STATUS (last updated: 2026-12-19T18:29:32Z)
+# STATUS (last updated: 2026-12-20T01:15:00Z)
 
 ## Active
 
 - Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
   `v1.1.0` is the released baseline (78 live awards).
-- Current task: CR-17 step 3 complete — verifier/extractor policy accepts silent effort as `null` and any
-  stated value (numeric amount or verbatim `value_text`), while levels and a stated value stay required.
-- Next Action: CR-17 step 4 (`parse5` platform + generic reader), then step 5 (review option B), step 6
-  (scale ops), step 7 (US research table for human sign-off), step 8 (enable signed-off hosts and crawl in
-  batches), step 9 (perf re-measure at target), step 10 (gate).
-- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 state commit; CR-17 approved; D064/D065
-  written for the nullable contracts/migration and policy, D066+ pending implementation.
+- Current task: CR-17 step 4 complete — pinned `parse5@8.1.1` and added the generic evidence-backed HTML reader
+  with per-host configs and host routing; no host config is enabled before sign-off.
+- Next Action: CR-17 step 5 (review option B: auto-publish clear-new, auto-merge identity matches with audit
+  record, uncertain → queue, approving a queued candidate publishes it), then step 6 (scale ops), step 7
+  (US research table for human sign-off), step 8 (enable signed-off hosts and crawl in batches), step 9
+  (perf re-measure at target), step 10 (gate).
+- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 step 4 state commit; CR-17 approved;
+  D064/D065 written for the nullable contracts/migration and policy, D066 for the generic reader; step 5 next.
 
 ## CR-17 tasks
 
@@ -19,7 +20,7 @@
       non-numeric value with evidence); schema types and tests.
 - [x] 3. Policy in verifier/extractors: eligibility levels still strictly required; effort optional but
       preferred/prioritised; any stated value (numeric or text) accepted with verbatim snippet.
-- [ ] 4. `parse5` dependency + generic evidence-backed HTML reader with per-host configs and registry routing.
+- [x] 4. `parse5` dependency + generic evidence-backed HTML reader with per-host configs and registry routing.
 - [ ] 5. Review workflow option B: auto-publish clear-new, auto-merge identity matches with audit record,
       uncertain → queue; approving a queued candidate publishes it; cross-source rules.
 - [ ] 6. Scale operations: raise per-source caps, shard crawls across jobs, keep ≥1 s/host and robots checks.
@@ -29,6 +30,22 @@
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 4 — `parse5` generic evidence-backed HTML reader and registry routing (2026-12-20) — pinned
+  `parse5@8.1.1` (MIT, pure JS) in `packages/pipeline`; `extract/generic/` adds a per-host-config reader that
+  reads a detail page from configured selectors, prefers the content region as evidence scope when the supplied
+  page text contains it (falling back to page text), keeps silent effort `null`, accepts any stated value
+  (numeric amount or `value_text`), requires a stated level and value, and attaches verbatim snippets to every
+  non-null claim (levels, amount/currency, value text, deadline, citizenship/residency/exclusions, study
+  countries by rule, merit/need, award type/recurrence). `GENERIC_HOST_CONFIGS` is deliberately empty so no
+  host is enabled before robots/ToS sign-off. Shared changes: `normalizeDate` takes `{ dayFirst: false }`;
+  `splitSentences` treats month, degree and `U.S.`/`U.K.` abbreviations as sentence internals;
+  `snippetStatesCurrency` recognises attached currency tokens; `snippetStatesNumber` matches scaled wording
+  (`1.5 million`, `50 thousand`); `snippetStatesText` checks stated benefit phrases. `extractorForUrl`/
+  `RoutedExtractor` route DAAD → Edinburgh → configured generic host → Edinburgh fallback, with aliases checked
+  against configured hosts. Nine remote-Neon suites now carry the existing 30 s harness timeout so default
+  `pnpm test` does not time out on cold Neon connections. Tests: **129 files/918 tests** (pipeline 47
+  files/316 tests). No schema change.
 
 - [x] CR-17 step 3 — verifier/extractor policy (2026-12-19) — `snippetStatesText` checks that a stated
   `value_text` appears in its snippet (case/whitespace-normalised); the verifier now drops a mismatched
@@ -494,6 +511,23 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 4 — `parse5` generic reader and routing (2026-12-20):
+
+- `pnpm install --frozen-lockfile` → PASS (lockfile adds `parse5@8.1.1` only).
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm exec vitest run packages/pipeline` → PASS — **47 files, 316 tests** (generic reader unit suites for
+  config, selector, page, discovery, levels, deadline, amount, eligibility, inference and the main fixture,
+  plus shared claim/date/registry coverage: US-style fixture verifies `$25,000`/USD, `dayFirst: false` date
+  `03/04/2027` → `2027-03-04`, `ug`+`pg` levels, `U.S.` citizenship/residency, China exclusion, study country
+  rule, merit/need, `annual` recurrence and silent effort `null` with `outcome: "verified"` and no removed
+  evidence; value-text-only and stated-effort cases; no-level/no-value/no-required-selector skips;
+  content-region evidence scope excludes nav `$99,000`/PhD/personal-statement noise; page-text fallback;
+  offline `runEndToEnd` acceptance; routing precedence and generic discovery).
+- `pnpm test` → PASS — **129 files, 918 tests** after adding the existing `{ timeout: 30_000 }` harness budget
+  to the nine remaining remote-Neon `describe.skipIf(!ready)` suites (cold Neon connections exceeded the 5 s
+  default under parallel workers; repeated timed-out runs passed 129/129 at a 30 s timeout).
+- `pnpm prepush:check` → PASS before push.
 
 CR-17 step 3 — verifier/extractor policy (2026-12-19):
 
@@ -1370,12 +1404,15 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 - The catalogue is 78 live awards (22 hand-verified seed rows with `source_id IS NULL` + 35 Edinburgh + 21 DAAD
   from the pipeline) against the 60 plan target. The seed stays 22 until more pages are fetched in-session; the
   pipeline is now the growth path for the approved Edinburgh and DAAD hosts.
-- There are three shipped readers: the deterministic Edinburgh reader (D053), the deterministic DAAD reader
-  (D057) and `RoutedExtractor` choosing by host (plus `MockExtractor`, CR-5, still used by the offline fixture
-  chain). Both readers skip a page that states no effort level or no level; Edinburgh also refuses "to be
-  confirmed", past-year and top-up amounts, and leaves a deadline with two distinct stated dates null; DAAD
-  leaves deadlines null (the detail pages state none) and reads an amount only from the `Value` section with one
-  monthly cue. Their coverage is deliberately conservative.
+- There are four shipped readers: the deterministic Edinburgh reader (D053), the deterministic DAAD reader
+  (D057), the configured `GenericHtmlExtractor` (D066) and `RoutedExtractor` choosing by host (plus
+  `MockExtractor`, CR-5, still used by the offline fixture chain). The generic reader starts with an empty
+  `GENERIC_HOST_CONFIGS` registry so no host is enabled before its robots.txt/ToS findings are signed off.
+  Edinburgh, DAAD and the generic reader skip a page that states no level or no stated value; silent effort is
+  left null under CR-17. Edinburgh also refuses "to be confirmed", past-year and top-up amounts, and leaves a
+  deadline with two distinct stated dates null; DAAD leaves deadlines null (the detail pages state none) and
+  reads an amount only from the `Value` section with one monthly cue. Their coverage is deliberately
+  conservative.
 - The scheduled pipeline job persists what it can prove: registry rows in `sources`, crawl state in
   `source_documents`, one `verification_events` row per candidate plus `unreachable` events for failed or
   skipped fetches, accepted scholarships with eligibility, evidence and cycles, pending and deduplicated

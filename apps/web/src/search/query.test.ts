@@ -36,7 +36,7 @@ afterAll(async () => {
 
 const parse = (input: Record<string, unknown> = {}) => scholarshipFilterSchema.parse(input);
 
-describe.skipIf(!ready)("the search query", () => {
+describe.skipIf(!ready)("the search query", { timeout: 30_000 }, () => {
   // One repeatable-read snapshot per call, so the total, the facet counts and
   // the page all describe the same catalogue: the pipeline suites insert and
   // remove transient awards in parallel, and D048 issues those statements

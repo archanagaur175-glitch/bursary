@@ -4,8 +4,14 @@
  * Returns `YYYY-MM-DD` or null. Day-first is the default for ambiguous numeric
  * forms (`03/04/2027` is 3 April); a first component above 12 is read as the
  * day and a second component above 12 as the month, so `15/01/2027` and
- * `01/15/2027` both resolve. Impossible dates such as 30 February return null.
+ * `01/15/2027` both resolve. Callers in month-first locales can pass
+ * `{ dayFirst: false }` for numeric dates. Impossible dates such as 30 February
+ * return null.
  */
+export interface DateNormalizeOptions {
+  /** Interpret ambiguous numeric dates as month/day/year instead of day/month/year. */
+  dayFirst?: boolean;
+}
 const MONTHS: Record<string, number> = {
   january: 1,
   jan: 1,
@@ -61,7 +67,10 @@ function clean(raw: string): string {
     .trim();
 }
 
-export function normalizeDate(raw: string | null | undefined): string | null {
+export function normalizeDate(
+  raw: string | null | undefined,
+  options: DateNormalizeOptions = {},
+): string | null {
   if (!raw) return null;
   const text = clean(raw);
   if (text.length === 0) return null;
@@ -76,15 +85,15 @@ export function normalizeDate(raw: string | null | undefined): string | null {
     return format(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3]));
   }
 
-  const dayMonthYear =
-    /^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)\s*,?\s+(\d{4})$/i.exec(text);
+  const dayMonthYear = /^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+)\.?\s*,?\s+(\d{4})$/i.exec(
+    text,
+  );
   if (dayMonthYear) {
     const month = MONTHS[(dayMonthYear[2] ?? "").toLowerCase()];
     return month ? format(Number(dayMonthYear[3]), month, Number(dayMonthYear[1])) : null;
   }
 
-  const monthDayYear =
-    /^([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s+(\d{4})$/i.exec(text);
+  const monthDayYear = /^([a-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s+(\d{4})$/i.exec(text);
   if (monthDayYear) {
     const month = MONTHS[(monthDayYear[1] ?? "").toLowerCase()];
     return month ? format(Number(monthDayYear[3]), month, Number(monthDayYear[2])) : null;
@@ -97,7 +106,7 @@ export function normalizeDate(raw: string | null | undefined): string | null {
     const year = Number(numeric[3]);
     if (first > 12) return format(year, second, first);
     if (second > 12) return format(year, first, second);
-    return format(year, second, first);
+    return options.dayFirst === false ? format(year, first, second) : format(year, second, first);
   }
 
   return null;

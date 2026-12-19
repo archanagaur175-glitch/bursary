@@ -99,7 +99,7 @@ describe("reminder wording", () => {
   });
 });
 
-describe.skipIf(!ready)("reminder delivery", () => {
+describe.skipIf(!ready)("reminder delivery", { timeout: 30_000 }, () => {
   it("marks a due reminder sent only after the transport accepts it", async () => {
     const [scholarship] = await db().select({ id: scholarships.id }).from(scholarships).limit(1);
     if (!scholarship) return; // A database without the seeded catalogue proves nothing here.

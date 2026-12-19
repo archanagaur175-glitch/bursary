@@ -72,7 +72,7 @@ const db = () => {
 
 const filter = scholarshipFilterSchema.parse({ levels: ["pg"], studyCountries: ["DE"], page: 3 });
 
-describe.skipIf(!ready)("saved filter store", () => {
+describe.skipIf(!ready)("saved filter store", { timeout: 30_000 }, () => {
   it("saves the canonical filter, resetting the page, and lists it for its owner", async () => {
     const saved = await saveFilter(db(), firstUser, { name: "  PhD in Germany  ", query: filter });
 

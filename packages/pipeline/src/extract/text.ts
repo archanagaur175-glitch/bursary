@@ -15,7 +15,7 @@ export interface Sentence {
 }
 
 const ABBREVIATION =
-  /(?:^|[\s(["'])(?:e\.g\.|i\.e\.|resp\.|vs\.|approx\.|dr\.|prof\.|mr\.|mrs\.|ms\.|no\.|p\.|pp\.|fig\.)$/;
+  /(?:^|[\s(["'])(?:e\.g\.|i\.e\.|resp\.|vs\.|approx\.|dr\.|prof\.|mr\.|mrs\.|ms\.|no\.|p\.|pp\.|fig\.|jan\.|feb\.|mar\.|apr\.|jun\.|jul\.|aug\.|sep\.|sept\.|oct\.|nov\.|dec\.|u\.s\.|u\.k\.|ph\.d\.|m\.s\.|m\.a\.|m\.b\.a\.|b\.a\.|b\.s\.|ed\.d\.|d\.phil\.)$/;
 
 /**
  * Split visible text into sentences. A full stop only ends a sentence when
@@ -132,31 +132,54 @@ export function snippetFor(
  * value (CR-17, D065).
  */
 const VALUE_UNIT = [
+  "(?:full\\s+)?tuition\\s+(?:fee\\s+)?waiver",
+  "(?:full\\s+)?(?:tuition\\s+and\\s+)?fees?\\s+waiver",
   "(?:full\\s+)?tuition(?:\\s+(?:(?:and|&)\\s+)?fees?)?",
-  "(?:(?:monthly|annual|yearly)\\s+)?stipend",
+  "(?:(?:monthly|annual|yearly)\\s+)?(?:living\\s+)?stipend",
   "living\\s+(?:costs?|allowance|expenses?)",
+  "housing(?:\\s+(?:allowance|stipend|costs?|assistance))?",
+  "room\\s+(?:and|&)\\s+board(?:\\s+(?:allowance|stipend))?",
+  "(?:book|textbook|course)\\s+(?:allowance|materials?)",
+  "books?\\s+(?:and|&)\\s+(?:supplies|materials)",
+  "study\\s+materials",
   "maintenance(?:\\s+(?:grant|allowance|stipend))?",
   "travel\\s+(?:costs?|allowance|grant|expenses?)",
   "research\\s+(?:costs?|allowance|grant|expenses?)",
   "(?:health|medical)\\s+insurance",
   "accommodation(?:\\s+costs?)?",
-  "books?\\s+(?:and|&)\\s+(?:supplies|materials)",
-  "study\\s+materials",
+  "(?:full\\s+)?cost\\s+of\\s+attendance",
+  "educational\\s+(?:expenses?|costs?)",
   "full\\s+(?:scholarship|funding|ride)",
   "full[- ]ride",
 ].join("|");
 
-const VALUE_PHRASE = new RegExp(
-  `\\b(?:${VALUE_UNIT})(?:\\s*(?:,|and|&|plus|\\+)\\s*(?:a\\s+|an\\s+|the\\s+)?(?:${VALUE_UNIT}))*`,
-  "i",
-);
+const VALUE_PHRASE_SOURCE = `\\b(?:${VALUE_UNIT})(?:\\s*(?:,|and|&|plus|\\+)\\s*(?:a\\s+|an\\s+|the\\s+)?(?:${VALUE_UNIT}))*`;
 
-/** The verbatim benefit phrase in a sentence, or null when none is stated. */
+const VERBAL_NEGATION =
+  /\b(?:not|no|never|without|neither|nor|none|excludes?|excluding|ineligible|unavailable|doesn't|does not|do not|did not|will not|won't|cannot|can't|isn't|is not|aren't|are not)\b/i;
+
+/** The clause before a phrase, stopping at punctuation or a contrastive connector. */
+function clauseBefore(sentence: string, at: number): string {
+  const before = sentence.slice(0, at);
+  let cut = 0;
+  for (const boundary of before.matchAll(
+    /[.;:!?]|,\s*(?:and|but|while|whereas|however|although|though)\b/gi,
+  )) {
+    cut = (boundary.index ?? 0) + boundary[0].length;
+  }
+  return before.slice(cut);
+}
+
+/** The first stated benefit phrase in a sentence that is not locally negated. */
 export function statedValuePhrase(sentence: string): string | null {
-  const match = VALUE_PHRASE.exec(sentence);
-  if (!match) return null;
-  const phrase = match[0].replace(/\s+/g, " ").trim();
-  return phrase.length > 0 ? phrase : null;
+  const pattern = new RegExp(VALUE_PHRASE_SOURCE, "gi");
+  for (const match of sentence.matchAll(pattern)) {
+    const index = match.index ?? 0;
+    if (VERBAL_NEGATION.test(clauseBefore(sentence, index))) continue;
+    const phrase = match[0].replace(/\s+/g, " ").trim();
+    if (phrase.length > 0) return phrase;
+  }
+  return null;
 }
 
 export interface ValueTextClaim {

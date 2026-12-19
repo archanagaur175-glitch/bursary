@@ -11,8 +11,9 @@ describe("date normaliser", () => {
   it("reads written month names", () => {
     expect(normalizeDate("15 January 2027")).toBe("2027-01-15");
     expect(normalizeDate("15th Jan 2027")).toBe("2027-01-15");
+    expect(normalizeDate("15th of Jan, 2027")).toBe("2027-01-15");
+    expect(normalizeDate("Sept. 1st 2027")).toBe("2027-09-01");
     expect(normalizeDate("January 15, 2027")).toBe("2027-01-15");
-    expect(normalizeDate("Sept 1st 2027")).toBe("2027-09-01");
   });
 
   it("ignores a leading weekday", () => {
@@ -23,6 +24,7 @@ describe("date normaliser", () => {
     expect(normalizeDate("15/01/2027")).toBe("2027-01-15");
     expect(normalizeDate("01/15/2027")).toBe("2027-01-15");
     expect(normalizeDate("03/04/2027")).toBe("2027-04-03");
+    expect(normalizeDate("03/04/2027", { dayFirst: false })).toBe("2027-03-04");
     expect(normalizeDate("2027/01/15")).toBe("2027-01-15");
   });
 

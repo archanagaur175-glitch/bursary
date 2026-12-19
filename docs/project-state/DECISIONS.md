@@ -2,6 +2,35 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D066 — A pinned `parse5` platform and per-host generic reader extend extraction without enabling any host (CR-17)
+
+- Why: CR-17 targets 2,000 live awards from many official hosts with different page templates; hand-written
+  deterministic readers per host do not scale, and regex-only extraction risks unprovable claims. The approved
+  stack had no HTML parser, so CR-17 explicitly added a pinned pure-JS parser and a config-driven reader while
+  keeping the Edinburgh and DAAD readers. New hosts still need human sign-off on robots.txt/ToS findings before
+  they can be enabled, so the shipped config registry must be empty.
+- Consequence: `packages/pipeline/package.json` pins `parse5@8.1.1` (lockfile updated). `extract/generic/`
+  contains `config.ts` (`GenericHostConfig`: hosts, aliases only to configured hosts, discover/content/title/
+  summary/required selectors, detail/exclude path prefixes, provider fields, `studyCountryRules`, `dayFirst`;
+  `GENERIC_HOST_CONFIGS: readonly GenericHostConfig[] = []`; `canonicalHostFor`/`configForUrl`/
+  `pathMatchesPrefix`), `dom.ts` (parse5 with source locations and raw inner-HTML slicing), `selector.ts`
+  (fail-closed CSS selector engine), `page.ts` (`readGenericPage` requires content/title/summary and any
+  required selectors), `levels.ts` (snippet-proven levels, skips exclusions/pathway noise), `deadline.ts`
+  (`dayFirst` option and status), `amount.ts` (numeric amount with attached currency and range cues; refuses
+  historical/add-on/fee noise; otherwise verbatim benefit `value_text`), `eligibility.ts` (ISO country index
+  claims, exclusion union via `mergeExclusions`, destination rule and merit/need wording), `infer.ts`
+  (award type/recurrence), `discover.ts` (same-host detail links, exclusion/path filters, query stripping) and
+  `index.ts` (`GenericHtmlExtractor`, name `generic:<id>`, evidence scope is the content region only when the
+  verifier's page text contains it else fallback, silent effort `null`, requires level and value, confidence
+  by signals). `extract/registry.ts` adds `isEdinburghHost`, `ExtractorRoutingOptions` (test overrides) and
+  routes DAAD → Edinburgh → configured generic host → Edinburgh fallback; `RoutedExtractor` delegates
+  discovery and extraction to the routed reader. Shared helpers: `normalize/dates.ts` accepts `{ dayFirst }`;
+  `extract/text.ts` broadens `ABBREVIATION` (months, degrees, `U.S.`/`U.K.`) so split sentences keep such
+  abbreviations, and `valueTextClaim` skips negated/refused benefit sentences; `verify/claims.ts` adds
+  boundary-aware currency tokens, scaled `snippetStatesNumber` (`1.5 million`, `50 thousand`) and
+  `snippetStatesText`. Tests: pipeline 47 files/316 tests, full 129 files/918 tests; nine remote-Neon suites now
+  use the existing 30 s harness timeout. No schema change; no host enabled.
+
 ## D065 — The verifier and extractors accept silent effort and any stated value, while levels and a stated value stay required (CR-17)
 
 - Why: CR-17 sets the policy for a 2,000-award catalogue: eligibility levels must still be stated, effort is

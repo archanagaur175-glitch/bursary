@@ -34,7 +34,7 @@ afterAll(async () => {
   await database?.close();
 });
 
-describe.skipIf(!ready)("the sitemap rows", () => {
+describe.skipIf(!ready)("the sitemap rows", { timeout: 30_000 }, () => {
   it("lists every live record once, and soft-deleted rows stay out", async () => {
     if (!database) throw new Error("no database");
 

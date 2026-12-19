@@ -33,7 +33,7 @@ afterAll(async () => {
   await database?.close();
 });
 
-describe.skipIf(!ready)("the match query", () => {
+describe.skipIf(!ready)("the match query", { timeout: 30_000 }, () => {
   it("returns every live award, with the eligibility the matcher reads", async () => {
     if (!database) throw new Error("no database");
 

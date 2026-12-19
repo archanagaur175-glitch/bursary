@@ -1,18 +1,33 @@
-# STATUS (last updated: 2026-12-19T23:25:00Z)
+# STATUS (last updated: 2026-12-19T23:42:00Z)
 
 ## Active
 
-- Phase: `v1.1.0` released — CR-14, CR-15 and CR-16 are merged to `main` (`c4616c7`), tagged `v1.1.0` and
-  deployed: the app runs at <https://bursary-s0yy.onrender.com> and the landing page at
-  <https://archanagaur175-glitch.github.io/bursary/>.
-- Current task: release closed. Post-merge CI on `c4616c7` and on the docs follow-up `ff9bbb9` is green
-  (Verify and Browser 78/78 with axe and Lighthouse), the Pages workflow published the landing page, the Render
-  deployment answers on the branch code and the first scheduled job on `main` succeeded. Render's free-tier
-  incident (2026-12-18 17:31–21:48 UTC) delayed the first post-merge fetch; it was resolved before verification.
-- Next Action: none. New scope — Resend credentials, Render client-IP configuration, email verification and
-  password reset — needs a CR or human action as recorded under Open Questions and Known Issues.
-- Resume Snapshot: v1.1.0 released; 78 live awards (22 seed + 35 Edinburgh + 21 DAAD); CI, Pages, Render and
-  the scheduled pipeline/alerts verified on `main`.
+- Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
+  `v1.1.0` is the released baseline (78 live awards).
+- Current task: CR-17 step 1 — record the approved CR and its task list (this commit); then schema/policy
+  changes, HTML parser reader platform, review option B, scale operations, US source research + sign-off,
+  batches to 2,000, performance re-measure, gate/release.
+- Next Action: CR-17 step 2 (contracts + migration), then step 3 (verifier/extractors), step 4 (parse5
+  platform), step 5 (review option B), step 6 (scale ops), step 7 (US research table for human sign-off),
+  step 8 (enable signed-off hosts and crawl in batches), step 9 (perf re-measure at target), step 10 (gate).
+- Resume Snapshot: `main` at `5ed281b`; CR-17 approved; recorded decisions D064–D066 (to be written with
+  implementation).
+
+## CR-17 tasks
+
+- [ ] 1. Record CR-17 approved and task list.
+- [ ] 2. Contracts + migration: nullable `scholarships.effort`, nullable `scholarships.value_text` (stated
+      non-numeric value with evidence); schema types and tests.
+- [ ] 3. Policy in verifier/extractors: eligibility levels still strictly required; effort optional but
+      preferred/prioritised; any stated value (numeric or text) accepted with verbatim snippet.
+- [ ] 4. `parse5` dependency + generic evidence-backed HTML reader with per-host configs and registry routing.
+- [ ] 5. Review workflow option B: auto-publish clear-new, auto-merge identity matches with audit record,
+      uncertain → queue; approving a queued candidate publishes it; cross-source rules.
+- [ ] 6. Scale operations: raise per-source caps, shard crawls across jobs, keep ≥1 s/host and robots checks.
+- [ ] 7. US source research: robots.txt/ToS findings table for human sign-off (no host enabled before).
+- [ ] 8. Enable signed-off US hosts, run batches, resolve queue, repeat global waves until ≥2,000 live.
+- [ ] 9. Re-measure search/matches/tracker/sitemap/OG at 2,000+ rows and tune.
+- [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
 
@@ -1086,6 +1101,26 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   seed, so the catalogue is 78 while the hand-verified seed is still 22.
 
 ## Change Requests (pending / approved / rejected)
+
+- CR-17 (**approved** 2026-12-19, `APPROVED: CR-17`) — catalogue expansion to **2,000** live awards, US first
+  then global. **What:** (1) add a pinned HTML parser dependency (`parse5`, MIT, pure JS) and a generic
+  evidence-backed reader with per-host configs, keeping the deterministic Edinburgh/DAAD readers; (2) effort is
+  preferred when stated and accepted as `unknown` when silent (never guessed; `scholarships.effort` becomes
+  nullable), eligibility level must still be stated (no unknowns), and any stated value counts — numeric amount
+  with currency or non-numeric text ("full tuition and fees", "stipend") stored in a new nullable
+  `value_text` column with its verbatim evidence; (3) review workflow option B — auto-publish clearly new,
+  auto-merge identity matches (same canonical URL, or same provider + near-identical title) with an audit
+  record, uncertain middle band to the queue, and approving a queued candidate publishes it; different
+  providers stay separate unless same canonical URL; (4) raise crawl caps and shard large crawls across jobs
+  while keeping ≥1 s per host, robots and ToS sign-off per host; (5) research candidate **US** official sources,
+  present robots/ToS findings to the human, enable only signed-off hosts, then global waves until ≥2,000 live;
+  (6) re-measure search, `/matches`, tracker, sitemap and OG at 2,000+ rows. **Why:** the catalogue is 78
+  awards from 3 hosts; the human set a 2,000 target with US priority. **Impact:** new dependency, migration for
+  nullable `effort` + `value_text`, verifier/extractor/UI/matcher/dedupe/review changes, expanded source
+  registry. Verification: unit tests per rule, Neon migration, real batches, ≥2,000 live count, perf budgets,
+  full gate (`typecheck`, `lint`, `test`, `build`, Playwright 78/78, Lighthouse, `prepush:check`).
+  **Alternatives:** regex-only per-host readers (fragile at 30+ sites); numeric-only value (loses full-tuition
+  awards); manual review only (bottleneck).
 
 - CR-16 (**approved** 2026-12-16) — pay down the five recorded debts.
   **What:** (1) **Foreign keys:** migration `0003` adds `user_id` FKs to `"user"(id) ON DELETE CASCADE` for

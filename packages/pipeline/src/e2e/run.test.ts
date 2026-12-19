@@ -51,10 +51,7 @@ describe("offline end-to-end", () => {
     expect(row?.status).toBe("expected");
     expect(row?.removed).toEqual([]);
     expect(row?.confidence).toBeGreaterThanOrEqual(0.8);
-    expect(row?.cycles.map((cycle) => cycle.deadline_at)).toEqual([
-      "2027-01-15",
-      "2028-01-15",
-    ]);
+    expect(row?.cycles.map((cycle) => cycle.deadline_at)).toEqual(["2027-01-15", "2028-01-15"]);
   });
 
   it("sends a near-duplicate to the review queue instead of accepting it", () => {
@@ -74,6 +71,8 @@ describe("offline end-to-end", () => {
     expect(row?.outcome).toBe("accepted");
     expect(row?.status).toBe("closed");
     expect(row?.removed).toEqual(["amount_min", "amount_max", "currency"]);
+    expect(row?.record?.amount_min).toBeNull();
+    expect(row?.record?.value_text).toBe("full tuition fees");
     expect(row?.cycles).toHaveLength(1);
   });
 

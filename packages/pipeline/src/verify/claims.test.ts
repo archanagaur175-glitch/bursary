@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { snippetStatesCurrency, snippetStatesNumber } from "./claims.js";
+import { snippetStatesCurrency, snippetStatesNumber, snippetStatesText } from "./claims.js";
 
 describe("evidence claim checks", () => {
   it("accepts spelled-out euro amounts as EUR", () => {
@@ -13,5 +13,18 @@ describe("evidence claim checks", () => {
     expect(snippetStatesNumber("The award is 1,400 euros.", 1400)).toBe(true);
     expect(snippetStatesNumber("The award is 2.100 euros.", 2100)).toBe(true);
     expect(snippetStatesNumber("The award is 1,400 euros.", 1401)).toBe(false);
+  });
+
+  it("requires a stated text value to appear verbatim in its snippet", () => {
+    expect(
+      snippetStatesText("The scholarship covers full tuition and fees.", "Full Tuition and Fees"),
+    ).toBe(true);
+    expect(
+      snippetStatesText("The scholarship covers\n  full tuition fees.", "full tuition fees"),
+    ).toBe(true);
+    expect(snippetStatesText("The scholarship covers full tuition fees.", "monthly stipend")).toBe(
+      false,
+    );
+    expect(snippetStatesText("The scholarship covers full tuition fees.", "   ")).toBe(false);
   });
 });

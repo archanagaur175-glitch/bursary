@@ -2,9 +2,10 @@
  * Deterministic extractor for the University of Edinburgh funding pages.
  *
  * It reads only the fetched page: a detail page needs its lead paragraph and
- * eligibility section, every claim carries a verbatim snippet, and a page that
- * does not state an effort level or a level of study is skipped rather than
- * guessed (D012, D013, D053).
+ * eligibility section and every claim carries a verbatim snippet. Under CR-17
+ * a stated study level and a stated value (numeric amount or benefit text) are
+ * required, while a silent effort is left null rather than guessed (D012,
+ * D013, D053, D065).
  */
 import { readFileSync } from "node:fs";
 
@@ -29,6 +30,7 @@ import {
   extractMerit,
   extractNeed,
   extractStudyCountries,
+  extractValueText,
   inferAwardType,
   inferRecurrence,
   statusFor,
@@ -74,12 +76,14 @@ export class EdinburghExtractor implements Extractor {
     if (!page) return [];
 
     const effort = classifyEffort(page.text);
-    if (!effort) return [];
 
     const levels = extractLevels(page.text);
     if (!levels) return [];
 
     const amount = extractAmount(page.text);
+    const valueText = amount ? null : extractValueText(page.text);
+    if (!amount && !valueText) return [];
+
     const deadline = extractDeadline(page.text);
     const countries = extractCountries(page.text, this.countries);
     const study = extractStudyCountries(page.text);
@@ -96,6 +100,7 @@ export class EdinburghExtractor implements Extractor {
       if (amount.max !== null) evidence.amount_max = amount.snippet;
       evidence.currency = amount.snippet;
     }
+    if (valueText) evidence.value_text = valueText.snippet;
     if (deadline.deadline !== null && deadline.snippet !== null) {
       evidence.next_deadline = deadline.snippet;
     }
@@ -109,9 +114,12 @@ export class EdinburghExtractor implements Extractor {
     if (merit) evidence["eligibility.merit_based"] = merit.snippet;
     if (need) evidence["eligibility.need_based"] = need.snippet;
 
-    const signals = [amount, deadline.deadline, countries.citizenship, countries.residency].filter(
-      Boolean,
-    ).length;
+    const signals = [
+      amount ?? valueText,
+      deadline.deadline,
+      countries.citizenship,
+      countries.residency,
+    ].filter(Boolean).length;
     const confidence = signals >= 3 ? 0.75 : signals === 2 ? 0.65 : 0.55;
 
     const candidate = {
@@ -127,7 +135,8 @@ export class EdinburghExtractor implements Extractor {
       amount_max: amount?.max ?? null,
       awards_count: null,
       currency: amount?.currency ?? null,
-      effort,
+      value_text: valueText?.text ?? null,
+      effort: effort ?? null,
       effort_hours_est: null,
       status,
       recurrence: inferRecurrence(page.text),

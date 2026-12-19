@@ -80,6 +80,7 @@
         "amount_min": 5000,
         "amount_max": 5000,
         "currency": "GBP",
+        "value_text": "full tuition fees",
         "effort": "no_essay",
         "status": "active",
         "recurrence": "one_time",
@@ -89,8 +90,9 @@
         },
         "evidence": {
           "next_deadline": "Applications close on 1 March 2027",
-          "eligibility.levels": "Open to postgraduate applicants",
-          "effort": "Complete the online application form"
+          "eligibility.levels": "Open to postgraduate applicants from any country",
+          "value_text": "The award provides full tuition fees",
+          "effort": "Complete the online application form to apply"
         }
       }
     ]

@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { htmlToText } from "../../verify/page-text.js";
 import { verifyAndScore } from "../../verify/scoring.js";
 import { discoverFundingLinks } from "./discover.js";
-import { extractAmount, extractDeadline, extractLevels, statusFor } from "./fields.js";
+import {
+  extractAmount,
+  extractDeadline,
+  extractLevels,
+  extractValueText,
+  statusFor,
+} from "./fields.js";
 import { EdinburghExtractor } from "./index.js";
 import { snippetAt } from "./page.js";
 
@@ -66,9 +72,7 @@ describe("Edinburgh amount extraction", () => {
 
   it("refuses a living-cost supplement as if it were the award", () => {
     expect(
-      extractAmount(
-        "Up to £1200 will also be awarded to support living costs in Edinburgh.",
-      ),
+      extractAmount("Up to £1200 will also be awarded to support living costs in Edinburgh."),
     ).toBeNull();
   });
 });
@@ -234,6 +238,7 @@ describe("Edinburgh extractor", () => {
       lead: "Scholarships for PhD study to candidates who are citizens and permanent residents of the People's Republic of China at the time of applying.",
       sections: [
         "<h2>Eligibility</h2>",
+        "<p>The award covers full tuition fees.</p>",
         "<p>Complete the online application form if you are eligible.</p>",
       ].join(""),
     });
@@ -243,11 +248,45 @@ describe("Edinburgh extractor", () => {
     expect(item?.eligibility.levels).toEqual(["phd"]);
     expect(item?.eligibility.citizenship_in).toEqual(["CN"]);
     expect(item?.eligibility.residency_in).toEqual(["CN"]);
+    expect(item?.value_text).toBe("full tuition fees");
+    expect(item?.amount_min).toBeNull();
+    expect(item?.evidence.value_text).toBeTruthy();
   });
 
-  it("skips a page that never states an effort level", async () => {
+  it("accepts a page that never states an effort level and states a benefit", async () => {
     const body = page({
       title: "Silent Effort Scholarship",
+      lead: "A scholarship for postgraduate study at the University of Edinburgh.",
+      sections: [
+        "<h2>Eligibility</h2>",
+        "<p>Open to postgraduate applicants.</p>",
+        "<p>The scholarship covers full tuition fees.</p>",
+        "<p>The deadline to apply is 1 April 2027.</p>",
+      ].join(""),
+    });
+
+    const [item] = await extract(body);
+
+    expect(item?.effort).toBeNull();
+    expect(item?.value_text).toBe("full tuition fees");
+    expect(item?.amount_min).toBeNull();
+    expect(item?.eligibility.levels).toEqual(["pg"]);
+    expect(item?.evidence.value_text).toBeTruthy();
+    const scored = verifyAndScore({
+      extraction: item!,
+      pageText: htmlToText(body),
+      sourceSlug: "edinburgh-student-funding",
+      checkedAt: "2026-12-15T10:00:00.000Z",
+      httpStatus: 200,
+      contentHash: "b".repeat(64),
+    });
+    expect(scored.outcome).toBe("verified");
+    expect(scored.removed).toEqual([]);
+  });
+
+  it("skips a page that states no value at all", async () => {
+    const body = page({
+      title: "No Stated Value Scholarship",
       lead: "A scholarship for postgraduate study at the University of Edinburgh.",
       sections: [
         "<h2>Eligibility</h2>",
@@ -257,6 +296,14 @@ describe("Edinburgh extractor", () => {
     });
 
     expect(await extract(body)).toEqual([]);
+  });
+
+  it("refuses historical and add-on benefit wording", () => {
+    expect(extractValueText("This was the full tuition fees award for 2026.")).toBeNull();
+    expect(extractValueText("A top-up will also be awarded for travel costs.")).toBeNull();
+    expect(extractValueText("The scholarship covers full tuition fees and a stipend.")?.text).toBe(
+      "full tuition fees and a stipend",
+    );
   });
 
   it("skips a listing page with no eligibility section", async () => {

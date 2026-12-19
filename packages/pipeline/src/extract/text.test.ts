@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { classifyEffort } from "../normalize/effort.js";
-import { clip, snippetAt, snippetFor, splitSentences } from "./text.js";
+import {
+  clip,
+  snippetAt,
+  snippetFor,
+  splitSentences,
+  statedValuePhrase,
+  valueTextClaim,
+} from "./text.js";
 
 describe("text helpers", () => {
   it("keeps an abbreviation from ending a sentence", () => {
@@ -53,6 +60,31 @@ describe("text helpers", () => {
 
     expect(clipped.length).toBeLessThanOrEqual(40);
     expect(clipped.endsWith("long")).toBe(true);
+  });
+});
+
+describe("stated benefit phrases", () => {
+  it("takes only narrow benefit phrases from a sentence", () => {
+    expect(statedValuePhrase("The award covers full tuition fees.")).toBe("full tuition fees");
+    expect(statedValuePhrase("It provides a monthly stipend to graduate students.")).toBe(
+      "monthly stipend",
+    );
+    expect(statedValuePhrase("The award covers full tuition and fees.")).toBe(
+      "full tuition and fees",
+    );
+    expect(statedValuePhrase("A scholarship for postgraduate study.")).toBeNull();
+    expect(statedValuePhrase("The deadline is 1 April 2027.")).toBeNull();
+  });
+
+  it("returns a verbatim snippet and allows skipping sentences", () => {
+    const text =
+      "This was the full tuition fees. The scholarship covers full tuition fees for one year.";
+    const claim = valueTextClaim(text, (sentence) => sentence.includes("This was"));
+    expect(claim).toEqual({
+      text: "full tuition fees",
+      snippet: "The scholarship covers full tuition fees for one year.",
+    });
+    expect(valueTextClaim("Nothing about benefits here.")).toBeNull();
   });
 });
 

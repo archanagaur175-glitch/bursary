@@ -11,6 +11,7 @@ const PAGE = htmlToText(`
     <p>Applications close on 15 January 2027.</p>
     <p>Applicants from the United States are not eligible.</p>
     <p>Postgraduate study in any discipline.</p>
+    <p>The scholarship covers full tuition and fees.</p>
   </body></html>
 `);
 
@@ -52,11 +53,12 @@ describe("evidence verifier", () => {
     expect(result.value?.eligibility.citizenship_not_in).toEqual(["US"]);
   });
 
-  it("nulls an amount and its currency when the snippet is missing", () => {
-    const draft = sample();
+  it("nulls an amount and its currency when the snippet is missing, keeping the stated value", () => {
+    const draft = sample({ value_text: "full tuition and fees" });
     delete draft.evidence.amount_min;
     delete draft.evidence.amount_max;
     delete draft.evidence.currency;
+    draft.evidence.value_text = "The scholarship covers full tuition and fees";
 
     const result = verifyExtraction(draft, PAGE);
 
@@ -65,11 +67,14 @@ describe("evidence verifier", () => {
     expect(result.value?.amount_min).toBeNull();
     expect(result.value?.amount_max).toBeNull();
     expect(result.value?.currency).toBeNull();
+    expect(result.value?.value_text).toBe("full tuition and fees");
   });
 
   it("nulls a claim whose snippet is not on the page", () => {
     const result = verifyExtraction(
-      sample({ evidence: { ...sample().evidence, next_deadline: "Applications close on 1 March 2027" } }),
+      sample({
+        evidence: { ...sample().evidence, next_deadline: "Applications close on 1 March 2027" },
+      }),
       PAGE,
     );
 
@@ -81,24 +86,22 @@ describe("evidence verifier", () => {
   it("nulls an amount whose snippet states a different number", () => {
     const snippet = "The grant is EUR 1,700 per month";
     const page = `${PAGE} ${snippet}`;
-    const result = verifyExtraction(
-      sample({
-        evidence: {
-          ...sample().evidence,
-          amount_min: snippet,
-          amount_max: snippet,
-          currency: snippet,
-        },
-      }),
-      page,
-    );
+    const draft = sample({ value_text: "full tuition and fees" });
+    draft.evidence.amount_min = snippet;
+    draft.evidence.amount_max = snippet;
+    draft.evidence.currency = snippet;
+    draft.evidence.value_text = "The scholarship covers full tuition and fees";
+    const result = verifyExtraction(draft, page);
 
+    expect(result.ok).toBe(true);
     expect(result.removed).toEqual(["amount_min", "amount_max", "currency"]);
     expect(result.value?.amount_min).toBeNull();
   });
 
   it("nulls an amount whose snippet names a different currency", () => {
-    const result = verifyExtraction(sample({ currency: "USD" }), PAGE);
+    const draft = sample({ currency: "USD", value_text: "full tuition and fees" });
+    draft.evidence.value_text = "The scholarship covers full tuition and fees";
+    const result = verifyExtraction(draft, PAGE);
 
     expect(result.removed).toEqual(["amount_min", "amount_max", "currency"]);
     expect(result.value?.currency).toBeNull();
@@ -169,5 +172,76 @@ describe("evidence verifier", () => {
 
     expect(result.ok).toBe(true);
     expect(result.removed).toEqual([]);
+  });
+
+  it("keeps a verbatim value_text when no numeric amount is proven", () => {
+    const page = `${PAGE} The scholarship covers full tuition and fees.`;
+    const draft = sample({
+      amount_min: null,
+      amount_max: null,
+      currency: null,
+      value_text: "full tuition and fees",
+    });
+    delete draft.evidence.amount_min;
+    delete draft.evidence.amount_max;
+    delete draft.evidence.currency;
+    draft.evidence.value_text = "The scholarship covers full tuition and fees";
+
+    const result = verifyExtraction(draft, page);
+
+    expect(result.ok).toBe(true);
+    expect(result.removed).toEqual([]);
+    expect(result.value?.value_text).toBe("full tuition and fees");
+    expect(result.value?.amount_min).toBeNull();
+  });
+
+  it("drops a value_text whose snippet states different words", () => {
+    const page = `${PAGE} The scholarship covers full tuition and fees.`;
+    const draft = sample();
+    draft.value_text = "monthly stipend";
+    draft.evidence.value_text = "The scholarship covers full tuition and fees";
+
+    const result = verifyExtraction(draft, page);
+
+    expect(result.ok).toBe(true);
+    expect(result.removed).toEqual(["value_text"]);
+    expect(result.value?.value_text).toBeNull();
+    expect(result.value?.evidence.value_text).toBeUndefined();
+    expect(result.value?.amount_min).toBe(1200);
+  });
+
+  it("drops a value_text with no evidence snippet", () => {
+    const draft = sample();
+    draft.value_text = "full tuition and fees";
+
+    const result = verifyExtraction(draft, PAGE);
+
+    expect(result.ok).toBe(true);
+    expect(result.removed).toContain("value_text");
+    expect(result.value?.value_text).toBeNull();
+  });
+
+  it("rejects a candidate with no numeric amount and no value_text", () => {
+    const draft = sample({
+      amount_min: null,
+      amount_max: null,
+      currency: null,
+    });
+    delete draft.evidence.amount_min;
+    delete draft.evidence.amount_max;
+    delete draft.evidence.currency;
+
+    const result = verifyExtraction(draft, PAGE);
+
+    expect(result.ok).toBe(false);
+    expect(result.value).toBeNull();
+    expect(result.rejectedReason).toMatch(/stated value/);
+  });
+
+  it("accepts a silent effort", () => {
+    const result = verifyExtraction(sample({ effort: null }), PAGE);
+
+    expect(result.ok).toBe(true);
+    expect(result.value?.effort).toBeNull();
   });
 });

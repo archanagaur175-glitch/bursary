@@ -2,6 +2,32 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D065 — The verifier and extractors accept silent effort and any stated value, while levels and a stated value stay required (CR-17)
+
+- Why: CR-17 sets the policy for a 2,000-award catalogue: eligibility levels must still be stated, effort is
+  preferred when stated but a silent page is accepted with `null` effort (D013), and any stated value counts —
+  a numeric amount with a currency or verbatim non-numeric benefit text — because many official pages say
+  "full tuition and fees" rather than a figure. The contracts and nullable columns landed in D064; the verifier
+  and both deterministic extractors still rejected every page without an effort level or numeric amount.
+- Consequence: `packages/pipeline/src/verify/claims.ts` adds `snippetStatesText(snippet, valueText)` (trimmed,
+  case/whitespace-normalised containment). `verify/evidence.ts` verifies `value_text` against its snippet,
+  drops a mismatched `value_text` and its evidence, and after all drops rejects a record whose `amount_min`,
+  `amount_max` and `value_text` are all null (`a stated value (numeric amount or value_text) is required`).
+  `eligibility.levels` remains a hard rejection and silent effort survives as null. `extract/text.ts` adds a
+  narrow `VALUE_UNIT`/`VALUE_PHRASE` vocabulary (full tuition/tuition fees, stipend, living costs/allowance/
+  expenses, maintenance grant/allowance/stipend, travel/research costs/allowance/grant/expenses, health/medical
+  insurance, accommodation, books and supplies/materials, study materials, full scholarship/funding/ride,
+  full-ride) with `statedValuePhrase` and `valueTextClaim` returning a bounded verbatim snippet and accepting a
+  caller skip predicate. `extract/edinburgh/fields.ts` exposes `extractValueText` skipping historical/add-on
+  (`HISTORICAL`/`SUPPLEMENT`) sentences; the Edinburgh extractor now sets `effort: effort ?? null`, uses
+  `extractValueText` only when `extractAmount` is null, adds `value_text` evidence, skips only when levels or
+  both amount and value text are absent, and counts the stated value as a confidence signal. `extract/daad/fields.ts`
+  adds `extractValueText` over the `Value`/`What can be funded?`/`What is supported?` sections; the DAAD
+  extractor likewise accepts silent effort, reads amount or else benefit text from those sections, adds
+  `value_text` evidence, skips only without a level or value, and counts the value as a signal. The offline e2e
+  partial fixture proves `value_text` ("full tuition fees") in an added page sentence while its unproven amount
+  is still nulled and the record accepted. Tests: **119 files/858 tests**; no dependency or schema change.
+
 ## D064 — Effort may be silent, and any stated value can be numeric or text (CR-17)
 
 - Why: CR-17 prioritises effort when a page states it but cannot pad a 2,000-award catalogue by discarding

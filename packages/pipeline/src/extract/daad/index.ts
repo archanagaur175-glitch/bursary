@@ -2,9 +2,9 @@
  * Deterministic extractor for the DAAD scholarship database.
  *
  * It reads only the fetched detail page: every claim carries a verbatim snippet
- * cut from visible page text, and a page that states no application effort or
- * no level of study is skipped rather than guessed (D012, D013). Deadlines are
- * left null because the detail pages do not state them.
+ * cut from visible page text, a stated level and a stated value are required,
+ * and a silent effort is left null rather than guessed (CR-17, D012, D013,
+ * D065). Deadlines are left null because the detail pages do not state them.
  */
 import {
   scholarshipExtractionSchema,
@@ -19,6 +19,7 @@ import {
   extractEffort,
   extractLanguage,
   extractLevels,
+  extractValueText,
   inferAwardType,
   inferRecurrence,
 } from "./fields.js";
@@ -37,12 +38,14 @@ export class DaadExtractor implements Extractor {
     if (!page) return [];
 
     const effort = extractEffort(page.sections);
-    if (!effort) return [];
 
     const levels = extractLevels(page.titleRaw, page.sections);
     if (!levels) return [];
 
     const amount = extractAmount(page.sections);
+    const valueText = amount ? null : extractValueText(page.sections);
+    if (!amount && !valueText) return [];
+
     const language = extractLanguage(page.sections);
     const disciplines = extractDisciplines(page);
     const institutions = extractInstitutions(page);
@@ -56,11 +59,14 @@ export class DaadExtractor implements Extractor {
       evidence.amount_max = amount.snippet;
       evidence.currency = amount.snippet;
     }
+    if (valueText) evidence.value_text = valueText.snippet;
     if (language) evidence["eligibility.language"] = language.snippet;
     if (disciplines) evidence["eligibility.disciplines"] = disciplines.snippet;
     if (institutions) evidence["eligibility.institutions"] = institutions.snippet;
 
-    const signals = [amount, language, disciplines, institutions].filter(Boolean).length;
+    const signals = [amount ?? valueText, language, disciplines, institutions].filter(
+      Boolean,
+    ).length;
     const confidence = signals >= 3 ? 0.75 : signals === 2 ? 0.65 : 0.55;
     const disciplineNames = disciplines?.statedNames.length
       ? disciplines.statedNames
@@ -79,7 +85,8 @@ export class DaadExtractor implements Extractor {
       amount_max: amount?.amount ?? null,
       awards_count: null,
       currency: amount?.currency ?? null,
-      effort,
+      value_text: valueText?.text ?? null,
+      effort: effort ?? null,
       effort_hours_est: null,
       status: "active",
       recurrence: inferRecurrence(page.text),

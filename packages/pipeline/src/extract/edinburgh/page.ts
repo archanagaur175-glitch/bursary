@@ -17,7 +17,10 @@ export {
   snippetAt,
   snippetFor,
   splitSentences,
+  statedValuePhrase,
+  valueTextClaim,
   type Sentence,
+  type ValueTextClaim,
 } from "../text.js";
 
 export interface EdinburghPage {

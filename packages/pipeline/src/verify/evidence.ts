@@ -3,9 +3,11 @@
  *
  * `verifyExtraction` takes a candidate and the visible text of the page it came
  * from, then removes every claim that the page does not prove. A missing,
- * non-verbatim, over-long or numerically mismatched snippet nulls the field; it
- * is never repaired or estimated. The one field that cannot be nulled is
- * `eligibility.levels`, so a candidate without a level claim is rejected.
+ * non-verbatim, over-long or mismatched snippet nulls the field; it is never
+ * repaired or estimated. Under CR-17 a candidate must still prove a stated
+ * study level and at least one stated value — a numeric amount with its
+ * currency or a non-numeric `value_text` — while a silent effort stays null
+ * rather than rejecting the page (D064, D065).
  */
 import {
   auditEvidence,
@@ -15,7 +17,7 @@ import {
   type ScholarshipExtraction,
 } from "@bursary/schema";
 
-import { snippetStatesCurrency, snippetStatesNumber } from "./claims.js";
+import { snippetStatesCurrency, snippetStatesNumber, snippetStatesText } from "./claims.js";
 
 const AMOUNT_GROUP = ["amount_min", "amount_max", "currency"] as const;
 const NUMERIC_FIELDS = ["amount_min", "amount_max", "awards_count"] as const;
@@ -59,7 +61,9 @@ export function verifyExtraction(input: unknown, pageText: string): Verification
   if (!parsed.success) {
     const first = parsed.error.issues[0];
     const path = first?.path.join(".") || "(root)";
-    return reject(`candidate failed the extraction schema at ${path}: ${first?.message ?? "invalid"}`);
+    return reject(
+      `candidate failed the extraction schema at ${path}: ${first?.message ?? "invalid"}`,
+    );
   }
 
   const record = parsed.data as unknown as Record<string, unknown>;
@@ -77,7 +81,9 @@ export function verifyExtraction(input: unknown, pageText: string): Verification
     NUMERIC_FIELDS.filter((field) => {
       const stated = record[field];
       const snippet = evidence[field];
-      return typeof stated === "number" && snippet !== undefined && !snippetStatesNumber(snippet, stated);
+      return (
+        typeof stated === "number" && snippet !== undefined && !snippetStatesNumber(snippet, stated)
+      );
     }),
   );
 
@@ -87,6 +93,13 @@ export function verifyExtraction(input: unknown, pageText: string): Verification
     typeof currencyClaim === "string" &&
     currencySnippet !== undefined &&
     !snippetStatesCurrency(currencySnippet, currencyClaim);
+
+  const valueClaim = record["value_text"];
+  const valueSnippet = evidence["value_text"];
+  const valueMismatch =
+    typeof valueClaim === "string" &&
+    valueSnippet !== undefined &&
+    !snippetStatesText(valueSnippet, valueClaim);
 
   const amountProblem =
     currencyMismatch ||
@@ -115,6 +128,15 @@ export function verifyExtraction(input: unknown, pageText: string): Verification
   }
 
   if (numericMismatch.has("awards_count")) drop("awards_count");
+  if (valueMismatch) drop("value_text");
+
+  if (
+    record["amount_min"] === null &&
+    record["amount_max"] === null &&
+    record["value_text"] === null
+  ) {
+    return reject("a stated value (numeric amount or value_text) is required", removed);
+  }
 
   record["evidence"] = evidence;
   const sanitized = scholarshipExtractionSchema.safeParse(record);

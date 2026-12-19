@@ -10,7 +10,13 @@ import type { AwardType, EducationLevel, Recurrence, ScholarshipStatus } from "@
 import { normalizeCountry, type CountryIndex } from "../../normalize/country.js";
 import { normalizeCurrency } from "../../normalize/currency.js";
 import { normalizeDate } from "../../normalize/dates.js";
-import { splitSentences, snippetAt, snippetFor } from "./page.js";
+import {
+  splitSentences,
+  snippetAt,
+  snippetFor,
+  valueTextClaim,
+  type ValueTextClaim,
+} from "./page.js";
 
 const EDUCATION_LEVELS: readonly EducationLevel[] = ["hs", "ug", "pg", "phd"];
 
@@ -89,6 +95,9 @@ function parseMoney(raw: string): number | null {
   return value;
 }
 
+export { valueTextClaim };
+export type { ValueTextClaim };
+
 export function extractAmount(text: string): AmountClaim | null {
   for (const sentence of splitSentences(text)) {
     if (HISTORICAL.test(sentence.text)) continue;
@@ -133,6 +142,11 @@ export function extractAmount(text: string): AmountClaim | null {
   }
 
   return null;
+}
+
+/** A stated non-numeric benefit phrase, refusing historical and add-on wording. */
+export function extractValueText(text: string): ValueTextClaim | null {
+  return valueTextClaim(text, (sentence) => HISTORICAL.test(sentence) || SUPPLEMENT.test(sentence));
 }
 
 interface DatedSentence {

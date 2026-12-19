@@ -124,3 +124,64 @@ export function snippetFor(
   if (!match || match.index === undefined) return null;
   return { snippet: snippetAt(text, match.index, match[0].length), match: match[0] };
 }
+
+/**
+ * Stated benefit phrases that name what an award provides without a figure.
+ * The list is deliberately narrow: it accepts words the page used for a real
+ * benefit rather than treating any sentence containing "scholarship" as a
+ * value (CR-17, D065).
+ */
+const VALUE_UNIT = [
+  "(?:full\\s+)?tuition(?:\\s+(?:(?:and|&)\\s+)?fees?)?",
+  "(?:(?:monthly|annual|yearly)\\s+)?stipend",
+  "living\\s+(?:costs?|allowance|expenses?)",
+  "maintenance(?:\\s+(?:grant|allowance|stipend))?",
+  "travel\\s+(?:costs?|allowance|grant|expenses?)",
+  "research\\s+(?:costs?|allowance|grant|expenses?)",
+  "(?:health|medical)\\s+insurance",
+  "accommodation(?:\\s+costs?)?",
+  "books?\\s+(?:and|&)\\s+(?:supplies|materials)",
+  "study\\s+materials",
+  "full\\s+(?:scholarship|funding|ride)",
+  "full[- ]ride",
+].join("|");
+
+const VALUE_PHRASE = new RegExp(
+  `\\b(?:${VALUE_UNIT})(?:\\s*(?:,|and|&|plus|\\+)\\s*(?:a\\s+|an\\s+|the\\s+)?(?:${VALUE_UNIT}))*`,
+  "i",
+);
+
+/** The verbatim benefit phrase in a sentence, or null when none is stated. */
+export function statedValuePhrase(sentence: string): string | null {
+  const match = VALUE_PHRASE.exec(sentence);
+  if (!match) return null;
+  const phrase = match[0].replace(/\s+/g, " ").trim();
+  return phrase.length > 0 ? phrase : null;
+}
+
+export interface ValueTextClaim {
+  text: string;
+  snippet: string;
+}
+
+/**
+ * The first verbatim stated benefit phrase with its bounded evidence snippet.
+ * Callers may skip sentences they refuse to trust (for example a "to be
+ * confirmed" or add-on sentence on the Edinburgh pages).
+ */
+export function valueTextClaim(
+  text: string,
+  skip?: (sentence: string) => boolean,
+): ValueTextClaim | null {
+  for (const sentence of splitSentences(text)) {
+    if (skip?.(sentence.text)) continue;
+    const phrase = statedValuePhrase(sentence.text);
+    if (!phrase) continue;
+    const at = sentence.text.toLowerCase().indexOf(phrase.toLowerCase());
+    if (at < 0) continue;
+    const snippet = snippetAt(text, sentence.start + at, phrase.length);
+    if (!snippet.toLowerCase().includes(phrase.toLowerCase())) continue;
+    return { text: clip(phrase), snippet };
+  }
+  return null;
+}

@@ -4,6 +4,7 @@ import { htmlToText } from "../../verify/page-text.js";
 import { verifyAndScore } from "../../verify/scoring.js";
 import { extractDisciplines, extractInstitutions } from "./catalog.js";
 import { extractAmount, extractLanguage, extractLevels } from "./fields.js";
+import { extractValueText } from "./fields.js";
 import { DaadExtractor, decodeDaadEntities, readDaadPage } from "./index.js";
 
 const detailUrl =
@@ -279,18 +280,64 @@ describe("DAAD extractor", () => {
     expect(scored.removed).toEqual([]);
   });
 
-  it("skips a page with no stated effort and a page with no stated level", async () => {
-    const noEffort = daadPage({
-      title: "Example Fellowship",
+  it("accepts a silent effort and stated benefit text, and skips a page with no level or value", async () => {
+    const silentEffort = daadPage({
+      title: "Example Tuition Fellowship",
       objective: "The programme supports Master's studies in engineering.",
+      sections: [
+        { heading: "Value", body: "The scholarship covers full tuition fees." },
+        {
+          heading: "Application documents",
+          body: "Please submit a comprehensive statement about your research plans.",
+        },
+      ],
     });
     const noLevel = daadPage({
       title: "Example Fellowship",
       objective: "The programme supports studies in engineering.",
+      sections: [{ heading: "Value", body: "The scholarship covers full tuition fees." }],
+    });
+    const noValue = daadPage({
+      title: "Example Fellowship",
+      objective: "The programme supports Master's studies in engineering.",
       sections: [{ heading: "Application documents", body: "Please submit an essay." }],
     });
 
-    expect(await extract(noEffort)).toEqual([]);
+    const enriched = await extract(silentEffort);
+    expect(enriched).toHaveLength(1);
+    expect(enriched[0]).toMatchObject({
+      amount_min: null,
+      amount_max: null,
+      currency: null,
+      value_text: "full tuition fees",
+      effort: "essay",
+    });
+    expect(enriched[0]?.evidence.value_text).toBeTruthy();
+    const scored = verifyAndScore({
+      extraction: enriched[0]!,
+      pageText: htmlToText(silentEffort),
+      sourceSlug: "daad-scholarship-database",
+      checkedAt: "2026-12-16T12:00:00.000Z",
+      httpStatus: 200,
+      contentHash: "1".repeat(64),
+    });
+    expect(scored.outcome).toBe("verified");
+    expect(scored.removed).toEqual([]);
+
     expect(await extract(noLevel)).toEqual([]);
+    expect(await extract(noValue)).toEqual([]);
+  });
+
+  it("reads stated benefit text only from value sections", () => {
+    expect(
+      extractValueText([
+        { heading: "Value", body: "The award includes a monthly stipend.", rawHtml: "" },
+      ]),
+    ).toMatchObject({ text: "monthly stipend" });
+    expect(
+      extractValueText([
+        { heading: "Objective", body: "The scholarship covers full tuition fees.", rawHtml: "" },
+      ]),
+    ).toBeNull();
   });
 });

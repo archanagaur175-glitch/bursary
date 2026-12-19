@@ -1,11 +1,14 @@
 /**
  * Claim checks shared by the evidence verifier.
  *
- * A snippet that exists is not enough: an amount must state its number and a
- * currency column must name the currency the record claims. Without these two
- * checks a record could cite a real sentence and still carry a different
- * figure, which is exactly what D012 forbids.
+ * A snippet that exists is not enough: an amount must state its number, a
+ * currency column must name the currency the record claims, and a stated text
+ * value must be the words its snippet actually uses. Without these checks a
+ * record could cite a real sentence and still carry a different figure or
+ * value, which is exactly what D012 forbids.
  */
+import { normalizeWhitespace } from "@bursary/schema";
+
 const CURRENCY_TOKENS: Record<string, string[]> = {
   AUD: ["AUD", "A$"],
   BRL: ["BRL", "R$"],
@@ -40,6 +43,13 @@ export function snippetStatesCurrency(snippet: string, currency: string): boolea
       ? new RegExp(`\\b${token}\\b`, "i").test(snippet)
       : snippet.includes(token),
   );
+}
+
+/** The snippet must contain the stated words, ignoring case and wrapping. */
+export function snippetStatesText(snippet: string, valueText: string): boolean {
+  const stated = normalizeWhitespace(valueText).toLowerCase();
+  if (stated.length === 0) return false;
+  return normalizeWhitespace(snippet).toLowerCase().includes(stated);
 }
 
 /** Accept every common thousands style: `1712`, `1,712`, `1 712`, `1'712`, `1.712`. */

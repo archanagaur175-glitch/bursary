@@ -1,24 +1,23 @@
-# STATUS (last updated: 2026-12-19T18:20:57Z)
+# STATUS (last updated: 2026-12-19T18:29:32Z)
 
 ## Active
 
 - Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
   `v1.1.0` is the released baseline (78 live awards).
-- Current task: CR-17 step 2 complete — migration `0006_curved_odin.sql` applied (nullable `effort`, nullable
-  `value_text`, length check), schema/pipeline/web display updates and tests; next is step 3 verifier/extractor
-  policy.
-- Next Action: CR-17 step 3 (verifier/extractors policy), then step 4 (parse5 platform), step 5 (review option
-  B), step 6 (scale ops), step 7 (US research table for human sign-off), step 8 (enable signed-off hosts and
-  crawl in batches), step 9 (perf re-measure at target), step 10 (gate).
-- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 state commit; CR-17 approved; D064 written
-  for the nullable contracts/migration, D065–D066 pending implementation.
+- Current task: CR-17 step 3 complete — verifier/extractor policy accepts silent effort as `null` and any
+  stated value (numeric amount or verbatim `value_text`), while levels and a stated value stay required.
+- Next Action: CR-17 step 4 (`parse5` platform + generic reader), then step 5 (review option B), step 6
+  (scale ops), step 7 (US research table for human sign-off), step 8 (enable signed-off hosts and crawl in
+  batches), step 9 (perf re-measure at target), step 10 (gate).
+- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 state commit; CR-17 approved; D064/D065
+  written for the nullable contracts/migration and policy, D066+ pending implementation.
 
 ## CR-17 tasks
 
 - [x] 1. Record CR-17 approved and task list.
 - [x] 2. Contracts + migration: nullable `scholarships.effort`, nullable `scholarships.value_text` (stated
       non-numeric value with evidence); schema types and tests.
-- [ ] 3. Policy in verifier/extractors: eligibility levels still strictly required; effort optional but
+- [x] 3. Policy in verifier/extractors: eligibility levels still strictly required; effort optional but
       preferred/prioritised; any stated value (numeric or text) accepted with verbatim snippet.
 - [ ] 4. `parse5` dependency + generic evidence-backed HTML reader with per-host configs and registry routing.
 - [ ] 5. Review workflow option B: auto-publish clear-new, auto-merge identity matches with audit record,
@@ -30,6 +29,19 @@
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 3 — verifier/extractor policy (2026-12-19) — `snippetStatesText` checks that a stated
+  `value_text` appears in its snippet (case/whitespace-normalised); the verifier now drops a mismatched
+  `value_text`, keeps silent effort as `null`, still rejects without a proven level, and rejects a candidate
+  whose numeric amounts and `value_text` are all null (`a stated value (numeric amount or value_text) is
+  required`). Shared `statedValuePhrase`/`valueTextClaim` recognise narrow benefit phrases (tuition/fees,
+  stipend, living/travel/research costs, maintenance, insurance, accommodation, books/materials, full
+  scholarship/funding/ride). Edinburgh accepts silent effort, reads numeric amount or else stated benefit
+  text (skipping historical/add-on sentences) and skips only when level or both amount/value are absent;
+  DAAD reads `Value`/`What can be funded?`/`What is supported?` sections for benefit text, accepts silent
+  effort and skips only when level or value is absent. Both add `value_text` evidence and count the stated
+  value in confidence signals. E2E partial fixture now proves `value_text` while its amount is nulled.
+  Tests: 119 files/858 tests.
 
 - [x] CR-17 step 1 — recorded the approved CR and task list.
 
@@ -482,6 +494,16 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 3 — verifier/extractor policy (2026-12-19):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm test` → PASS — **119 files, 858 tests** (12 new cases: value-text claim check, verifier accepts
+  verbatim `value_text` / drops mismatched or missing `value_text` / rejects no stated value / accepts silent
+  effort, scoring value-text verified and unpriced rejected, shared phrase helper, Edinburgh silent effort +
+  value text + no-value skip + historical/add-on refusal, DAAD silent effort + value text + no-level/no-value
+  skip + value-section-only phrase).
+- `pnpm prepush:check` → PASS before push.
 
 CR-17 step 2 — contracts and migration (2026-12-19):
 

@@ -3,13 +3,20 @@
  *
  * Every helper reads only the section bodies the page fetched, returns a claim
  * with a verbatim snippet, or null. Effort comes from the application sections;
- * level, amount and language claims keep the sentence that states them. A page
- * with no stated effort or level is skipped rather than guessed (D012, D013).
+ * level, amount, stated benefit text and language claims keep the sentence that
+ * states them. A stated level and a stated value (numeric amount or benefit
+ * text) are required; a silent effort is left null (CR-17, D012, D013, D065).
  */
 import type { AwardType, EducationLevel, EffortLevel, Recurrence } from "@bursary/schema";
 
 import { classifyEffort } from "../../normalize/effort.js";
-import { snippetAt, snippetFor, splitSentences } from "../text.js";
+import {
+  snippetAt,
+  snippetFor,
+  splitSentences,
+  valueTextClaim,
+  type ValueTextClaim,
+} from "../text.js";
 import type { DaadSection } from "./page.js";
 
 export const DESCRIPTION_SECTION =
@@ -17,6 +24,8 @@ export const DESCRIPTION_SECTION =
 
 const APPLICATION_SECTION =
   /application documents|application procedure|application requirements|submitting an application/i;
+
+const VALUE_SECTION = /^(Value|What can be funded\?|What is supported\?)$/i;
 
 const LEVEL_PATTERNS: Record<EducationLevel, RegExp> = {
   hs: /\bhigh school\b|\bsecondary school\b/i,
@@ -136,6 +145,16 @@ export function extractAmount(sections: readonly DaadSection[]): AmountClaim | n
       currency: "EUR",
       snippet: snippetAt(body, cue.index + token.index, token[0].length),
     };
+  }
+  return null;
+}
+
+/** A stated non-numeric benefit phrase from the value sections. */
+export function extractValueText(sections: readonly DaadSection[]): ValueTextClaim | null {
+  for (const section of sections) {
+    if (!VALUE_SECTION.test(section.heading)) continue;
+    const claim = valueTextClaim(section.body);
+    if (claim) return claim;
   }
   return null;
 }

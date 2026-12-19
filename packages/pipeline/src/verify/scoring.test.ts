@@ -9,6 +9,7 @@ const PAGE = htmlToText(`
   <p>Applications close on 15 January 2027.</p>
   <p>Applicants from the United States are not eligible.</p>
   <p>Postgraduate study in any discipline.</p>
+  <p>The scholarship covers full tuition and fees.</p>
 `);
 
 function sample(overrides: Partial<ScholarshipExtraction> = {}): ScholarshipExtraction {
@@ -69,16 +70,17 @@ describe("confidence scoring", () => {
   });
 
   it("marks a partially proven candidate extracted and lowers its score", () => {
-    const draft = sample();
+    const draft = sample({ value_text: "full tuition and fees" });
     delete draft.evidence.amount_min;
     delete draft.evidence.amount_max;
     delete draft.evidence.currency;
+    draft.evidence.value_text = "The scholarship covers full tuition and fees.";
 
     const report = verify(draft);
 
     expect(report.outcome).toBe("extracted");
     expect(report.removed).toEqual(["amount_min", "amount_max", "currency"]);
-    expect(report.confidence).toBe(0.5);
+    expect(report.confidence).toBe(0.543);
     expect(report.band).toBe("medium");
   });
 
@@ -93,6 +95,44 @@ describe("confidence scoring", () => {
     expect(report.record).toBeNull();
     expect(report.confidence).toBe(0);
     expect(report.event.notes).toMatch(/eligibility\.levels/);
+  });
+
+  it("scores a stated value_text candidate verified and rejects an unpriced award", () => {
+    const page = `${PAGE} The scholarship covers full tuition and fees.`;
+    const valueDraft = sample({
+      amount_min: null,
+      amount_max: null,
+      currency: null,
+      value_text: "full tuition and fees",
+      effort: null,
+      confidence: 0.75,
+    });
+    delete valueDraft.evidence.amount_min;
+    delete valueDraft.evidence.amount_max;
+    delete valueDraft.evidence.currency;
+    valueDraft.evidence.value_text = "The scholarship covers full tuition and fees.";
+    const verified = verifyAndScore({
+      extraction: valueDraft,
+      pageText: page,
+      sourceSlug: "example-source",
+      checkedAt: "2026-12-08T12:00:00Z",
+    });
+
+    expect(verified.outcome).toBe("verified");
+    expect(verified.removed).toEqual([]);
+    expect(verified.record?.value_text).toBe("full tuition and fees");
+    expect(verified.record?.effort).toBeNull();
+
+    const noValue = sample({ amount_min: null, amount_max: null, currency: null });
+    delete noValue.evidence.amount_min;
+    delete noValue.evidence.amount_max;
+    delete noValue.evidence.currency;
+    const rejected = verify(noValue);
+
+    expect(rejected.ok).toBe(false);
+    expect(rejected.outcome).toBe("rejected");
+    expect(rejected.confidence).toBe(0);
+    expect(rejected.event.notes).toMatch(/stated value/);
   });
 
   it("rejects an empty page", () => {

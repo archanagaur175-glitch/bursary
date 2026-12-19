@@ -1,14 +1,14 @@
-# STATUS (last updated: 2026-12-19T23:12:00Z)
+# STATUS (last updated: 2026-12-19T23:25:00Z)
 
 ## Active
 
 - Phase: `v1.1.0` released — CR-14, CR-15 and CR-16 are merged to `main` (`c4616c7`), tagged `v1.1.0` and
   deployed: the app runs at <https://bursary-s0yy.onrender.com> and the landing page at
   <https://archanagaur175-glitch.github.io/bursary/>.
-- Current task: release closed. Post-merge CI on `c4616c7` is green (Verify and Browser 78/78 with axe and
-  Lighthouse), the Pages workflow published the landing page, the Render deployment answers on the branch code
-  and the first scheduled job on `main` succeeded. Render's free-tier incident (2026-12-18 17:31–21:48 UTC)
-  delayed the first post-merge fetch; it was resolved before verification.
+- Current task: release closed. Post-merge CI on `c4616c7` and on the docs follow-up `ff9bbb9` is green
+  (Verify and Browser 78/78 with axe and Lighthouse), the Pages workflow published the landing page, the Render
+  deployment answers on the branch code and the first scheduled job on `main` succeeded. Render's free-tier
+  incident (2026-12-18 17:31–21:48 UTC) delayed the first post-merge fetch; it was resolved before verification.
 - Next Action: none. New scope — Resend credentials, Render client-IP configuration, email verification and
   password reset — needs a CR or human action as recorded under Open Questions and Known Issues.
 - Resume Snapshot: v1.1.0 released; 78 live awards (22 seed + 35 Edinburgh + 21 DAAD); CI, Pages, Render and
@@ -484,6 +484,10 @@ Release v1.1.0 — final live verification, scheduled jobs and tag (2026-12-19):
   filters (no accounts), console transport. Live Neon after the run: **78** non-deleted awards (22 seed + 35
   Edinburgh + 21 DAAD), 6 migrations, 0 users.
 - Tag `v1.1.0` (annotated, tag object `f09a181`) is on merge `c4616c7` and was pushed to `origin`.
+- Docs-only follow-up `ff9bbb9` recorded the live verification in `STATUS.md`, `DECISIONS.md` (D063) and
+  `README.md` (catalogue 78); its push-to-main CI (`50518806292`) is **success** (Verify and Browser) and the
+  Render redeploy answered `/api/auth/ok` 200. No code, schema or dependency change; the Pages workflow was not
+  re-triggered because no site or workflow path changed.
 
 Release v1.1.0 — CR-14 live deployment and release gate (2026-12-18):
 

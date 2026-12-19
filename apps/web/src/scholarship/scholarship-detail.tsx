@@ -61,7 +61,12 @@ export function ScholarshipDetail({
   const provider = [detail.providerName, countryName(detail.providerCountry)]
     .filter(Boolean)
     .join(" · ");
-  const award = formatAmountRange(detail.amountMin, detail.amountMax, detail.currency) || "Unknown";
+  const award =
+    formatAmountRange(detail.amountMin, detail.amountMax, detail.currency) ||
+    detail.valueText ||
+    "Unknown";
+  const effort =
+    detail.effort === null ? "Unknown" : (EFFORT_LABELS[detail.effort] ?? detail.effort);
   const effortHours =
     detail.effortHoursEst !== null ? ` · about ${detail.effortHoursEst} hours` : "";
 
@@ -85,10 +90,7 @@ export function ScholarshipDetail({
 
       <dl className="mt-5 grid gap-x-6 gap-y-3 border-y border-line py-4 sm:grid-cols-2">
         <Fact label="Award" value={award} />
-        <Fact
-          label="Effort"
-          value={`${EFFORT_LABELS[detail.effort] ?? detail.effort}${effortHours}`}
-        />
+        <Fact label="Effort" value={`${effort}${effortHours}`} />
         <Fact label="Deadline" value={deadlineText(detail.nextDeadline, today)} />
         <Fact label="Repeats" value={RECURRENCE_LABELS[detail.recurrence] ?? detail.recurrence} />
         <Fact

@@ -54,8 +54,9 @@ export const scholarships = pgTable(
     amount_min: integer("amount_min"),
     amount_max: integer("amount_max"),
     currency: char("currency", { length: 3 }),
+    value_text: text("value_text"),
     awards_count: integer("awards_count"),
-    effort: effortLevelEnum("effort").notNull(),
+    effort: effortLevelEnum("effort"),
     effort_hours_est: integer("effort_hours_est"),
     status: scholarshipStatusEnum("status").notNull(),
     recurrence: recurrenceEnum("recurrence").notNull().default("unknown"),
@@ -80,6 +81,10 @@ export const scholarships = pgTable(
     check(
       "scholarships_amount_needs_currency",
       sql`(${table.amount_min} IS NULL AND ${table.amount_max} IS NULL) OR ${table.currency} IS NOT NULL`,
+    ),
+    check(
+      "scholarships_value_text_length",
+      sql`${table.value_text} IS NULL OR char_length(${table.value_text}) <= 300`,
     ),
     check("scholarships_confidence_range", sql`${table.confidence} >= 0 AND ${table.confidence} <= 1`),
     index("scholarships_status_deadline_idx").on(table.status, table.next_deadline),

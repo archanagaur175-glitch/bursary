@@ -61,7 +61,12 @@ export function ScholarshipCard({
         {match ? <MatchSummary result={match} /> : null}
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <AwardMeter min={row.amountMin} max={row.amountMax} currency={row.currency} />
+          <AwardMeter
+            min={row.amountMin}
+            max={row.amountMax}
+            currency={row.currency}
+            valueText={row.valueText}
+          />
           <EffortMeter effort={row.effort} />
         </div>
 

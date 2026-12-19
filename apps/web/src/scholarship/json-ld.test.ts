@@ -16,6 +16,7 @@ const detail = (overrides: Partial<ScholarshipDetail> = {}): ScholarshipDetail =
   amountMin: 1400,
   amountMax: 1400,
   currency: "EUR",
+  valueText: null,
   awardsCount: null,
   effort: "essay",
   effortHoursEst: null,

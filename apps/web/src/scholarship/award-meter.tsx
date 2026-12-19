@@ -8,12 +8,15 @@ export function AwardMeter({
   min,
   max,
   currency,
+  valueText = null,
 }: {
   readonly min: number | null;
   readonly max: number | null;
   readonly currency: string | null;
+  readonly valueText?: string | null;
 }) {
   const span = awardSpan(min, max, currency);
+  const label = span ? span.label : (valueText ?? "Amount unknown");
 
   return (
     <div>
@@ -21,7 +24,7 @@ export function AwardMeter({
         <span className="text-xs font-medium uppercase tracking-[0.12em] text-ink-muted">
           Award
         </span>
-        <span className="text-sm text-ink">{span ? span.label : "Amount unknown"}</span>
+        <span className="text-sm text-ink">{label}</span>
       </div>
       <div aria-hidden="true" className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-sunken">
         {span && (

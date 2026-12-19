@@ -18,6 +18,7 @@ import {
 } from "./enums.js";
 
 const shortLine = z.string().trim().min(1).max(300);
+const valueText = shortLine;
 
 const amountFields = {
   amount_min: moneyAmount.default(null),
@@ -62,7 +63,9 @@ const extractionShape = {
   apply_url: httpUrl.nullable().default(null),
   award_type: z.enum(AWARD_TYPES),
   ...amountFields,
-  effort: z.enum(EFFORT_LEVELS),
+  /** A stated non-numeric value ("full tuition fees", "stipend"), verbatim and backed by evidence. */
+  value_text: valueText.nullable().default(null),
+  effort: z.enum(EFFORT_LEVELS).nullable().default(null),
   effort_hours_est: z.number().int().min(0).max(10_000).nullable().default(null),
   status: z.enum(SCHOLARSHIP_STATUSES),
   recurrence: z.enum(RECURRENCES).default("unknown"),

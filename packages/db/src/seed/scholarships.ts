@@ -73,6 +73,7 @@ export async function loadScholarships(
       amount_min: seed.amount_min === null ? null : Math.round(seed.amount_min),
       amount_max: seed.amount_max === null ? null : Math.round(seed.amount_max),
       currency: seed.currency,
+      value_text: seed.value_text,
       awards_count: seed.awards_count,
       effort: seed.effort,
       effort_hours_est: seed.effort_hours_est,

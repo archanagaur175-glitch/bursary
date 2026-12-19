@@ -43,6 +43,7 @@ export function awardSpan(
   if (min === null && max === null) return null;
 
   const label = formatAmountRange(min, max, currency);
+  if (label.length === 0) return null;
 
   if (min !== null && max !== null) {
     const start = awardFraction(min);
@@ -68,8 +69,9 @@ export interface EffortPips {
 }
 
 /** Five pips, filled to the level's position; an unknown level fills none. */
-export function effortPips(effort: string): EffortPips {
+export function effortPips(effort: string | null): EffortPips {
   const total = EFFORT_LEVELS.length;
+  if (effort === null) return { filled: 0, total, label: "Unknown" };
   const index = (EFFORT_LEVELS as readonly string[]).indexOf(effort);
   if (index === -1) return { filled: 0, total, label: "Unknown" };
   return { filled: index + 1, total, label: EFFORT_LABELS[effort as EffortLevel] };

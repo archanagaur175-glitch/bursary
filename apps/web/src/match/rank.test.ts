@@ -46,6 +46,7 @@ function row(slug: string, title: string, nextDeadline: string | null = null): S
     amountMin: null,
     amountMax: null,
     currency: null,
+    valueText: null,
     effort: "short_form",
     status: "active",
     nextDeadline,

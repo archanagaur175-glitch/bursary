@@ -18,6 +18,7 @@ const detail = (overrides: Partial<ScholarshipDetail> = {}): ScholarshipDetail =
   amountMin: 5000,
   amountMax: 9000,
   currency: "EUR",
+  valueText: null,
   awardsCount: null,
   effort: "essay",
   effortHoursEst: null,
@@ -74,6 +75,19 @@ describe("the social card copy", () => {
     );
     expect(copy.award).toBe("Amount not stated");
     expect(copy.deadline).toBe("Deadline not stated");
+  });
+
+  it("states a non-numeric value when no figure is given", () => {
+    const copy = ogCopy(
+      detail({
+        amountMin: null,
+        amountMax: null,
+        currency: null,
+        valueText: "Full tuition and fees",
+      }),
+      "2026-12-10",
+    );
+    expect(copy.award).toBe("Full tuition and fees");
   });
 
   it("truncates a long title on a word boundary", () => {

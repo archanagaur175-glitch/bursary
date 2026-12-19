@@ -13,6 +13,7 @@ export interface DatasetSummary {
   byLevel: Record<EducationLevel, number>;
   byAwardType: Record<AwardType, number>;
   byEffort: Record<EffortLevel, number>;
+  unknownEffort: number;
   byCurrency: Record<string, number>;
   withAmount: number;
   withDeadline: number;
@@ -31,6 +32,7 @@ export function summarizeDataset(records: readonly SeedScholarship[]): DatasetSu
     byLevel: zeroed(EDUCATION_LEVELS),
     byAwardType: zeroed(AWARD_TYPES),
     byEffort: zeroed(EFFORT_LEVELS),
+    unknownEffort: 0,
     byCurrency: {},
     withAmount: 0,
     withDeadline: 0,
@@ -41,7 +43,8 @@ export function summarizeDataset(records: readonly SeedScholarship[]): DatasetSu
   for (const record of records) {
     for (const level of record.eligibility.levels) summary.byLevel[level] += 1;
     summary.byAwardType[record.award_type] += 1;
-    summary.byEffort[record.effort] += 1;
+    if (record.effort === null) summary.unknownEffort += 1;
+    else summary.byEffort[record.effort] += 1;
 
     if (record.currency) {
       summary.withCurrency += 1;
@@ -92,6 +95,9 @@ export function formatSummary(summary: DatasetSummary): string {
   );
   lines.push(
     `  deadline         ${String(summary.withDeadline).padStart(3)}  ${percentage(summary.withDeadline, summary.total)}`,
+  );
+  lines.push(
+    `  effort unknown   ${String(summary.unknownEffort).padStart(3)}  ${percentage(summary.unknownEffort, summary.total)}`,
   );
   lines.push(`  closed           ${String(summary.closed).padStart(3)}`);
 

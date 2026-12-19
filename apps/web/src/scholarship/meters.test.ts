@@ -67,5 +67,11 @@ describe("the effort meter", () => {
 
   it("fills none for a level it does not know", () => {
     expect(effortPips("vibes")).toMatchObject({ filled: 0, total: 5, label: "Unknown" });
+    expect(effortPips(null)).toMatchObject({ filled: 0, total: 5, label: "Unknown" });
+  });
+
+  it("has no bar when an award states only currency or a text value", () => {
+    expect(awardSpan(null, null, "EUR")).toBeNull();
+    expect(awardSpan(null, null, null)).toBeNull();
   });
 });

@@ -36,8 +36,9 @@ export interface ScholarshipDetail {
   readonly amountMin: number | null;
   readonly amountMax: number | null;
   readonly currency: string | null;
+  readonly valueText: string | null;
   readonly awardsCount: number | null;
-  readonly effort: EffortLevel;
+  readonly effort: EffortLevel | null;
   readonly effortHoursEst: number | null;
   readonly status: ScholarshipStatus;
   readonly recurrence: Recurrence;

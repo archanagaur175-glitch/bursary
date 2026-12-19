@@ -1,7 +1,7 @@
 import { effortPips } from "./meters";
 
 /** Five pips with the level named beside them; the pips are decorative. */
-export function EffortMeter({ effort }: { readonly effort: string }) {
+export function EffortMeter({ effort }: { readonly effort: string | null }) {
   const pips = effortPips(effort);
 
   return (

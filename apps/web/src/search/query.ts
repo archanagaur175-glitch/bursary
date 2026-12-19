@@ -18,7 +18,8 @@ export interface ScholarshipRow {
   readonly amountMin: number | null;
   readonly amountMax: number | null;
   readonly currency: string | null;
-  readonly effort: string;
+  readonly valueText: string | null;
+  readonly effort: string | null;
   readonly status: string;
   readonly nextDeadline: string | null;
   readonly confidence: number;
@@ -170,6 +171,7 @@ export async function searchScholarships(
         amountMin: scholarships.amount_min,
         amountMax: scholarships.amount_max,
         currency: scholarships.currency,
+        valueText: scholarships.value_text,
         effort: scholarships.effort,
         status: scholarships.status,
         nextDeadline: scholarships.next_deadline,

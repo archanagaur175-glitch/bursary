@@ -1,22 +1,22 @@
-# STATUS (last updated: 2026-12-19T23:42:00Z)
+# STATUS (last updated: 2026-12-19T18:20:57Z)
 
 ## Active
 
 - Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
   `v1.1.0` is the released baseline (78 live awards).
-- Current task: CR-17 step 1 — record the approved CR and its task list (this commit); then schema/policy
-  changes, HTML parser reader platform, review option B, scale operations, US source research + sign-off,
-  batches to 2,000, performance re-measure, gate/release.
-- Next Action: CR-17 step 2 (contracts + migration), then step 3 (verifier/extractors), step 4 (parse5
-  platform), step 5 (review option B), step 6 (scale ops), step 7 (US research table for human sign-off),
-  step 8 (enable signed-off hosts and crawl in batches), step 9 (perf re-measure at target), step 10 (gate).
-- Resume Snapshot: `main` at `5ed281b`; CR-17 approved; recorded decisions D064–D066 (to be written with
-  implementation).
+- Current task: CR-17 step 2 complete — migration `0006_curved_odin.sql` applied (nullable `effort`, nullable
+  `value_text`, length check), schema/pipeline/web display updates and tests; next is step 3 verifier/extractor
+  policy.
+- Next Action: CR-17 step 3 (verifier/extractors policy), then step 4 (parse5 platform), step 5 (review option
+  B), step 6 (scale ops), step 7 (US research table for human sign-off), step 8 (enable signed-off hosts and
+  crawl in batches), step 9 (perf re-measure at target), step 10 (gate).
+- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 state commit; CR-17 approved; D064 written
+  for the nullable contracts/migration, D065–D066 pending implementation.
 
 ## CR-17 tasks
 
-- [ ] 1. Record CR-17 approved and task list.
-- [ ] 2. Contracts + migration: nullable `scholarships.effort`, nullable `scholarships.value_text` (stated
+- [x] 1. Record CR-17 approved and task list.
+- [x] 2. Contracts + migration: nullable `scholarships.effort`, nullable `scholarships.value_text` (stated
       non-numeric value with evidence); schema types and tests.
 - [ ] 3. Policy in verifier/extractors: eligibility levels still strictly required; effort optional but
       preferred/prioritised; any stated value (numeric or text) accepted with verbatim snippet.
@@ -30,6 +30,16 @@
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 1 — recorded the approved CR and task list.
+
+- [x] CR-17 step 2 — nullable effort and stated value-text contracts, migration and honest display (2026-12-19) —
+  `scholarships.effort` is now nullable (`null` = silent, never guessed), `scholarships.value_text` holds a
+  stated non-numeric value trimmed to 1–300 characters with a DB length check, and evidence keys include
+  `value_text`. Migration `0006_curved_odin.sql` applied to Neon (7 migrations, 78 live awards still present).
+  Pipeline write/seed loaders carry `value_text`; the web detail, search and match rows expose it and render it
+  when no numeric amount exists; silent effort reads "Unknown" with zero pips; report counts unknown effort
+  separately instead of indexing null. Tests: 119 files/846 tests.
 
 - [x] CR-14 live deployment setup, verification and release (2026-12-18/19) — the human created the Render web
   service and Pages, the app answered at <https://bursary-s0yy.onrender.com> with the live database (77 awards
@@ -472,6 +482,18 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 2 — contracts and migration (2026-12-19):
+
+- `pnpm db:generate` → migration `0006_curved_odin.sql` drops NOT NULL on `scholarships.effort`, adds nullable
+  `scholarships.value_text text`, and adds `scholarships_value_text_length`
+  (`IS NULL OR char_length <= 300`); `pnpm db:migrate` → `PASS: migrations applied`.
+- Live Neon schema read: 7 applied migrations, `effort` nullable user-defined enum, `value_text` nullable text,
+  constraint present; 78 live awards, 0 unknown-effort and 0 value-text rows at this step.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm test` → PASS — **119 files, 846 tests** (new cases: seed schema silent effort/`value_text` validation,
+  evidence keys, report unknown effort, meter/card/detail/OG text-value and silent-effort display).
+- `pnpm prepush:check` → PASS before push.
 
 Release v1.1.0 — final live verification, scheduled jobs and tag (2026-12-19):
 

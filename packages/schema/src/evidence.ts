@@ -20,6 +20,7 @@ export const EVIDENCE_FIELDS = [
   "amount_min",
   "amount_max",
   "currency",
+  "value_text",
   "awards_count",
   "effort",
   "effort_hours_est",
@@ -121,6 +122,7 @@ export const SEED_EVIDENCE_FIELDS = [
   "amount_min",
   "amount_max",
   "currency",
+  "value_text",
   "awards_count",
   "next_deadline",
 ] as const;

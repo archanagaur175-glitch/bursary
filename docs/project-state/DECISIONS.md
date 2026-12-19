@@ -2,6 +2,24 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D064 — Effort may be silent, and any stated value can be numeric or text (CR-17)
+
+- Why: CR-17 prioritises effort when a page states it but cannot pad a 2,000-award catalogue by discarding
+  every page that never describes an essay; an unknown effort must remain null rather than a guessed default
+  (D013). Likewise, many official pages state a benefit as words ("full tuition and fees", "stipend") rather
+  than a currency figure, and dropping those awards would lose honest records. The shared schema and Postgres
+  table have to accept both facts before the verifier and extractors can implement the policy.
+- Consequence: `packages/schema/src/scholarship.ts` makes `effort` nullable (default `null`) and adds
+  `value_text` (trimmed 1–300 characters, default `null`); `packages/schema/src/evidence.ts` adds
+  `value_text` to the known evidence fields and the seed-required evidence list. `packages/db/src/schema/scholarships.ts`
+  drops NOT NULL from `effort`, adds nullable `value_text`, and adds the `scholarships_value_text_length`
+  check; migration `0006_curved_odin.sql` was generated and applied to Neon (7 migrations, 78 live awards).
+  Pipeline `job/write.ts` and the db seed loader persist `value_text`; web detail/search/match rows carry it
+  and the card, detail and OG fallbacks show it when no numeric amount is stated. A null effort renders as
+  "Unknown" with zero effort pips, and the pipeline report counts unknown effort separately instead of
+  indexing a null key. Policy enforcement (effort optional/preferred, levels and a stated value required)
+  remains CR-17 step 3. No dependency change.
+
 ## D063 — The landing page is static on GitHub Pages and links to the Render app through the repository variable (CR-14)
 
 - Why: the product needs a server for auth, Postgres reads, server actions and the per-request CSP

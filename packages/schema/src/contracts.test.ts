@@ -86,6 +86,32 @@ describe("scholarship seed contract", () => {
     expect(parsed.success).toBe(false);
   });
 
+  it("treats an unstated effort as unknown and accepts a stated text value", () => {
+    const withoutEffort: Record<string, unknown> = { ...baseScholarship };
+    delete withoutEffort.effort;
+    const silent = seedScholarshipSchema.parse(withoutEffort);
+    expect(silent.effort).toBeNull();
+    expect(silent.value_text).toBeNull();
+
+    const text = seedScholarshipSchema.parse({
+      ...withoutEffort,
+      amount_max: null,
+      currency: null,
+      value_text: "  full tuition fees  ",
+    });
+    expect(text.value_text).toBe("full tuition fees");
+    expect(text.effort).toBeNull();
+  });
+
+  it("refuses a blank or overlong stated text value", () => {
+    expect(seedScholarshipSchema.safeParse({ ...baseScholarship, value_text: "   " }).success).toBe(
+      false,
+    );
+    expect(
+      seedScholarshipSchema.safeParse({ ...baseScholarship, value_text: "x".repeat(301) }).success,
+    ).toBe(false);
+  });
+
   it("treats an unverified record as not verified", () => {
     const parsed = seedScholarshipSchema.parse({ ...baseScholarship, status: "unverified" });
     expect(isVerified(parsed)).toBe(false);

@@ -101,6 +101,16 @@ describe("evidence helpers", () => {
     ]);
   });
 
+  it("requires seed evidence for a stated text value and accepts its key", () => {
+    const value = {
+      value_text: "full tuition fees",
+      eligibility: { levels: ["pg"] },
+    };
+
+    expect(requiredSeedEvidenceKeys(value)).toEqual(["value_text", "eligibility.levels"]);
+    expect(evidenceMapSchema.safeParse({ value_text: "full tuition fees" }).success).toBe(true);
+  });
+
   it("audits against an explicit key list without skipping missing ones", () => {
     const value = { title: "Example", amount_max: 25000 };
     const audit = auditEvidence(value, { title: "Example" }, "Example award of 25000", [

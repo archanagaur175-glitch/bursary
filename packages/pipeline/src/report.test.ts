@@ -60,6 +60,17 @@ describe("dataset report", () => {
     expect(summary.closed).toBe(1);
   });
 
+  it("counts a silent effort as unknown instead of inventing a level", () => {
+    const summary = summarizeDataset([
+      record({ effort: undefined }),
+      record({ slug: "second", effort: "essay" }),
+    ]);
+
+    expect(summary.unknownEffort).toBe(1);
+    expect(summary.byEffort.essay).toBe(1);
+    expect(formatSummary(summary)).toMatch(/effort unknown\s+1\s+50%/);
+  });
+
   it("renders completeness as a percentage of the dataset", () => {
     const text = formatSummary(
       summarizeDataset([

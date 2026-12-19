@@ -56,7 +56,7 @@ export function ogCopy(detail: ScholarshipDetail, today: string): OgCopy {
     provider: [detail.providerName, countryName(detail.providerCountry)]
       .filter(Boolean)
       .join(" · "),
-    award: award || "Amount not stated",
+    award: award || detail.valueText || "Amount not stated",
     deadline:
       detail.nextDeadline === null
         ? "Deadline not stated"

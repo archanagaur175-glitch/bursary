@@ -56,6 +56,7 @@ export async function writeAcceptedScholarship(input: AcceptedWrite): Promise<Ac
     amount_min: record.amount_min === null ? null : Math.round(record.amount_min),
     amount_max: record.amount_max === null ? null : Math.round(record.amount_max),
     currency: record.currency,
+    value_text: record.value_text,
     awards_count: record.awards_count,
     effort: record.effort,
     effort_hours_est: record.effort_hours_est,

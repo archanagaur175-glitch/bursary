@@ -27,6 +27,7 @@ const detail: ScholarshipDetailData = {
   amountMin: 5000,
   amountMax: 9000,
   currency: "EUR",
+  valueText: null,
   awardsCount: 12,
   effort: "essay_refs",
   effortHoursEst: 20,
@@ -116,6 +117,27 @@ describe("the scholarship detail", () => {
     expect(html).toContain("Closes in 7 days");
     expect(html).toContain("12");
     expect(html).toContain("Postgraduate, Doctorate");
+  });
+
+  it("falls back to a stated text value and names a silent effort", () => {
+    const html = renderToStaticMarkup(
+      <ScholarshipDetail
+        detail={{
+          ...detail,
+          amountMin: null,
+          amountMax: null,
+          currency: null,
+          valueText: "Full tuition and fees",
+          effort: null,
+          effortHoursEst: null,
+        }}
+        today="2026-12-10"
+        application={{ status: "signed-out" }}
+      />,
+    );
+    expect(html).toContain("Full tuition and fees");
+    expect(html).toContain("Effort");
+    expect(html).toContain("Unknown");
   });
 
   it("renders the checklist, the quotes and the source", () => {

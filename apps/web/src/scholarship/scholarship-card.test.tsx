@@ -22,6 +22,7 @@ const row: ScholarshipRow = {
   amountMin: 5000,
   amountMax: 9000,
   currency: null,
+  valueText: null,
   effort: "essay_refs",
   status: "active",
   nextDeadline: "2026-12-17",
@@ -85,6 +86,20 @@ describe("the scholarship card", () => {
   it("says the amount is unknown instead of drawing a guess", () => {
     const html = render({ amountMin: null, amountMax: null, currency: null });
     expect(html).toContain("Amount unknown");
+    expect(html).not.toContain("margin-left");
+  });
+
+  it("shows a stated text value and an unknown effort honestly", () => {
+    const html = render({
+      amountMin: null,
+      amountMax: null,
+      currency: null,
+      valueText: "Full tuition and fees",
+      effort: null,
+    });
+    expect(html).toContain("Full tuition and fees");
+    expect(html).toContain("Unknown");
+    expect(html).not.toContain("Amount unknown");
     expect(html).not.toContain("margin-left");
   });
 

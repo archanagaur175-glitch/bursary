@@ -160,6 +160,8 @@ describe.skipIf(!ready)("scheduled pipeline discovery", { timeout: 30_000 }, () 
     });
 
     expect(result.summary.crawled).toBe(2);
+    expect(result.summary.sourcesSelected).toBe(1);
+    expect(result.shard).toBeNull();
     expect(result.summary.parsed).toBe(2);
     expect(result.summary.candidates).toBe(1);
     expect(result.summary.accepted).toBe(1);
@@ -195,6 +197,52 @@ describe.skipIf(!ready)("scheduled pipeline discovery", { timeout: 30_000 }, () 
       .where(eq(verificationEvents.source_id, sourceId));
     expect(events).toHaveLength(1);
     expect(events[0]?.outcome).toBe("verified");
+
+    await cleanup(db, sourceId);
+    createdSourceId = null;
+  });
+
+  it("stops at the per-run page cap and records only the entry page", async () => {
+    if (!database) return;
+    const db = database.db;
+    const fixed = new Date("2026-01-01T12:00:00.000Z");
+
+    const candidates = JSON.parse(fixture("candidates.json")) as Array<{
+      items: ScholarshipExtraction[];
+    }>;
+    const baseItem = candidates[0]!.items[0]!;
+    const item: ScholarshipExtraction = {
+      ...baseItem,
+      title: `Zz Discovery Test Award ${suffix}`,
+      source_url: awardUrl,
+    };
+
+    const result = await runPipelineJob({
+      db,
+      registry: [definition()],
+      extractor: discoveryExtractor(item),
+      maxPages: 1,
+      now: () => fixed,
+      fetchImpl: fetchFor(),
+      sleep: async () => {},
+    });
+
+    expect(result.summary.crawled).toBe(1);
+    expect(result.summary.candidates).toBe(0);
+    expect(result.documents.map((document) => document.url)).toEqual([baseUrl]);
+
+    const sourceRows = await db
+      .select({ id: sources.id })
+      .from(sources)
+      .where(eq(sources.slug, sourceSlug));
+    const sourceId = sourceRows[0]!.id;
+    createdSourceId = sourceId;
+    expect(
+      await db
+        .select({ id: scholarships.id })
+        .from(scholarships)
+        .where(eq(scholarships.source_id, sourceId)),
+    ).toHaveLength(0);
 
     await cleanup(db, sourceId);
     createdSourceId = null;

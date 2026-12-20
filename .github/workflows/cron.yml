@@ -5,6 +5,23 @@ on:
     # Daily at 05:17 UTC, off the hour to avoid colliding with other cron traffic.
     - cron: "17 5 * * *"
   workflow_dispatch:
+    inputs:
+      shard:
+        description: "Shard as index/count (e.g. 1/4); empty for every approved source"
+        required: false
+        default: ""
+      sources:
+        description: "Comma-separated source slugs; empty for every approved source"
+        required: false
+        default: ""
+      max_pages:
+        description: "Page cap per source (empty for the 2000 default)"
+        required: false
+        default: ""
+      max_depth:
+        description: "Discovery depth per source (empty for the 8 default)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -17,9 +34,13 @@ jobs:
   pipeline:
     name: Crawl, verify and rollover
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      JOB_SHARD: ${{ inputs.shard }}
+      JOB_SOURCES: ${{ inputs.sources }}
+      JOB_MAX_PAGES: ${{ inputs.max_pages }}
+      JOB_MAX_DEPTH: ${{ inputs.max_depth }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,7 +58,19 @@ jobs:
       - name: Build workspace packages
         run: pnpm build:packages
       - name: Run pipeline job
-        run: pnpm --filter @bursary/pipeline start job --json
+        run: |
+          args=(--json)
+          if [ -n "$JOB_SHARD" ]; then args+=(--shard "$JOB_SHARD"); fi
+          if [ -n "$JOB_SOURCES" ]; then
+            IFS=',' read -ra sources <<< "$JOB_SOURCES"
+            for source in "${sources[@]}"; do
+              source="${source// /}"
+              if [ -n "$source" ]; then args+=(--source "$source"); fi
+            done
+          fi
+          if [ -n "$JOB_MAX_PAGES" ]; then args+=(--max-pages "$JOB_MAX_PAGES"); fi
+          if [ -n "$JOB_MAX_DEPTH" ]; then args+=(--max-depth "$JOB_MAX_DEPTH"); fi
+          pnpm --filter @bursary/pipeline start job "${args[@]}"
 
   alerts:
     name: Reminders and digests

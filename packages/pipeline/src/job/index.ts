@@ -16,6 +16,14 @@ export {
   type VerificationWrite,
 } from "./events.js";
 export { sourceRowValues, upsertRegistry, type RegisteredSource } from "./sources.js";
+export {
+  approvedSources,
+  selectCrawlSources,
+  sourceInShard,
+  unavailableSourceSlugs,
+  type CrawlSelection,
+  type CrawlShard,
+} from "./selection.js";
 export { rolloverCatalogue, type RolloverWriteResult } from "./rollover.js";
 export {
   CATALOGUE_MERGE_REASONS,

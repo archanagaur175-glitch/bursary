@@ -7,8 +7,10 @@
  * validators, hash and outcome live in `source_documents` under its own URL. A
  * fetched body goes through `runEndToEnd` with the configured extractor; an
  * extractor that implements `discover` contributes same-host funding links up
- * to five levels deep, capped at 150 pages per source per run. Rollover then
- * walks the live catalogue.
+ * to eight levels deep, capped at 2,000 pages per source per run. A large
+ * registry can be split across jobs with `sourceSlugs`/`shard`; each run still
+ * uses one limiter and one robots cache per origin. Rollover then walks the live
+ * catalogue.
  */
 import { isNull } from "drizzle-orm";
 
@@ -23,6 +25,7 @@ import { applyTally, persistCandidates } from "./candidates.js";
 import { classifyCrawl, loadDocumentState, upsertSourceDocument } from "./documents.js";
 import { unreachableEvent, writeVerificationEvent } from "./events.js";
 import { rolloverCatalogue } from "./rollover.js";
+import { selectCrawlSources } from "./selection.js";
 import { upsertRegistry } from "./sources.js";
 import type {
   CrawledDocumentSummary,
@@ -33,8 +36,8 @@ import type {
 } from "./types.js";
 
 /** Discovery limits per source per run; depth 0 is the entry page. */
-export const MAX_DISCOVERY_DEPTH = 5;
-export const MAX_DISCOVERY_PAGES = 150;
+export const MAX_DISCOVERY_DEPTH = 8;
+export const MAX_DISCOVERY_PAGES = 2_000;
 
 interface CatalogueEntry extends DedupeIdentity {
   id: string;
@@ -62,6 +65,7 @@ async function loadCatalogue(db: PipelineDatabase): Promise<CatalogueEntry[]> {
 function emptySummary(sourceCount: number): PipelineJobSummary {
   return {
     sources: sourceCount,
+    sourcesSelected: 0,
     crawled: 0,
     parsed: 0,
     unchanged: 0,
@@ -96,9 +100,16 @@ export async function runPipelineJob(options: PipelineJobOptions): Promise<Pipel
   const summary = emptySummary(registered.size);
   const documents: CrawledDocumentSummary[] = [];
   const wait = createHostRateLimiter({ now: () => current.getTime(), sleep: options.sleep });
+  const shard = options.shard ?? null;
+  const selected = selectCrawlSources(options.registry, {
+    sourceSlugs: options.sourceSlugs,
+    shard,
+  });
+  const maxPages = options.maxPages ?? MAX_DISCOVERY_PAGES;
+  const maxDepth = options.maxDepth ?? MAX_DISCOVERY_DEPTH;
+  summary.sourcesSelected = selected.length;
 
-  for (const source of options.registry) {
-    if (!source.enabled || source.approval_status !== "approved") continue;
+  for (const source of selected) {
     const sourceRow = registered.get(source.slug);
     if (!sourceRow) continue;
     const sourceId = sourceRow.id;
@@ -123,7 +134,7 @@ export async function runPipelineJob(options: PipelineJobOptions): Promise<Pipel
     const visited = new Set<string>();
     let crawledForSource = 0;
 
-    while (queue.length > 0 && crawledForSource < MAX_DISCOVERY_PAGES) {
+    while (queue.length > 0 && crawledForSource < maxPages) {
       const next = queue.shift();
       if (!next || visited.has(next.url)) continue;
       visited.add(next.url);
@@ -185,7 +196,7 @@ export async function runPipelineJob(options: PipelineJobOptions): Promise<Pipel
         });
         applyTally(summary, tally);
 
-        if (options.extractor.discover && next.depth < MAX_DISCOVERY_DEPTH) {
+        if (options.extractor.discover && next.depth < maxDepth) {
           const links = options.extractor.discover({
             url: outcome.finalUrl,
             body: outcome.body,
@@ -216,5 +227,5 @@ export async function runPipelineJob(options: PipelineJobOptions): Promise<Pipel
   summary.rolloverChanges = rollover.changes;
   summary.rolloverCycles = rollover.cycles;
 
-  return { asOf: today, summary, documents };
+  return { asOf: today, summary, documents, shard };
 }

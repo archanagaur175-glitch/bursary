@@ -74,13 +74,16 @@ describe("scheduled jobs workflow", () => {
   });
 
   it("runs the pipeline and alerts jobs against the database secret", () => {
-    expect(commandsOf(cron.jobs?.pipeline)).toEqual(
-      expect.arrayContaining([
-        "pnpm install --frozen-lockfile",
-        "pnpm build:packages",
-        "pnpm --filter @bursary/pipeline start job --json",
-      ]),
+    const pipelineCommands = commandsOf(cron.jobs?.pipeline);
+    expect(pipelineCommands).toEqual(
+      expect.arrayContaining(["pnpm install --frozen-lockfile", "pnpm build:packages"]),
     );
+    const jobCommand = pipelineCommands.find((command) => command.includes("start job"));
+    expect(jobCommand).toContain("pnpm --filter @bursary/pipeline start job");
+    expect(jobCommand).toContain("--shard");
+    expect(jobCommand).toContain("--source");
+    expect(jobCommand).toContain("--max-pages");
+    expect(jobCommand).toContain("--max-depth");
     expect(commandsOf(cron.jobs?.alerts)).toEqual(
       expect.arrayContaining([
         "pnpm install --frozen-lockfile",

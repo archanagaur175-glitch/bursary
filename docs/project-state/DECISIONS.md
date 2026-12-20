@@ -2,6 +2,27 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D068 — Crawl caps rise to 2,000 pages and sources are sharded deterministically across jobs (CR-17)
+
+- Why: CR-17 targets 2,000 live awards from many official hosts, and the Phase 4 caps (5 levels/150 pages per
+  source per run) would truncate any large catalogue or scholarship listing. A single job also cannot walk
+  every host politely inside one run: each host keeps a minimum one-second delay, so pages are wall-clock
+  bound. Splitting a large crawl across jobs has to be deterministic so two runs never duplicate or skip
+  sources, and it must not weaken the per-host rate limit or robots checks. Raising the cap is also only
+  honest if the job's timeout can accommodate it.
+- Consequence: `MAX_DISCOVERY_DEPTH` is 8 and `MAX_DISCOVERY_PAGES` is 2,000 per source per run. `job/selection.ts`
+  holds pure selection: `approvedSources` keeps enabled approved sources sorted by slug,
+  `selectCrawlSources` applies an optional `--source` allow-list and a 1-based `--shard i/n` that keeps every
+  n-th source, and `unavailableSourceSlugs` names requested slugs that are unknown, disabled or unapproved.
+  `runPipelineJob` takes `sourceSlugs`, `shard`, `maxPages` and `maxDepth`, reports `sourcesSelected` and
+  carries the shard in its result; the `job` command adds `--source` (repeatable), `--shard <index>/<count>`,
+  `--max-pages` (1–10000) and `--max-depth` (0–20), refuses unavailable sources before opening the crawl, and
+  leaves each selected source's own rate limiter and robots cache intact. `.github/workflows/cron.yml` exposes
+  the same four options as `workflow_dispatch` inputs passed through `env` (never interpolated into the shell),
+  and raises the pipeline timeout to 90 minutes. Sharding is by source only: a single source larger than the
+  2,000-page cap still needs a raised `--max-pages` or a future page split. Tests: 130 files/934 tests (pipeline
+  48 files/332). No schema or dependency change.
+
 ## D067 — Identity merges are audited, and approving a queued candidate publishes it (CR-17)
 
 - Why: a 2,000-award catalogue cannot depend on a human resolving every near-duplicate, but an automatic merge

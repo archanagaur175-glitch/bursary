@@ -218,6 +218,9 @@ export { formatResolvedReview, formatReviewList } from "./review/format.js";
 export {
   formatJobReport,
   runPipelineJob,
+  selectCrawlSources,
+  type CrawlSelection,
+  type CrawlShard,
   type CrawledDocumentSummary,
   type DocumentOutcome,
   type PipelineDatabase,

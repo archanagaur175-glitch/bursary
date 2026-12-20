@@ -209,6 +209,20 @@ of the pipeline accepts `--today <YYYY-MM-DD>` to override the rollover day:
 pnpm job:pipeline --json --today 2026-01-01
 ```
 
+A large registry can be split across jobs without loosening politeness: the
+pipeline crawls each selected source with its own rate limiter (at least one
+second per host) and robots cache, up to 2,000 pages and depth 8 per source per
+run. Narrow a run with `--source <slug>` (repeatable), divide approved sources
+with `--shard <index>/<count>`, or lower the caps with `--max-pages` /
+`--max-depth`. A manual `workflow_dispatch` exposes the same four options
+(`shard`, `sources` as a comma-separated list, `max_pages`, `max_depth`); leave
+them empty for the full default run.
+
+```bash
+pnpm job:pipeline --json --shard 1/4
+pnpm job:pipeline --json --source example-source --max-pages 500
+```
+
 A fork or clone can dispatch the workflow only after configuring its own secrets.
 The `DATABASE_URL` holder is the trust boundary for the pipeline and the review
 CLI.

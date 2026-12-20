@@ -1,17 +1,19 @@
-# STATUS (last updated: 2026-12-20T02:10:00Z)
+# STATUS (last updated: 2026-12-20T02:45:00Z)
 
 ## Active
 
 - Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
   `v1.1.0` is the released baseline (78 live awards).
-- Current task: CR-17 step 5 complete — review option B is live: identity matches merge automatically with a
-  `catalogue_merges` audit record, uncertain candidates queue with a verified snapshot, and approving a queued
-  row publishes it in one transaction.
-- Next Action: CR-17 step 6 (scale operations: raise per-source caps, shard crawls across jobs, keep ≥1 s/host
-  and robots checks), then step 7 (US research table for human sign-off), step 8 (enable signed-off hosts and
-  crawl in batches), step 9 (perf re-measure at target), step 10 (gate).
-- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 step 5 state commit; CR-17 approved;
-  D064/D065/D066 written for the contracts, policy and generic reader, D067 for review option B; step 6 next.
+- Current task: CR-17 step 6 complete — crawl caps raised to 2,000 pages / depth 8 per source, approved sources
+  can be split across jobs with `--shard` / `--source`, and the cron manual dispatch exposes the same options
+  while every run keeps the ≥1 s per-host limiter and robots checks.
+- Next Action: CR-17 step 7 — research candidate **US official** sources and produce the robots.txt/ToS findings
+  table for human sign-off; no new host is enabled before sign-off. Then step 8 (enable signed-off hosts, run
+  batches, resolve queue, repeat global waves to ≥2,000 live), step 9 (perf re-measure), step 10 (full gate,
+  merge, tag).
+- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 step 6 state commit; CR-17 approved;
+  D064–D067 record the contracts, policy, generic reader and review option B; D068 records crawl scale. Step 7
+  research is next and ends at a human sign-off gate.
 
 ## CR-17 tasks
 
@@ -23,13 +25,28 @@
 - [x] 4. `parse5` dependency + generic evidence-backed HTML reader with per-host configs and registry routing.
 - [x] 5. Review workflow option B: auto-publish clear-new, auto-merge identity matches with audit record,
       uncertain → queue; approving a queued candidate publishes it; cross-source rules.
-- [ ] 6. Scale operations: raise per-source caps, shard crawls across jobs, keep ≥1 s/host and robots checks.
+- [x] 6. Scale operations: raise per-source caps, shard crawls across jobs, keep ≥1 s/host and robots checks.
 - [ ] 7. US source research: robots.txt/ToS findings table for human sign-off (no host enabled before).
 - [ ] 8. Enable signed-off US hosts, run batches, resolve queue, repeat global waves until ≥2,000 live.
 - [ ] 9. Re-measure search/matches/tracker/sitemap/OG at 2,000+ rows and tune.
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 6 — crawl scale caps, source sharding and dispatch inputs (2026-12-20) — discovery caps raised
+  from 5 levels/150 pages to **8 levels/2,000 pages per source per run**. `job/selection.ts` adds pure
+  deterministic selection over enabled approved sources (`approvedSources` sorted by slug,
+  `selectCrawlSources` with an optional `--source` allow-list and 1-based `--shard i/n` keeping every n-th
+  source, `unavailableSourceSlugs` for a clear refusal). `runPipelineJob` accepts `sourceSlugs`, `shard`,
+  `maxPages` and `maxDepth`; the summary counts selected sources and the result carries the shard. The `job`
+  command adds `--source` (repeatable), `--shard <index>/<count>`, `--max-pages` (1–10000), `--max-depth`
+  (0–20) with strict grammar, validates requested slugs against the approved registry, and prints whether a
+  shard ran. `.github/workflows/cron.yml` exposes `shard`, `sources`, `max_pages` and `max_depth` as manual
+  dispatch inputs passed through environment variables (no shell interpolation), and raises the pipeline
+  timeout to 90 minutes; every selected source still uses its own rate limiter (schema minimum 1 s) and robots
+  cache. `docs/deployment.md` documents the new options. Tests: **130 files/934 tests** (pipeline 48 files/332
+  tests; 6 selection cases, 5 job-argument cases, cron workflow assertions and a Neon-guarded page-cap run
+  proving only the entry page is crawled and no award is written). No schema or dependency change.
 
 - [x] CR-17 step 5 — review option B: automatic identity merges, queued snapshots and approval publishing
   (2026-12-20) — dedupe now requires the same normalised provider before a fingerprint or title match, so two
@@ -527,6 +544,15 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 6 — crawl scale and sharding (2026-12-20):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm exec vitest run packages/pipeline` → PASS — **48 files, 331 tests** before the added discovery case,
+  then the focused `discovery.test.ts` run → PASS **2 tests** (the new Neon-guarded run with `maxPages: 1`
+  crawls only the entry page and writes no scholarship).
+- `pnpm test` → PASS — **130 files, 934 tests**.
+- `pnpm prepush:check` → PASS before push.
 
 CR-17 step 5 — review option B (2026-12-20):
 
@@ -1449,7 +1475,10 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   `source_documents`, one `verification_events` row per candidate plus `unreachable` events for failed or
   skipped fetches, accepted scholarships with eligibility, evidence and cycles, pending and deduplicated
   `review_queue` rows, and rollover changes. It runs `RoutedExtractor`, crawls breadth-first within each
-  approved host (five levels/150 pages per source per run, one limiter and robots cache per origin); Edinburgh
+  approved host (eight levels/2,000 pages per source per run, one limiter and robots cache per origin); a run
+  can be narrowed with `--source`, `--max-pages`/`--max-depth` or split across jobs with `--shard i/n`, where
+  each shard is a disjoint subset of the sorted approved source list (a single source larger than the page cap
+  still needs a higher `--max-pages` or a dedicated page split, which is not implemented yet). Edinburgh
   follows funding links and DAAD follows entry → `scholarships.js` → 59 detail pages, while EACEA still crawls
   its entry page only. `--today <YYYY-MM-DD>` overrides the rollover day for a manual run. A corrected extractor
   cannot re-insert an existing URL, so a re-run needs the source's prior rows deleted first. The DAAD script

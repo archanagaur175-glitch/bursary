@@ -1,19 +1,19 @@
-# STATUS (last updated: 2026-12-20T02:45:00Z)
+# STATUS (last updated: 2026-12-20T17:35:50Z)
 
 ## Active
 
 - Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
   `v1.1.0` is the released baseline (78 live awards).
-- Current task: CR-17 step 6 complete — crawl caps raised to 2,000 pages / depth 8 per source, approved sources
-  can be split across jobs with `--shard` / `--source`, and the cron manual dispatch exposes the same options
-  while every run keeps the ≥1 s per-host limiter and robots checks.
-- Next Action: CR-17 step 7 — research candidate **US official** sources and produce the robots.txt/ToS findings
-  table for human sign-off; no new host is enabled before sign-off. Then step 8 (enable signed-off hosts, run
-  batches, resolve queue, repeat global waves to ≥2,000 live), step 9 (perf re-measure), step 10 (full gate,
-  merge, tag).
-- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 step 6 state commit; CR-17 approved;
-  D064–D067 record the contracts, policy, generic reader and review option B; D068 records crawl scale. Step 7
-  research is next and ends at a human sign-off gate.
+- Current task: CR-17 step 7 complete — US source research findings delivered in `docs/cr-17-us-sources.md`
+  (15 Wave 1 candidates, plus deferred, excluded and blocked tables); no host is enabled.
+- Next Action: human sign-off gate for CR-17 step 7 — approve the 15 recommended US hosts, a subset, or defer;
+  selected hosts must accept the factual-fields/attribution conditions and specific conditions in the findings.
+  Do not start step 8 before sign-off. Then step 8 (re-check robots/terms with BursaryBot, enable signed-off
+  hosts, run batches, resolve queue, repeat global waves to ≥2,000 live), step 9 (perf re-measure), step 10
+  (full gate, merge, tag).
+- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 step 7 findings commit; CR-17 approved;
+  D064–D067 record the contracts, policy, generic reader and review option B; D068 records crawl scale.
+  Human sign-off on `docs/cr-17-us-sources.md` is the next gate; no ADR or host registry/config change yet.
 
 ## CR-17 tasks
 
@@ -26,12 +26,23 @@
 - [x] 5. Review workflow option B: auto-publish clear-new, auto-merge identity matches with audit record,
       uncertain → queue; approving a queued candidate publishes it; cross-source rules.
 - [x] 6. Scale operations: raise per-source caps, shard crawls across jobs, keep ≥1 s/host and robots checks.
-- [ ] 7. US source research: robots.txt/ToS findings table for human sign-off (no host enabled before).
+- [x] 7. US source research: robots.txt/ToS findings table for human sign-off (no host enabled before);
+      findings delivered in `docs/cr-17-us-sources.md`, human sign-off pending before step 8.
 - [ ] 8. Enable signed-off US hosts, run batches, resolve queue, repeat global waves until ≥2,000 live.
 - [ ] 9. Re-measure search/matches/tracker/sitemap/OG at 2,000+ rows and tune.
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 7 — US source research: robots.txt/ToS findings for sign-off (2026-12-20) —
+  `docs/cr-17-us-sources.md` records the one-off 2026-12-20 research on candidate US official sources. Wave 1
+  recommends 15 hosts pending human sign-off (US-01…US-15): NSF, DOE, ORISE, HESC New York, Iowa, WSAC
+  Washington, ACHE Alabama, LOSFA Louisiana, MHEC Maryland, Next Steps Idaho, CFWV West Virginia, UC Berkeley
+  scholarships, UGA, UT Knoxville and Utah. Tables also record accessible-but-deferred federal, state and
+  university hosts, five excluded for anti-bot or permission terms (VSAC, IIE, Fulbright online, UConn,
+  fulbrightprogram.org), and blocked/unavailable findings. No host is enabled: `GENERIC_HOST_CONFIGS` stays empty
+  and `sources.seed.yaml` is unchanged; no schema, code or dependency changed. `pnpm prepush:check` PASS.
+  Awaiting human approval of specific hosts before step 8.
 
 - [x] CR-17 step 6 — crawl scale caps, source sharding and dispatch inputs (2026-12-20) — discovery caps raised
   from 5 levels/150 pages to **8 levels/2,000 pages per source per run**. `job/selection.ts` adds pure
@@ -544,6 +555,16 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 7 — US source research findings (2026-12-20):
+
+- Docs-only deliverable: `docs/cr-17-us-sources.md` records 2026-12-20 one-off robots.txt/terms research for US
+  candidates: 15 Wave 1 recommendations (pending sign-off), deferred federal/state/university tables, five
+  excluded for terms, and blocked/unavailable findings. No host enabled; `GENERIC_HOST_CONFIGS` empty and
+  `sources.seed.yaml` unchanged; no code, schema or dependency change.
+- `pnpm prepush:check` → PASS before push.
+- Latest code/test baseline remains **130 files, 934 tests**; typecheck/lint/test/build were not re-run for this
+  docs-only commit.
 
 CR-17 step 6 — crawl scale and sharding (2026-12-20):
 
@@ -1212,6 +1233,11 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Open Questions
 
+- CR-17 step 7 source sign-off is pending (2026-12-20): `docs/cr-17-us-sources.md` proposes 15 Wave 1 US hosts
+  (`US-01`…`US-15`) with robots.txt/ToS findings. Recommended default: approve all 15 under the stated
+  factual-fields/attribution, same-host and ≥1 s conditions, accepting the noncommercial condition for
+  `hesc.ny.gov` and privacy-only/factual-use findings for hosts without a general ToS; excluded hosts stay
+  disabled. No US host is enabled until the human approves specific host IDs; step 8 starts only after sign-off.
 - CR-14 is resolved (2026-12-18): the human created the Render web service and enabled Pages; the app runs at
   `https://bursary-s0yy.onrender.com` (free instance, tracking `main`, `DATABASE_URL` = the live Neon database,
   `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL` = that origin) and the landing page at

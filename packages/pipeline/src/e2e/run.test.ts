@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { queuedCandidateSchema } from "@bursary/schema";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { MockExtractor, type MockPage } from "../extract/mock.js";
@@ -60,9 +61,18 @@ describe("offline end-to-end", () => {
     expect(row?.outcome).toBe("review");
     expect(row?.matched_slug).toBe("example-global-scholarship");
     expect(row?.status).toBeNull();
+    expect(row?.similarity).toBeGreaterThanOrEqual(0.55);
     expect(result.reviewItems).toHaveLength(1);
     expect(result.reviewItems[0]?.reason).toBe("duplicate");
     expect(result.reviewItems[0]?.scholarship_slug).toBe("example-global-scholarship");
+    const candidate = queuedCandidateSchema.parse(result.reviewItems[0]?.payload["candidate"]);
+    expect(candidate.record.title).toBe("Example Global Scholarship 2028");
+    expect(candidate.record.source_url).toBe("https://example.org/scholarships/global-review");
+    expect(candidate.source_slug).toBe("example-source");
+    expect(candidate.checked_at).toBe("2027-06-30T12:00:00Z");
+    expect(candidate.fetched_at).toBe("2027-06-30");
+    expect(candidate.content_hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(candidate.confidence).toBe(row?.confidence);
   });
 
   it("accepts a partly proven candidate with the unproven amount nulled", () => {
@@ -97,6 +107,8 @@ describe("offline end-to-end", () => {
 
     expect(second?.outcome).toBe("duplicate");
     expect(second?.matched_slug).toBe("example-global-scholarship");
+    expect(second?.similarity).toBe(1);
+    expect(second?.reason).toBe("canonical_url");
     expect(twice.summary.duplicates).toBe(1);
   });
 

@@ -2,9 +2,12 @@
  * Duplicate screening.
  *
  * An exact canonical URL or an identical fingerprint is a safe duplicate: the
- * same page or the same award identity. A near title is only a review signal,
- * so it produces a `duplicate` review item for an admin instead of a merge.
- * The function is pure and order-preserving; ties go to the first candidate.
+ * same page or the same award identity. A title comparison is only meaningful
+ * inside one provider, because two universities may name different awards
+ * identically; a canonical URL still merges across providers (CR-17).
+ * A near title is only a review signal, so it produces a `duplicate` review
+ * item for an admin instead of a merge. The function is pure and
+ * order-preserving; ties go to the first candidate.
  */
 import { reviewItemSchema, type ReviewItem } from "@bursary/schema";
 
@@ -119,6 +122,13 @@ function round(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
+/** Two spellings of one provider name are the same provider (CR-17). */
+function sameProvider(left: DedupeIdentity, right: DedupeIdentity): boolean {
+  return (
+    normalizeFingerprintText(left.provider_name) === normalizeFingerprintText(right.provider_name)
+  );
+}
+
 function reviewItemFor(
   candidate: DedupeIdentity,
   matched: DedupeIdentity,
@@ -167,7 +177,9 @@ export function dedupeCandidate(
   }
 
   const candidateFingerprint = fingerprintOf(candidate);
-  const sameIdentity = existing.find((entry) => fingerprintOf(entry) === candidateFingerprint);
+  const sameIdentity = existing.find(
+    (entry) => sameProvider(entry, candidate) && fingerprintOf(entry) === candidateFingerprint,
+  );
   if (sameIdentity) {
     return {
       kind: "duplicate",
@@ -184,6 +196,8 @@ export function dedupeCandidate(
   let bestReviewScore = 0;
 
   for (const entry of existing) {
+    if (!sameProvider(entry, candidate)) continue;
+
     const fullTitle = trigramSimilarity(candidate.title, entry.title);
     if (fullTitle > bestDuplicateScore) {
       bestDuplicate = entry;

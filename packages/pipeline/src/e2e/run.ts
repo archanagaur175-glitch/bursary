@@ -7,16 +7,19 @@
  * skipped; a near-duplicate goes to the review list; only a genuinely new
  * record is accepted and rolled over.
  */
-import type {
-  ReviewItem,
-  ScholarshipExtraction,
-  ScholarshipStatus,
-  VerificationEvent,
+import {
+  queuedCandidateSchema,
+  reviewItemSchema,
+  type ReviewItem,
+  type ScholarshipExtraction,
+  type ScholarshipStatus,
+  type VerificationEvent,
 } from "@bursary/schema";
 
 import { sha256Hex } from "../dedupe/canonical.js";
 import { dedupeCandidate, type DedupeIdentity } from "../dedupe/dedupe.js";
 import type { Extractor } from "../extract/types.js";
+import { uniqueSlug } from "../slug.js";
 import { htmlToText } from "../verify/page-text.js";
 import { verifyAndScore } from "../verify/scoring.js";
 import { rolloverRecord, type CycleDraft } from "../rollover/status.js";
@@ -56,6 +59,8 @@ export interface CandidateResult {
   removed: string[];
   matched_slug: string | null;
   reason: string | null;
+  /** Dedupe similarity for a duplicate or review outcome; null when not comparable. */
+  similarity: number | null;
   cycles: CycleDraft[];
   /** Verified record (with its rolled-over status) for an accepted candidate; null otherwise. */
   record: ScholarshipExtraction | null;
@@ -85,29 +90,6 @@ export interface EndToEndResult {
   summary: EndToEndSummary;
 }
 
-function slugify(title: string): string {
-  const base = title
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 120)
-    .replace(/-+$/, "");
-  return base.length >= 3 ? base : `award-${sha256Hex(title).slice(0, 8)}`;
-}
-
-function uniqueSlug(title: string, taken: Set<string>): string {
-  const base = slugify(title);
-  if (!taken.has(base)) return base;
-  for (let suffix = 2; suffix < 1000; suffix += 1) {
-    const candidate = `${base.slice(0, 115)}-${suffix}`;
-    if (!taken.has(candidate)) return candidate;
-  }
-  throw new Error(`Could not make a unique slug for ${title}`);
-}
-
 function identityOf(record: ScholarshipExtraction, slug: string): DedupeIdentity {
   return {
     slug,
@@ -134,6 +116,7 @@ function rejected(
     removed: [],
     matched_slug: null,
     reason,
+    similarity: null,
     cycles: [],
     record: null,
     event,
@@ -201,6 +184,7 @@ export async function runEndToEnd(input: EndToEndInput): Promise<EndToEndResult>
           removed: report.removed,
           matched_slug: dedupe.matched?.slug ?? null,
           reason: dedupe.reason,
+          similarity: dedupe.similarity,
           cycles: [],
           record: null,
           event: report.event,
@@ -210,7 +194,26 @@ export async function runEndToEnd(input: EndToEndInput): Promise<EndToEndResult>
 
       if (dedupe.kind === "review") {
         summary.reviews += 1;
-        if (dedupe.reviewItem) reviewItems.push(dedupe.reviewItem);
+        if (dedupe.reviewItem) {
+          // Store the verified candidate beside the dedupe fields so approving
+          // the queued row can publish it without a second fetch (CR-17).
+          reviewItems.push(
+            reviewItemSchema.parse({
+              ...dedupe.reviewItem,
+              payload: {
+                ...dedupe.reviewItem.payload,
+                candidate: queuedCandidateSchema.parse({
+                  record,
+                  confidence: report.confidence,
+                  content_hash: contentHash,
+                  checked_at: input.checkedAt,
+                  fetched_at: document.fetchedAt,
+                  source_slug: input.sourceSlug,
+                }),
+              },
+            }),
+          );
+        }
         results.push({
           slug,
           title: record.title,
@@ -221,6 +224,7 @@ export async function runEndToEnd(input: EndToEndInput): Promise<EndToEndResult>
           removed: report.removed,
           matched_slug: dedupe.matched?.slug ?? null,
           reason: dedupe.reason,
+          similarity: dedupe.similarity,
           cycles: [],
           record: null,
           event: report.event,
@@ -252,6 +256,7 @@ export async function runEndToEnd(input: EndToEndInput): Promise<EndToEndResult>
         removed: report.removed,
         matched_slug: null,
         reason: rollover.reason,
+        similarity: null,
         cycles: rollover.cycles,
         record: stored,
         event: report.event,

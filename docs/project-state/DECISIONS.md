@@ -2,6 +2,30 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D067 — Identity merges are audited, and approving a queued candidate publishes it (CR-17)
+
+- Why: a 2,000-award catalogue cannot depend on a human resolving every near-duplicate, but an automatic merge
+  must not delete a real award or hide what happened. CR-17 option B therefore splits candidates into three
+  bands: a clear duplicate merges automatically, an uncertain match queues, and only a genuinely new record is
+  accepted. The review queue previously resolved rows without changing the catalogue, so an "approved"
+  candidate stayed unpublished and the queue could never be the growth path. Publishing an approval also has
+  to be atomic: a half-written scholarship with a resolved queue row would be worse than a pending one.
+- Consequence: `dedupe/dedupe.ts` requires `sameProvider` (normalised `provider_name`) for fingerprint and title
+  matching, while a shared canonical URL still merges across providers. `catalogue_merges` (migration
+  `0007_omniscient_spectrum.sql`) records each automatic duplicate with the published scholarship, source,
+  candidate URL/title, matched URL, reason (`canonical_url|fingerprint|trigram`), similarity and `merged_at`;
+  a unique `(scholarship_id, candidate_url)` index makes a re-crawl idempotent, and the row cascades with its
+  scholarship while the source becomes null. `queuedCandidateSchema` stores the verified record, confidence,
+  content hash, checked/fetched dates and source slug in `review_queue.payload.candidate`; the offline chain
+  and the job write it. `resolveReviewItem` locks the pending row `FOR UPDATE` in one transaction: an approval
+  with a candidate re-checks the canonical URL (already published → `ReviewPublishError`, row stays pending),
+  allocates a slug against every scholarship including soft-deleted rows, rolls the record over at the
+  approval day, writes it through `writeAcceptedScholarship`, links `review_queue.scholarship_id` and records
+  the decision. Manual rows without a candidate and every reject/merge remain queue-only. `slug.ts` holds the
+  shared `slugify`/`uniqueSlug` used by the chain and the queue. CLI usage and output state whether the
+  catalogue changed. Tests: pipeline 47 files/325 tests, full **129 files/927 tests**; Neon holds 8 migrations,
+  78 live awards, `catalogue_merges` and 0 pending rows.
+
 ## D066 — A pinned `parse5` platform and per-host generic reader extend extraction without enabling any host (CR-17)
 
 - Why: CR-17 targets 2,000 live awards from many official hosts with different page templates; hand-written

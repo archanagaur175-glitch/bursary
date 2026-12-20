@@ -90,6 +90,7 @@ describe("review argument grammar", () => {
   it("documents both subcommands in the usage text", () => {
     expect(REVIEW_USAGE).toContain("review list");
     expect(REVIEW_USAGE).toContain("review resolve");
-    expect(REVIEW_USAGE).toContain("catalogue is not rewritten");
+    expect(REVIEW_USAGE).toContain("publishes it to the catalogue");
+    expect(REVIEW_USAGE).toContain("leave the catalogue unchanged");
   });
 });

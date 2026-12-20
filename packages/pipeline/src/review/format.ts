@@ -1,8 +1,9 @@
 /**
  * Human-readable output for the review command.
  *
- * The wording states what the row now says and what was *not* changed: an
- * operator must not read "approved" as "the catalogue accepted the candidate".
+ * The wording states what the row now says and whether the catalogue changed:
+ * approving a queued candidate publishes it, while a manual approval, reject or
+ * merge only resolves the queue row.
  */
 import type { ReviewStatus } from "@bursary/schema";
 
@@ -65,6 +66,14 @@ const VERB: Record<ReviewDecision, string> = {
 };
 
 export function formatResolvedReview(row: ReviewRow, decision: ReviewDecision): string {
+  const published = decision === "approve" && row.payload["candidate"] !== undefined;
+  if (published) {
+    const slug = row.scholarshipSlug === null ? "" : ` as ${row.scholarshipSlug}`;
+    return [
+      `${VERB[decision]} review item ${row.id} (${row.reason}).`,
+      `The queue row now reads ${row.status}; the queued candidate was published to the catalogue${slug}.`,
+    ].join("\n");
+  }
   return [
     `${VERB[decision]} review item ${row.id} (${row.reason}).`,
     `The queue row now reads ${row.status}; no catalogue row was changed.`,

@@ -9,6 +9,7 @@
 import { and, eq, sql } from "drizzle-orm";
 
 import {
+  catalogueMerges,
   reviewQueue,
   scholarshipCycles,
   scholarshipEligibility,
@@ -23,7 +24,7 @@ import type { PipelineDatabase } from "./types.js";
 
 export interface AcceptedWrite {
   db: PipelineDatabase;
-  sourceId: string;
+  sourceId: string | null;
   slug: string;
   record: ScholarshipExtraction;
   confidence: number;
@@ -163,6 +164,54 @@ export async function writeReviewItem(input: ReviewWrite): Promise<ReviewWriteRe
       payload: input.item.payload,
     })
     .returning({ id: reviewQueue.id });
+
+  return { inserted: row !== undefined, id: row?.id ?? null };
+}
+
+export const CATALOGUE_MERGE_REASONS = ["canonical_url", "fingerprint", "trigram"] as const;
+export type CatalogueMergeReason = (typeof CATALOGUE_MERGE_REASONS)[number];
+
+export interface CatalogueMergeWrite {
+  db: PipelineDatabase;
+  /** The published scholarship the candidate was merged into. */
+  scholarshipId: string;
+  sourceId: string;
+  candidateUrl: string;
+  candidateTitle: string;
+  matchedUrl: string | null;
+  reason: CatalogueMergeReason;
+  similarity: number | null;
+  mergedAt: Date;
+}
+
+export interface CatalogueMergeResult {
+  inserted: boolean;
+  id: string | null;
+}
+
+/**
+ * Record an automatic identity merge (CR-17 option B).
+ *
+ * The unique (scholarship_id, candidate_url) index keeps a repeated crawl of
+ * the same duplicate from adding a second audit row.
+ */
+export async function writeCatalogueMerge(
+  input: CatalogueMergeWrite,
+): Promise<CatalogueMergeResult> {
+  const [row] = await input.db
+    .insert(catalogueMerges)
+    .values({
+      scholarship_id: input.scholarshipId,
+      source_id: input.sourceId,
+      candidate_url: input.candidateUrl,
+      candidate_title: input.candidateTitle,
+      matched_url: input.matchedUrl,
+      reason: input.reason,
+      similarity: input.similarity,
+      merged_at: input.mergedAt,
+    })
+    .onConflictDoNothing()
+    .returning({ id: catalogueMerges.id });
 
   return { inserted: row !== undefined, id: row?.id ?? null };
 }

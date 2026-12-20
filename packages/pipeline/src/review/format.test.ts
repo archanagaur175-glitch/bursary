@@ -64,6 +64,31 @@ describe("review output", () => {
     expect(text).toContain("no catalogue row was changed");
   });
 
+  it("says when approving a queued candidate published it", () => {
+    const text = formatResolvedReview(
+      {
+        ...row,
+        status: "approved",
+        scholarshipSlug: "queued-award",
+        payload: { candidate_url: "https://example.org/award", candidate: { record: {} } },
+      },
+      "approve",
+    );
+
+    expect(text).toContain("now reads approved");
+    expect(text).toContain("published to the catalogue as queued-award");
+    expect(text).not.toContain("no catalogue row was changed");
+  });
+
+  it("does not claim publication when a queued candidate was rejected", () => {
+    const text = formatResolvedReview(
+      { ...row, status: "rejected", payload: { candidate: { record: {} } } },
+      "reject",
+    );
+
+    expect(text).toContain("no catalogue row was changed");
+  });
+
   it("truncates a long payload rather than flooding the terminal", () => {
     const text = formatReviewList([{ ...row, payload: { notes: "x".repeat(300) } }], "pending");
 

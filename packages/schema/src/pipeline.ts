@@ -7,7 +7,8 @@
  */
 import { z } from "./zod.js";
 
-import { httpUrl, iso2Code, slug, timestamp } from "./common.js";
+import { httpUrl, iso2Code, slug, timestamp, dateOnly } from "./common.js";
+import { scholarshipExtractionSchema } from "./scholarship.js";
 import {
   REVIEW_REASONS,
   REVIEW_STATUSES,
@@ -81,6 +82,24 @@ export const reviewItemSchema = z.strictObject({
 });
 
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
+
+/**
+ * The verified candidate carried inside a queued review item's payload.
+ *
+ * Under CR-17 option B an uncertain candidate is queued with everything needed
+ * to publish it later: approving the queue row writes this record. A manual
+ * queue row without a candidate stays resolve-only.
+ */
+export const queuedCandidateSchema = z.strictObject({
+  record: scholarshipExtractionSchema,
+  confidence: z.number().min(0).max(1),
+  content_hash: z.string().regex(/^[a-f0-9]{64}$/).nullable().default(null),
+  checked_at: timestamp,
+  fetched_at: dateOnly,
+  source_slug: slug,
+});
+
+export type QueuedCandidate = z.infer<typeof queuedCandidateSchema>;
 
 /** Confidence is deliberately coarse: it drives review routing, not ranking. */
 export function confidenceBand(confidence: number): "low" | "medium" | "high" {

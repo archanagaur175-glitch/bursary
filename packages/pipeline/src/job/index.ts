@@ -18,10 +18,15 @@ export {
 export { sourceRowValues, upsertRegistry, type RegisteredSource } from "./sources.js";
 export { rolloverCatalogue, type RolloverWriteResult } from "./rollover.js";
 export {
+  CATALOGUE_MERGE_REASONS,
   writeAcceptedScholarship,
+  writeCatalogueMerge,
   writeReviewItem,
   type AcceptedWrite,
   type AcceptedWriteResult,
+  type CatalogueMergeReason,
+  type CatalogueMergeResult,
+  type CatalogueMergeWrite,
   type ReviewWrite,
   type ReviewWriteResult,
 } from "./write.js";

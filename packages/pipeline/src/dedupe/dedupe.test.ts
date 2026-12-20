@@ -206,6 +206,64 @@ describe("dedupe", () => {
     expect(result.similarity).toBeGreaterThanOrEqual(0.55);
   });
 
+  it("does not merge an identical title from a different provider on another URL", () => {
+    const result = dedupeCandidate(
+      identity({
+        slug: "candidate",
+        provider_name: "Another University",
+        source_url: "https://other.example/global",
+      }),
+      [existing],
+    );
+
+    expect(result.kind).toBe("new");
+    expect(result.matched).toBeNull();
+    expect(result.reviewItem).toBeNull();
+  });
+
+  it("does not queue a near title from a different provider", () => {
+    const result = dedupeCandidate(
+      identity({
+        slug: "candidate",
+        title: "Example Global Scholarship 2027",
+        provider_name: "Another University",
+        source_url: "https://other.example/global-2027",
+      }),
+      [existing],
+    );
+
+    expect(result.kind).toBe("new");
+    expect(result.reviewItem).toBeNull();
+  });
+
+  it("matches a fingerprint across URL spellings when the provider differs only in punctuation", () => {
+    const result = dedupeCandidate(
+      identity({
+        slug: "candidate",
+        provider_name: "example  university!",
+        source_url: "https://other.example/global",
+      }),
+      [existing],
+    );
+
+    expect(result.kind).toBe("duplicate");
+    expect(result.reason).toBe("fingerprint");
+  });
+
+  it("still merges an identity across providers when the canonical URL matches", () => {
+    const result = dedupeCandidate(
+      identity({
+        slug: "candidate",
+        provider_name: "Another University",
+        source_url: "https://example.org/scholarships/global/?utm_source=feed",
+      }),
+      [existing],
+    );
+
+    expect(result.kind).toBe("duplicate");
+    expect(result.reason).toBe("canonical_url");
+  });
+
   it("treats the same title at a second URL as an identity duplicate", () => {
     const result = dedupeCandidate(
       identity({

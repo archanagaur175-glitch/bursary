@@ -6,11 +6,24 @@
  * keeps the accepted record, its verification event, the review lead and the
  * catalogue identity the next page's dedupe compares against.
  */
+import { canonicalUrl } from "../dedupe/canonical.js";
 import type { DedupeIdentity } from "../dedupe/dedupe.js";
 import type { EndToEndResult } from "../e2e/run.js";
 import { writeVerificationEvent } from "./events.js";
 import type { PipelineDatabase } from "./types.js";
-import { writeAcceptedScholarship, writeReviewItem } from "./write.js";
+import {
+  CATALOGUE_MERGE_REASONS,
+  writeAcceptedScholarship,
+  writeCatalogueMerge,
+  writeReviewItem,
+  type CatalogueMergeReason,
+} from "./write.js";
+
+function mergeReason(value: string | null): CatalogueMergeReason | null {
+  return value !== null && (CATALOGUE_MERGE_REASONS as readonly string[]).includes(value)
+    ? (value as CatalogueMergeReason)
+    : null;
+}
 
 export interface CandidateTally {
   candidates: number;
@@ -52,8 +65,33 @@ export async function persistCandidates(input: PersistCandidatesInput): Promise<
       tally.candidates += 1;
 
       if (candidate.outcome !== "accepted") {
-        if (candidate.outcome === "duplicate") tally.duplicates += 1;
-        else if (candidate.outcome === "review") tally.reviews += 1;
+        if (candidate.outcome === "duplicate") {
+          tally.duplicates += 1;
+          // An automatic identity merge leaves an audit record naming the
+          // published award and the evidence that matched it (CR-17).
+          const reason = mergeReason(candidate.reason);
+          const matchedId =
+            candidate.matched_slug === null
+              ? null
+              : (idBySlug.get(candidate.matched_slug) ?? null);
+          if (reason !== null && matchedId !== null) {
+            const matched = existing.find((entry) => entry.slug === candidate.matched_slug);
+            await writeCatalogueMerge({
+              db,
+              scholarshipId: matchedId,
+              sourceId,
+              candidateUrl: canonicalUrl(candidate.source_url) ?? candidate.source_url,
+              candidateTitle: candidate.title,
+              matchedUrl:
+                matched === undefined
+                  ? null
+                  : (canonicalUrl(matched.source_url) ?? matched.source_url),
+              reason,
+              similarity: candidate.similarity,
+              mergedAt: checkedAt,
+            });
+          }
+        } else if (candidate.outcome === "review") tally.reviews += 1;
         else tally.rejected += 1;
 
         await writeVerificationEvent({

@@ -5,6 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import {
+  catalogueMerges,
   createDatabase,
   requireDatabaseUrl,
   reviewQueue,
@@ -29,7 +30,7 @@ import { rolloverCatalogue } from "./rollover.js";
 import { runPipelineJob } from "./run.js";
 import { sourceRowValues } from "./sources.js";
 import type { PipelineDatabase } from "./types.js";
-import { writeReviewItem } from "./write.js";
+import { writeCatalogueMerge, writeReviewItem } from "./write.js";
 
 function openDatabase() {
   try {
@@ -324,6 +325,51 @@ describe.skipIf(!ready)("scheduled pipeline job", { timeout: 30_000 }, () => {
     });
     expect(second.summary.accepted).toBe(0);
     expect(second.summary.duplicates).toBe(1);
+    const merged = await db
+      .select()
+      .from(catalogueMerges)
+      .where(eq(catalogueMerges.scholarship_id, saved.id));
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.reason).toBe("canonical_url");
+    expect(merged[0]?.candidate_url).toBe(testUrl);
+    expect(merged[0]?.candidate_title).toBe(`Zz Job Test Global Scholarship ${suffix}`);
+    expect(merged[0]?.matched_url).toBe(testUrl);
+    expect(merged[0]?.similarity).toBe(1);
+    expect(merged[0]?.source_id).toBe(sourceId);
+
+    // A trigram merge is recorded once per candidate URL as well.
+    const trigramUrl = `https://example.org/job-tests/${suffix}/trigram-duplicate`;
+    const trigram = await writeCatalogueMerge({
+      db,
+      scholarshipId: saved.id,
+      sourceId,
+      candidateUrl: trigramUrl,
+      candidateTitle: `Zz Job Test Global Scholarship ${suffix} 2027`,
+      matchedUrl: testUrl,
+      reason: "trigram",
+      similarity: 0.95,
+      mergedAt: fixed,
+    });
+    expect(trigram.inserted).toBe(true);
+    const trigramAgain = await writeCatalogueMerge({
+      db,
+      scholarshipId: saved.id,
+      sourceId,
+      candidateUrl: trigramUrl,
+      candidateTitle: `Zz Job Test Global Scholarship ${suffix} 2027`,
+      matchedUrl: testUrl,
+      reason: "trigram",
+      similarity: 0.95,
+      mergedAt: fixed,
+    });
+    expect(trigramAgain.inserted).toBe(false);
+    expect(
+      await db
+        .select({ id: catalogueMerges.id })
+        .from(catalogueMerges)
+        .where(eq(catalogueMerges.scholarship_id, saved.id)),
+    ).toHaveLength(2);
+
     expect(
       await db
         .select({ id: scholarships.id })

@@ -47,7 +47,8 @@ export const REVIEW_USAGE = `Usage: bursary-pipeline review <list|resolve> [opti
               [--notes <text>] [--actor <name>] [--json]
                                      Record a decision for one pending row
 
-  A decision changes only the queue row; the catalogue is not rewritten.`;
+  Approving a row with a queued candidate publishes it to the catalogue; other
+  decisions and manual rows leave the catalogue unchanged.`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -5,6 +5,8 @@
  * willing to accept on its own. The command opens the same database the
  * pipeline writes with `DATABASE_URL`; there is no separate admin account or
  * web surface, so the operator's database credential is the authorization.
+ * Approving a row that carries a queued candidate publishes it; a refusal from
+ * publication is printed as a safe message and leaves the row pending.
  *
  * A query failure prints the error name only: a driver message can carry the
  * connection string, which must never reach stdout or a log.
@@ -13,7 +15,12 @@ import { createDatabase } from "@bursary/db";
 
 import { parseReviewArgs, REVIEW_USAGE, type ReviewArgs } from "../review/args.js";
 import { formatResolvedReview, formatReviewList } from "../review/format.js";
-import { listReviewItems, resolveReviewItem, serializeReviewRow } from "../review/queue.js";
+import {
+  listReviewItems,
+  resolveReviewItem,
+  ReviewPublishError,
+  serializeReviewRow,
+} from "../review/queue.js";
 
 function parse(argv: readonly string[]): ReviewArgs | null {
   try {
@@ -75,6 +82,11 @@ export async function runReview(argv: readonly string[]): Promise<number> {
     }
     return 0;
   } catch (error) {
+    if (error instanceof ReviewPublishError) {
+      // Safe, actionable refusal; the row is left pending.
+      console.error(error.message);
+      return 1;
+    }
     console.error(
       `The review queue is unavailable: ${error instanceof Error ? error.name : "unknown error"}.`,
     );

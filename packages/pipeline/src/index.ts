@@ -198,6 +198,7 @@ export {
   DECISION_STATUS,
   listReviewItems,
   resolveReviewItem,
+  ReviewPublishError,
   serializeReviewRow,
   type ListReviewOptions,
   type ResolveReviewOptions,
@@ -223,4 +224,11 @@ export {
   type PipelineJobOptions,
   type PipelineJobResult,
   type PipelineJobSummary,
+} from "./job/index.js";
+export {
+  CATALOGUE_MERGE_REASONS,
+  writeCatalogueMerge,
+  type CatalogueMergeReason,
+  type CatalogueMergeResult,
+  type CatalogueMergeWrite,
 } from "./job/index.js";

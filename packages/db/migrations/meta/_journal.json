@@ -50,6 +50,13 @@
       "when": 1797704073526,
       "tag": "0006_curved_odin",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797709662200,
+      "tag": "0007_omniscient_spectrum",
+      "breakpoints": true
     }
   ]
 }

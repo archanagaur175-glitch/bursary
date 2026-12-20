@@ -1,17 +1,17 @@
-# STATUS (last updated: 2026-12-20T01:15:00Z)
+# STATUS (last updated: 2026-12-20T02:10:00Z)
 
 ## Active
 
 - Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
   `v1.1.0` is the released baseline (78 live awards).
-- Current task: CR-17 step 4 complete — pinned `parse5@8.1.1` and added the generic evidence-backed HTML reader
-  with per-host configs and host routing; no host config is enabled before sign-off.
-- Next Action: CR-17 step 5 (review option B: auto-publish clear-new, auto-merge identity matches with audit
-  record, uncertain → queue, approving a queued candidate publishes it), then step 6 (scale ops), step 7
-  (US research table for human sign-off), step 8 (enable signed-off hosts and crawl in batches), step 9
-  (perf re-measure at target), step 10 (gate).
-- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 step 4 state commit; CR-17 approved;
-  D064/D065 written for the nullable contracts/migration and policy, D066 for the generic reader; step 5 next.
+- Current task: CR-17 step 5 complete — review option B is live: identity matches merge automatically with a
+  `catalogue_merges` audit record, uncertain candidates queue with a verified snapshot, and approving a queued
+  row publishes it in one transaction.
+- Next Action: CR-17 step 6 (scale operations: raise per-source caps, shard crawls across jobs, keep ≥1 s/host
+  and robots checks), then step 7 (US research table for human sign-off), step 8 (enable signed-off hosts and
+  crawl in batches), step 9 (perf re-measure at target), step 10 (gate).
+- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 step 5 state commit; CR-17 approved;
+  D064/D065/D066 written for the contracts, policy and generic reader, D067 for review option B; step 6 next.
 
 ## CR-17 tasks
 
@@ -21,7 +21,7 @@
 - [x] 3. Policy in verifier/extractors: eligibility levels still strictly required; effort optional but
       preferred/prioritised; any stated value (numeric or text) accepted with verbatim snippet.
 - [x] 4. `parse5` dependency + generic evidence-backed HTML reader with per-host configs and registry routing.
-- [ ] 5. Review workflow option B: auto-publish clear-new, auto-merge identity matches with audit record,
+- [x] 5. Review workflow option B: auto-publish clear-new, auto-merge identity matches with audit record,
       uncertain → queue; approving a queued candidate publishes it; cross-source rules.
 - [ ] 6. Scale operations: raise per-source caps, shard crawls across jobs, keep ≥1 s/host and robots checks.
 - [ ] 7. US source research: robots.txt/ToS findings table for human sign-off (no host enabled before).
@@ -30,6 +30,22 @@
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 5 — review option B: automatic identity merges, queued snapshots and approval publishing
+  (2026-12-20) — dedupe now requires the same normalised provider before a fingerprint or title match, so two
+  providers with the same title stay separate; a shared canonical URL still merges across providers. Every
+  automatic duplicate writes a `catalogue_merges` row (published scholarship, source, candidate URL/title,
+  matched URL, reason `canonical_url|fingerprint|trigram`, similarity, `merged_at`, unique per scholarship +
+  candidate URL, idempotent on re-crawl). A review candidate now carries a `queuedCandidateSchema` snapshot in
+  `review_queue.payload.candidate` (verified record, confidence, content hash, checked/fetched dates, source
+  slug). `resolveReviewItem` runs in one transaction with `FOR UPDATE`: approving a row with a candidate
+  re-checks the canonical URL (already published → `ReviewPublishError`, row stays pending), allocates a slug
+  against every scholarship including soft-deleted rows, rolls the record over at the approval day, writes it
+  through `writeAcceptedScholarship`, links the queue row to the new scholarship and records the decision;
+  manual rows without a candidate remain resolve-only, and reject/merge never write the catalogue. CLI output
+  and usage now say whether the catalogue changed. Shared `slug.ts` (`slugify`/`uniqueSlug`) was extracted from
+  the offline chain. Migration `0007_omniscient_spectrum.sql` applied to Neon (8 migrations, 78 live awards,
+  0 pending review rows). Tests: **129 files/927 tests** (pipeline 47 files/325 tests).
 
 - [x] CR-17 step 4 — `parse5` generic evidence-backed HTML reader and registry routing (2026-12-20) — pinned
   `parse5@8.1.1` (MIT, pure JS) in `packages/pipeline`; `extract/generic/` adds a per-host-config reader that
@@ -511,6 +527,22 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 5 — review option B (2026-12-20):
+
+- `pnpm db:generate` → migration `0007_omniscient_spectrum.sql` creates `catalogue_merges` with two foreign
+  keys (scholarship cascade, source set null), a unique `(scholarship_id, candidate_url)` index, an audit index
+  and checks on reason, similarity range and text lengths; `pnpm db:migrate` → `PASS: migrations applied`.
+- Live Neon read: **8** applied migrations, **78** non-deleted awards, `catalogue_merges` present, **0**
+  pending `review_queue` rows.
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm exec vitest run packages/pipeline` → PASS — **47 files, 325 tests** (4 provider-gated dedupe cases;
+  queued snapshot fields and duplicate similarity in the offline chain; transactional approval publishes the
+  candidate with rollover/cycles/evidence, suffixes a colliding slug, refuses an already-published canonical URL
+  and an unreadable payload while leaving the row pending; canonical-URL merge audit and idempotent trigram
+  insert on Neon).
+- `pnpm test` → PASS — **129 files, 927 tests**.
+- `pnpm prepush:check` → PASS before push.
 
 CR-17 step 4 — `parse5` generic reader and routing (2026-12-20):
 
@@ -1426,23 +1458,27 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   workspace packages external. The workflow only runs on the default branch (schedules and `workflow_dispatch`);
   its `DATABASE_URL` secret is the trust boundary, and a fork or clone can dispatch only after configuring its
   own repository secrets.
-- The review CLI is read/resolve only: `review approve` records the decision on the queue row and never publishes,
-  merges or edits a scholarship, so the catalogue still grows only through the pipeline's verified write path
-  (P4-T06). `resolved_by` is a free-text `--actor` that defaults to `admin` and is not authenticated — the
-  `DATABASE_URL` holder is the trust boundary, so the column records an asserted name, not a proven identity.
-  There is deliberately no web admin page or role column; adding either is a new auth surface and needs a CR.
-  The 6 live DAAD review items were resolved 5 approved + 1 merged, leaving no pending rows. Resolved decisions
-  are not consulted by dedupe, so a later DAAD script change that re-crawls the detail pages would queue the same
-  five distinct near-duplicates again and they remain unpublished (approval touches only the queue row).
+- The review CLI is read/resolve: under CR-17 option B, approving a row that carries a verified candidate
+  publishes it in one transaction (canonical-URL duplicate refusal, slug allocation, rollover and cycles),
+  while a manual row without a candidate and every reject/merge decision only resolve the queue row.
+  `resolved_by` is a free-text `--actor` that defaults to `admin` and is not authenticated — the `DATABASE_URL`
+  holder is the trust boundary, so the column records an asserted name, not a proven identity. There is
+  deliberately no web admin page or role column; adding either is a new auth surface and needs a CR. Automatic
+  identity merges are audited in `catalogue_merges` (one row per scholarship + candidate URL, idempotent), and a
+  resolved review decision is still not consulted by dedupe, so a later re-crawl can queue the same uncertain
+  near-duplicates again; approving them publishes only if the canonical URL is still unpublished.
 - The Edinburgh and DAAD funding pages carry no scholarship JSON-LD, so reading them needs the deterministic
-  same-host extractors (D053, D057) rather than the JSON-LD/RSS parsers. A third-party HTML parser would be a new
-  dependency and need a CR.
+  same-host extractors (D053, D057). `parse5@8.1.1` was added under CR-17 for the generic reader (D066); any
+  further parser dependency would still need a CR.
 - EACEA sends no validators and Edinburgh answers `200` despite `If-None-Match`; hashing still detects change.
 - robots.txt parsing and claim checks exist twice (`packages/db/src/seed/*` and `packages/pipeline/src/*`);
   consolidate when the one-off seed scripts retire.
 - Normaliser choices a page can contradict: bare `$` is USD, bare `¥` is JPY, ambiguous numeric dates are
   day-first, and the country short-form list is small. Genuinely ambiguous input returns null.
-- Dedupe trigrams approximate `pg_trgm`; thresholds (`0.9` duplicate, `0.55` review) are provisional.
+- Dedupe trigrams approximate `pg_trgm`; thresholds (`0.9` duplicate, `0.55` review) are provisional. A
+  fingerprint or title match now requires the same normalised provider, so a shared title across two providers
+  stays separate unless the canonical URL is identical; this intentionally favours a missed merge over a wrong
+  one, and cross-provider duplicates must be handled through review.
 - The e2e and Lighthouse suites need a built app and a migrated, seeded database (`/` filters real rows); they
   start their own `next start` and fail honestly when the catalogue is empty or the database is unreachable.
   `@lhci/cli@0.17.0` needs Node ≥22.19.0 (local 22.22.3; the engines floor is `>=22`), and its scores are one run

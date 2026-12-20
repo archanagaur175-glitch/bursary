@@ -13,6 +13,7 @@ import {
   real,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -72,5 +73,43 @@ export const reviewQueue = pgTable(
     index("review_queue_status_idx").on(table.status, table.created_at),
     index("review_queue_reason_idx").on(table.reason),
     index("review_queue_scholarship_idx").on(table.scholarship_id),
+  ],
+);
+
+/**
+ * Audit record for every identity match the pipeline merged without human
+ * review (CR-17 option B). The candidate was the same award as the published
+ * scholarship, so it is not inserted; this row keeps what was merged and why.
+ */
+export const catalogueMerges = pgTable(
+  "catalogue_merges",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scholarship_id: uuid("scholarship_id")
+      .notNull()
+      .references(() => scholarships.id, { onDelete: "cascade" }),
+    source_id: uuid("source_id").references(() => sources.id, { onDelete: "set null" }),
+    candidate_url: text("candidate_url").notNull(),
+    candidate_title: text("candidate_title").notNull(),
+    matched_url: text("matched_url"),
+    reason: text("reason").notNull(),
+    similarity: real("similarity"),
+    merged_at: timestamp("merged_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("catalogue_merges_scholarship_url_idx").on(table.scholarship_id, table.candidate_url),
+    index("catalogue_merges_scholarship_idx").on(table.scholarship_id, table.merged_at),
+    check(
+      "catalogue_merges_reason_valid",
+      sql`${table.reason} IN ('canonical_url', 'fingerprint', 'trigram')`,
+    ),
+    check(
+      "catalogue_merges_similarity_range",
+      sql`${table.similarity} IS NULL OR (${table.similarity} >= 0 AND ${table.similarity} <= 1)`,
+    ),
+    check(
+      "catalogue_merges_text_length",
+      sql`char_length(${table.candidate_url}) <= 2048 AND char_length(${table.candidate_title}) <= 300 AND (${table.matched_url} IS NULL OR char_length(${table.matched_url}) <= 2048)`,
+    ),
   ],
 );

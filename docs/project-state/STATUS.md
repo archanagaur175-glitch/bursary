@@ -1,21 +1,24 @@
-# STATUS (last updated: 2026-12-22T18:24:01Z)
+# STATUS (last updated: 2026-12-22T18:35:03Z)
 
 ## Active
 
 - Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
   `v1.1.0` is the released baseline (78 live awards).
-- Current task: CR-17 step 8 in progress — human sign-off received for all 15 Wave 1 US hosts (US-01…US-15),
-  enable-time robots/ToS re-check recorded, all 15 host configs and approved `sources.seed.yaml` entries added;
-  enablement commit pending. Live batches, review-queue resolution and catalogue count remain.
-- Next Action: commit/push the verified enablement work, run polite per-source live batches for the 15 enabled
-  US hosts (`pnpm --filter @bursary/pipeline start job --json --source <slug>`), inspect accepted/duplicate/
-  review counts, resolve pending review items, and query the live count. Then assess the gap to 2,000 and plan
-  further global-wave research/sign-off as needed; step 9 (perf re-measure) and step 10 (full gate, merge, tag)
-  follow.
-- Resume Snapshot: branch `cr/17-catalogue-expansion` with uncommitted Wave 1 US enablement changes (all checks
-  green); CR-17 approved; D064–D068 record contracts, policy, generic reader, review option B, crawl scale;
-  D069 records the 15 enabled US hosts, path guards and enable-time re-check. No live US batch has run yet;
-  Neon baseline is 8 migrations and 78 live awards with 0 pending review rows.
+- Current task: CR-17 step 8 in progress — enablement committed (`8b25ef3`); first live batch (`us-nsf-funding`)
+  ran (17 crawled, 17 parsed, 11 candidates, 8 accepted, 1 duplicate, 2 review items) and exposed a same-host
+  redirect robots violation (`/funding/opportunities/cise` → disallowed `/funding/opportunities?sort=…`), now
+  fixed in `crawl.ts` with regression test and nullable-effort facet test update; fix commit pending.
+- Next Action: commit/push the redirect robots fix, then re-run the NSF batch to confirm the disallowed listing
+  is refused, run polite per-source live batches for the remaining 14 enabled US hosts
+  (`pnpm --filter @bursary/pipeline start job --json --source <slug>`), inspect pending `review_queue` rows,
+  resolve them through the approved option-B review CLI, and query the live count. Then assess the gap to 2,000
+  and plan further global-wave research/sign-off as needed; step 9 (perf re-measure) and step 10 (full gate,
+  merge, tag) follow.
+- Resume Snapshot: branch `cr/17-catalogue-expansion` with uncommitted redirect robots fix (`crawl.ts`,
+  `crawl.test.ts`) and facet test update (`query.test.ts`) plus state docs; all checks green (131 files/954
+  tests). CR-17 approved; D064–D069 record contracts, policy, generic reader, review option B, crawl scale and
+  15 enabled US hosts; D070 records the redirect robots guarantee. Neon: 8 migrations, live count after the NSF
+  batch must be queried, pending review rows must be inspected.
 
 ## CR-17 tasks
 
@@ -31,11 +34,23 @@
 - [x] 7. US source research: robots.txt/ToS findings table for human sign-off (no host enabled before);
       findings delivered in `docs/cr-17-us-sources.md`; all 15 Wave 1 hosts approved 2026-12-20.
 - [ ] 8. Enable signed-off US hosts, run batches, resolve queue, repeat global waves until ≥2,000 live.
-      _(Enablement done and verified; live batches and queue resolution pending.)_
+      _(Enablement committed `8b25ef3`; NSF first batch ran and exposed a same-host redirect robots violation
+      now fixed with regression test; remaining 14 US host batches, queue resolution and live count pending.)_
 - [ ] 9. Re-measure search/matches/tracker/sitemap/OG at 2,000+ rows and tune.
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 8 (live batch compliance fix) — same-host redirect robots re-check + nullable effort facet test
+  (2026-12-22) — first live batch `us-nsf-funding` (17 crawled, 17 parsed, 0 failed, 11 candidates, 8 accepted,
+  1 duplicate, 2 review items, 0 rejected, 9 rollover changes) found that `/funding/opportunities/cise` (allowed)
+  redirected same-host to `/funding/opportunities?sort=…`, which NSF's robots.txt disallows via
+  `Disallow: /funding/opportunities?*`; `crawlSource` only re-checked robots on cross-host redirects. `crawl.ts`
+  now re-checks the final URL's path+query after every fetch (cached robots same-host, fetched robots cross-host)
+  and discards body/hash/validators when blocked; same-host error `robots.txt disallows this path after redirect`.
+  Regression test added in `crawl.test.ts`; `query.test.ts` updated for nullable effort (silent rows stay out of
+  the effort facet while status covers every match). Gate: typecheck, lint, **131 files/954 tests** PASS. D070
+  recorded. Remaining live batches and queue resolution pending.
 
 - [x] CR-17 step 8 (enablement) — 15 signed-off US Wave 1 hosts enabled (2026-12-22) — the human approved all 15
   Wave 1 hosts (`US-01`…`US-15`) under the findings/conditions in `docs/cr-17-us-sources.md`. `BursaryBot/0.1`
@@ -576,6 +591,20 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 8 — live batch compliance fix and first NSF batch (2026-12-22):
+
+- Live `pnpm --filter @bursary/pipeline start job --json --source us-nsf-funding` → 17 crawled, 17 parsed,
+  0 failed, 11 candidates, 8 accepted, 1 duplicate, 2 review items, 0 rejected, 9 rollover changes; the run
+  fetched `/funding/opportunities/cise` which redirected same-host to the disallowed query listing
+  `/funding/opportunities?sort=…`.
+- `pnpm exec vitest run packages/pipeline/src/crawl.test.ts` → PASS — 8 tests (new regression: 202 same-host
+  redirect to a robots-disallowed query path keeps no body/hash and reports the redirect error).
+- `pnpm exec vitest run packages/pipeline/src/review/queue.test.ts apps/web/src/search/query.test.ts` → PASS —
+  13 tests after updating the effort facet assertion for nullable effort (silent rows excluded; status covers the
+  filtered total).
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm test` → PASS — **131 files/954 tests**.
+- `pnpm prepush:check` → PASS before push.
 
 CR-17 step 8 (enablement) — signed-off US Wave 1 hosts configured and enabled (2026-12-22):
 

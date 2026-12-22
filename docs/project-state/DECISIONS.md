@@ -2,6 +2,25 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D070 — Robots.txt is re-checked on the final URL after every redirect, including same-host redirects (CR-17)
+
+- Why: the first live Wave 1 batch (`us-nsf-funding`) requested the allowed detail path
+  `https://www.nsf.gov/funding/opportunities/cise`, which redirected same-host to the query listing
+  `/funding/opportunities?sort=…` while that host's robots.txt `Disallows /funding/opportunities?*`.
+  `crawlSource` previously re-checked robots only when a redirect changed host, so the disallowed listing
+  body was read and recorded under the requested detail URL (HTTP 202) — a robots violation the audit caught.
+  The same-origin redirect rule has to hold for every final URL, not only cross-host hops.
+- Consequence: `packages/pipeline/src/crawl.ts` now always computes
+  `isPathAllowed(finalRobots, finalTarget.pathname + finalTarget.search)` after fetching: same-host redirects
+  reuse the cached `robots` rules, cross-host redirects still fetch the final host's robots.txt, and a blocked
+  final URL discards the body and content hash with null validators (`error: "robots.txt disallows this path
+  after redirect"` same-host, `"robots.txt disallows this path on the final host"` cross-host). The regression
+  test in `packages/pipeline/src/crawl.test.ts` simulates a 202 same-host redirect to a disallowed query path
+  and asserts no body/hash is kept. `apps/web/src/search/query.test.ts` updates the facet test for nullable
+  effort (CR-17): silent effort stays out of the effort facet, so stated counts sum to at most the filtered
+  total while the non-null status facet proves every match is covered. Full gate: typecheck, lint and
+  **131 files/954 tests** PASS. Neon remains 8 migrations; live batches/queue resolution continue in step 8.
+
 ## D069 — 15 signed-off US Wave 1 hosts are enabled through per-host generic configs with path and wording guards (CR-17)
 
 - Why: the human signed off **US-01 … US-15** on 2026-12-20 under the factual-fields/attribution, same-host

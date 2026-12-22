@@ -68,7 +68,16 @@ describe.skipIf(!ready)("the search query", { timeout: 30_000 }, () => {
   it("keeps the other facets unexcluded when one filter is active", async () => {
     const filtered = await search({ levels: ["pg"] });
     const all = await search();
-    expect(sumCounts(filtered.facets.effort)).toBe(filtered.total);
+    // Silent effort is unknown and stays out of the effort facet (CR-17);
+    // every stated effort still counts once against the filtered total.
+    const statedEffort = sumCounts(filtered.facets.effort);
+    expect(statedEffort).toBeLessThanOrEqual(filtered.total);
+    expect(statedEffort).toBeGreaterThan(0);
+    expect(Object.values(filtered.facets.effort).every((count) => count <= filtered.total)).toBe(
+      true,
+    );
+    // Status is never null, so its self-excluded count covers every match.
+    expect(sumCounts(filtered.facets.status)).toBe(filtered.total);
     // A level facet counts an award once per stated level, so an award that
     // states pg and phd legitimately pushes the sum above the award total.
     expect(sumCounts(all.facets.levels)).toBeGreaterThanOrEqual(all.total);

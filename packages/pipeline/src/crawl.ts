@@ -152,31 +152,34 @@ export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> 
       } catch (error) {
         return failed(source, url, error, robots, finalUrl);
       }
-      const finalAllowed = isPathAllowed(
-        finalRobots,
-        `${finalTarget.pathname}${finalTarget.search}`,
-      );
-      if (!finalAllowed) {
-        return {
-          source: source.slug,
-          url,
-          finalUrl,
-          robots: {
-            fetched: finalRobots.fetched,
-            allowed: false,
-            crawlDelayMs: finalRobots.crawlDelayMs,
-            notes: `redirected to ${finalTarget.host}: ${finalRobots.notes}`,
-          },
-          status: document.status,
-          notModified: document.notModified,
-          contentHash: null,
-          etag: null,
-          lastModified: null,
-          fetchedAt: document.fetchedAt,
-          body: null,
-          error: "robots.txt disallows this path on the final host",
-        };
-      }
+    }
+    const finalAllowed = isPathAllowed(finalRobots, `${finalTarget.pathname}${finalTarget.search}`);
+    if (!finalAllowed) {
+      return {
+        source: source.slug,
+        url,
+        finalUrl,
+        robots: {
+          fetched: finalRobots.fetched,
+          allowed: false,
+          crawlDelayMs: finalRobots.crawlDelayMs,
+          notes:
+            finalTarget.host === target.host
+              ? finalRobots.notes
+              : `redirected to ${finalTarget.host}: ${finalRobots.notes}`,
+        },
+        status: document.status,
+        notModified: document.notModified,
+        contentHash: null,
+        etag: null,
+        lastModified: null,
+        fetchedAt: document.fetchedAt,
+        body: null,
+        error:
+          finalTarget.host === target.host
+            ? "robots.txt disallows this path after redirect"
+            : "robots.txt disallows this path on the final host",
+      };
     }
 
     const contentHash = document.notModified

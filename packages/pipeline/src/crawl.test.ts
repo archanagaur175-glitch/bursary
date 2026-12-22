@@ -171,6 +171,37 @@ describe("crawl source", () => {
     expect(formatCrawlOutcome(outcome)).toContain("Final:   https://other.example/final");
   });
 
+  it("re-checks robots when a same-host redirect lands on a disallowed path", async () => {
+    const fetchImpl = stubFetch((url) => {
+      if (url.pathname === "/robots.txt") {
+        return robotsResponse("User-agent: *\nAllow: /\nDisallow: /funding/opportunities?*");
+      }
+      const response = new Response("<html>listing</html>", {
+        status: 202,
+        headers: { "content-type": "text/html" },
+      });
+      Object.defineProperty(response, "url", {
+        value: "https://example.org/funding/opportunities?sort=deadline",
+      });
+      return response;
+    });
+
+    const outcome = await crawlSource({
+      source: definition({
+        base_url: "https://example.org/funding/opportunities/cise",
+      }),
+      statePath,
+      fetchImpl,
+      sleep: async () => undefined,
+    });
+
+    expect(outcome.finalUrl).toBe("https://example.org/funding/opportunities?sort=deadline");
+    expect(outcome.robots.allowed).toBe(false);
+    expect(outcome.body).toBeNull();
+    expect(outcome.contentHash).toBeNull();
+    expect(outcome.error).toBe("robots.txt disallows this path after redirect");
+  });
+
   it("keeps the body when the redirect host allows the path", async () => {
     const body = "<html>allowed final</html>";
     const fetchImpl = stubFetch((url) => {

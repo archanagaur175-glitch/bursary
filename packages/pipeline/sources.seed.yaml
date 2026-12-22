@@ -1,12 +1,13 @@
-# Phase 1 source registry (P1-T07).
+# Phase 1 source registry (P1-T07) and CR-17 US Wave 1 sources.
 #
-# Only the three sources approved in CR-4 are listed. Each entry records the
-# human sign-off on its robots.txt and ToS findings; `sourceDefinitionSchema`
-# refuses `enabled: true` while the approval is still pending, so a source
-# cannot be crawled before that sign-off exists.
+# Each entry records the human sign-off on its robots.txt and ToS findings;
+# `sourceDefinitionSchema` refuses `enabled: true` while the approval is still
+# pending, so a source cannot be crawled before that sign-off exists.
 #
-# Findings were gathered on 2026-12-07 with BursaryBot. Re-check them before a
-# later phase re-enables or extends a source.
+# Findings for the three original sources were gathered on 2026-12-07 with
+# BursaryBot. The 15 US sources (US-01 … US-15) were researched on 2026-12-20
+# (`docs/cr-17-us-sources.md`), approved by the human, then re-checked at enable
+# time on 2026-12-20 with BursaryBot. Re-check findings before changing a host.
 
 - slug: erasmus-mundus-catalogue
   name: Erasmus Mundus Catalogue (EACEA)
@@ -104,7 +105,484 @@
   notes: >-
     Tier B subsite. The funding index links category, region and school pages,
     which link the individual award pages; the extractor follows only those
-    links inside <main> on this host, up to five levels and 150 pages per run.
-    The sitewide sitemap (4 pages, 6,979 URLs checked) does not list the
-    student-funding subsite, and /student-funding/search-scholarships is a
-    filter-driven search that needs its own endpoint before it can be crawled.
+    links inside <main> on this host, within the per-run crawl caps (eight
+    levels, 2,000 pages). The sitewide sitemap (4 pages, 6,979 URLs checked)
+    does not list the student-funding subsite, and
+    /student-funding/search-scholarships is a filter-driven search that needs
+    its own endpoint before it can be crawled.
+
+# CR-17 Wave 1 US sources (US-01 … US-15), approved 2026-12-20 under the
+# conditions in docs/cr-17-us-sources.md. Excluded hosts (vsac.org, iie.org,
+# us.fulbrightonline.org, uconn.edu, fulbrightprogram.org) are not listed.
+
+- slug: us-nsf-funding
+  name: U.S. National Science Foundation Graduate Funding (NSF)
+  kind: government
+  tier: A
+  country: US
+  base_url: https://www.nsf.gov/funding/graduate-students
+  robots_url: https://www.nsf.gov/robots.txt
+  tos_url: https://www.nsf.gov/policies/digital
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 55 Disallow and 18 Allow rules. Blocks /search/, /form/*,
+    /funding/opportunities?*, /funding/opps*, /awardsearch/*, /events?*,
+    /careers/openings, /pubs/* and related paths. Both entry pages are allowed.
+    No Crawl-delay or Content-Signal.
+  tos_findings: >-
+    NSF digital policies (re-fetched 2026-12-20): externally produced material
+    is used only with the copyright holder's permission; some assets are public
+    domain or contractor-created and copyrighted items are specifically
+    identified. Privacy policy prohibits unauthorized attempts to alter
+    information (CFAA); no anti-bot or crawling clause found. Approved 2026-12-20
+    for factual fields with attribution and a source link only; skip specifically
+    marked third-party copyrighted material.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-01, host www.nsf.gov, generic config us-nsf. Follows same-host funding
+    initiative, opportunity and CISE fellowship pages linked from the entry;
+    no search or query-string endpoints. Amounts/deadlines are claimed only when
+    the page states them with verbatim evidence.
+
+- slug: us-doe-scholarships
+  name: U.S. Department of Energy Scholarships, Internships and Fellowships
+  kind: government
+  tier: A
+  country: US
+  base_url: https://www.energy.gov/cmei/fuels/scholarships-internships-and-fellowships
+  robots_url: https://www.energy.gov/robots.txt
+  tos_url: https://www.energy.gov/web-policies
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 35 Disallow and 22 Allow rules (Drupal, admin, search and user-form
+    defaults). The scholarships/internships entry is allowed. No Crawl-delay or
+    Content-Signal.
+  tos_findings: >-
+    DOE web policies (re-fetched 2026-12-20): government information at DOE
+    websites is in the public domain and may be freely distributed and copied
+    with appropriate acknowledgement; private contributed or licensed material
+    may be copyrighted and needs written permission. No anti-bot clause found.
+    Approved 2026-12-20 for factual fields with attribution and a source link
+    only; skip marked third-party material.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-02, host www.energy.gov, generic config us-doe. Follows the CMEI careers
+    and students/recent-graduates pages linked from the entry. Modest award
+    yield observed; pages that state no level or no stated value are skipped.
+
+- slug: us-orise-internships
+  name: ORISE Internships and Fellowships (ORAU)
+  kind: government
+  tier: A
+  country: US
+  base_url: https://orise.orau.gov/internships-fellowships/index.html
+  robots_url: https://orise.orau.gov/robots.txt
+  tos_url: https://www.orau.org/privacy-security.htm
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 6 Disallow rules: /connections/, /internships-fellowships/connect.html,
+    /growth-sector/, /stem/spp/, /zintellect-files/ and
+    /k12/documents/student-academies/. The internships/fellowships index is
+    allowed. No Crawl-delay or Content-Signal.
+  tos_findings: >-
+    ORAU privacy and security notice (re-fetched 2026-12-20): unauthorized
+    attempts to circumvent security or use the system for other than intended
+    purposes are prohibited; no general reuse license or anti-bot/crawling
+    clause found. Approved 2026-12-20 for factual fields with attribution and a
+    source link only, with strict level/value filtering.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-03, host orise.orau.gov, generic config us-orise. Crawls only the
+    internships/fellowships program pages and the linked federal program pages
+    on the same host; connect.html is excluded. Expect many pages to be dropped
+    honestly when they state no study level or stated value.
+
+- slug: us-hesc-aid
+  name: New York State Higher Education Services Corporation (HESC) Aid Programs
+  kind: government
+  tier: B
+  country: US
+  base_url: https://hesc.ny.gov/find-aid/nys-grants-scholarships
+  robots_url: https://hesc.ny.gov/robots.txt
+  tos_url: https://hesc.ny.gov/about/policies-processes/terms-conditions
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 35 Disallow and 18 Allow rules (Drupal defaults plus
+    /financial-aid-navigator/*). The grants/scholarships entry and linked program
+    pages are allowed. No Crawl-delay or Content-Signal.
+  tos_findings: >-
+    HESC terms and conditions (re-fetched 2026-12-20): content belongs to HESC,
+    the State of New York or another owner; "You may not distribute, modify,
+    copy, transmit, use or reuse the content herein for commercial purposes,
+    except with HESC's written permission." No anti-bot clause found. Approved
+    2026-12-20 only for noncommercial factual fields with attribution and a
+    source link; the human explicitly accepted the noncommercial condition.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-04, host hesc.ny.gov, generic config us-hesc. Follows same-host grant and
+    scholarship program pages linked from the entry (TAP, Excelsior, Merit and
+    related programs); no search or financial-aid-navigator paths.
+
+- slug: us-iowa-aid
+  name: Iowa Department of Education Higher Education Financial Aid
+  kind: government
+  tier: B
+  country: US
+  base_url: https://educate.iowa.gov/higher-ed/financial-aid/scholarships-grants
+  robots_url: https://educate.iowa.gov/robots.txt
+  tos_url: https://www.iowa.gov/policies
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 35 Disallow and 22 Allow rules (Drupal, admin, search and user-form
+    defaults). The financial-aid and scholarships/grants paths are allowed. No
+    Crawl-delay or Content-Signal. Enable-time check found the old
+    /scholarships-grants path returns 404, so the recorded base URL is the real
+    /higher-ed/financial-aid/scholarships-grants hub.
+  tos_findings: >-
+    Iowa state policies (re-fetched 2026-12-20): state privacy, copyright/DMCA
+    and link policies; no marketing databases or commercial use of collected
+    data; no anti-bot or crawling clause found. Publications disclaimer says
+    content is subject to change. Approved 2026-12-20 for factual fields with
+    attribution and a source link only.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-05, host educate.iowa.gov, generic config us-iowa. Starts from the
+    corrected scholarships-grants hub and follows same-host award detail paths;
+    the state aid appeals and Future Ready mentoring paths are excluded.
+
+- slug: us-wsac-aid
+  name: Washington Student Achievement Council Financial Aid Programs
+  kind: government
+  tier: B
+  country: US
+  base_url: https://wsac.wa.gov/financial-aid
+  robots_url: https://wsac.wa.gov/robots.txt
+  tos_url: https://wsac.wa.gov/statement-2025-01-29-financial-aid-applicant-privacy
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 35 Disallow and 22 Allow rules (Drupal defaults). The financial-aid
+    entry and state aid program pages are allowed. No Crawl-delay or
+    Content-Signal.
+  tos_findings: >-
+    No general site terms-of-use page located; only a financial-aid applicant
+    privacy statement was found. No anti-bot or crawling clause found. Approved
+    2026-12-20 for factual fields with attribution and a source link only; the
+    human accepted the privacy-only finding for this host.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-06, host wsac.wa.gov, generic config us-wsac. Follows same-host state aid
+    program pages linked from the financial-aid entry (WCG, College Bound,
+    American Indian Endowed Scholarship and related programs).
+
+- slug: us-ache-aid
+  name: Alabama Commission on Higher Education Financial Aid Programs
+  kind: government
+  tier: B
+  country: US
+  base_url: https://sp.ache.edu/student-financial-aid/
+  robots_url: https://sp.ache.edu/robots.txt
+  tos_url: https://ache.edu/disclaimer/
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 6 Disallow rules (WooCommerce logs, uploads and transients,
+    /*?add-to-cart= and /wp-admin/) and 1 Allow rule
+    (/wp-admin/admin-ajax.php). The student-financial-aid entry and linked
+    program pages are allowed. No Crawl-delay or Content-Signal.
+  tos_findings: >-
+    ACHE disclaimer (re-fetched 2026-12-20): "You may print, reproduce, and use
+    the information in reports, retrieve publications, images or files
+    containing data from the ACHE web site provided that you do not misrepresent
+    the accuracy of the information." No anti-bot clause found. Approved
+    2026-12-20 for factual fields with attribution, a source link and no
+    misrepresentation.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-07, host sp.ache.edu, generic config us-ache. Follows same-host grant
+    program pages linked from the student-financial-aid entry; the aid terms
+    page is excluded. Modest program list observed.
+
+- slug: us-losfa-aid
+  name: Louisiana Office of Student Financial Assistance Scholarships and Grants
+  kind: government
+  tier: B
+  country: US
+  base_url: https://losfa.laregents.edu/paying-for-college/scholarships-grants/
+  robots_url: https://losfa.laregents.edu/robots.txt
+  tos_url: null
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 1 Disallow (/wp-admin/) and 1 Allow (/wp-admin/admin-ajax.php). The
+    scholarships-grants entry, TOPS pages and other linked program pages are
+    allowed. No Crawl-delay or Content-Signal.
+  tos_findings: >-
+    No general site terms-of-use page located; only an accessibility statement
+    was found. No anti-bot or crawling clause found. Approved 2026-12-20 for
+    factual fields with attribution and a source link only; the human accepted
+    the no-general-ToS finding for this host.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-08, host losfa.laregents.edu, generic config us-losfa. Follows same-host
+    TOPS and scholarships/grants program pages. The Louisiana National Guard
+    Award sentence is excluded so its separate book stipend is not attributed to
+    the TOPS Tech award.
+
+- slug: us-mhec-aid
+  name: Maryland Higher Education Commission Financial Aid Program Descriptions
+  kind: government
+  tier: B
+  country: US
+  base_url: https://mhec.maryland.gov/preparing/Pages/FinancialAid/descriptions.aspx
+  robots_url: https://mhec.maryland.gov/robots.txt
+  tos_url: https://mhec.maryland.gov/Pages/privacy.aspx
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 3 Disallow rules (/_vti_bin/, /_layouts/, /_catalogs/) and 0 Allow
+    rules. The program descriptions entry and linked same-host program pages are
+    allowed. No Crawl-delay or Content-Signal.
+  tos_findings: >-
+    MHEC privacy statement (re-fetched 2026-12-20) is minimal; no general reuse
+    terms or anti-bot/crawling clause found. Approved 2026-12-20 for factual
+    fields with attribution and a source link only.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-09, host mhec.maryland.gov, generic config us-mhec. Follows the listed
+    same-host FinancialAid ProgramDescriptions .aspx pages and a small set of
+    Preparing program pages; only exact detail paths are accepted.
+
+- slug: us-idaho-nextsteps
+  name: Next Steps Idaho Scholarship Idaho
+  kind: government
+  tier: B
+  country: US
+  base_url: https://nextsteps.idaho.gov/scholarship-idaho
+  robots_url: https://nextsteps.idaho.gov/robots.txt
+  tos_url: https://nextsteps.idaho.gov/terms
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with Allow: / and Disallow rules for query facets (/?type=, /?audience=,
+    /?event_format=, /?page=, /?sort=, /?callback=, /?category=, ?tag=). The
+    scholarship-idaho entry and same-host program pages are allowed. No
+    Crawl-delay or Content-Signal.
+  tos_findings: >-
+    Next Steps Idaho terms, privacy policy and state legal notices (re-fetched
+    2026-12-20): account, privacy/logging and DMCA terms; no anti-bot or
+    crawling clause found. External/aggregator links are leads only. Approved
+    2026-12-20 for same-host state programs only, with factual fields,
+    attribution and a source link.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-10, host nextsteps.idaho.gov, generic config us-idaho. Follows same-host
+    state program detail pages; disallowed query-string URLs are never crawled.
+
+- slug: us-cfwv-aid
+  name: College Foundation of West Virginia Financial Aid Programs
+  kind: foundation
+  tier: B
+  country: US
+  base_url: https://www.cfwv.com/financial-aid/
+  robots_url: https://www.cfwv.com/robots.txt
+  tos_url: https://www.cfwv.com/terms-of-service/
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with an empty Disallow (all paths allowed). No Crawl-delay or
+    Content-Signal.
+  tos_findings: >-
+    CFWV terms of service (re-fetched 2026-12-20, effective 2026-11-10): site
+    use, electronic-messaging/abuse terms and an all-rights-reserved notice; no
+    anti-bot or crawling clause found. Approved 2026-12-20 for factual fields
+    with attribution and a source link only.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-11, host www.cfwv.com, generic config us-cfwv. Follows same-host
+    financial-aid program pages; college-savings and contact pages are excluded.
+
+- slug: us-berkeley-scholarships
+  name: UC Berkeley National Scholarships
+  kind: university
+  tier: B
+  country: US
+  base_url: https://scholarships.berkeley.edu/scholarships/
+  robots_url: https://scholarships.berkeley.edu/robots.txt
+  tos_url: null
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 1 Disallow (/wp-admin/) and 1 Allow (/wp-admin/admin-ajax.php). The
+    scholarships entry and same-host award pages are allowed. No Crawl-delay or
+    Content-Signal.
+  tos_findings: >-
+    No site-specific reuse ToS located; the site's own /privacy-policy returned
+    404 and the linked UC Berkeley privacy statement has no anti-bot/crawling
+    clause. Approved 2026-12-20 for same-host award pages only, with factual
+    fields, attribution and a source link; external links are leads only.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-12, host scholarships.berkeley.edu, generic config us-berkeley. Follows
+    same-host named-scholarship pages linked from the list; listing, database
+    and guidance paths are excluded. External scholarship links are not followed.
+
+- slug: us-uga-scholarships
+  name: University of Georgia Office of Student Financial Aid Scholarships
+  kind: university
+  tier: B
+  country: US
+  base_url: https://osfa.uga.edu/types-of-aid/undergraduate/scholarships/
+  robots_url: https://osfa.uga.edu/robots.txt
+  tos_url: null
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200. Raw file has an orphan
+    Crawl-delay: 10 before the Yoast block and User-agent: * group; the group
+    has empty Disallow (all paths allowed) and a sitemap. The entry and linked
+    scholarship pages are allowed. A 10 s delay is adopted conservatively for
+    this host.
+  tos_findings: >-
+    No general site ToS located; the linked "important terms" page is a
+    financial-aid glossary and privacy links only were found. No anti-bot or
+    crawling clause found. Approved 2026-12-20 for same-host award pages only,
+    with factual fields, attribution and a source link; external links are leads
+    only.
+  rate_limit_ms: 10000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-13, host osfa.uga.edu, generic config us-uga. Follows same-host
+    undergraduate scholarship detail pages; academic, college/departmental and
+    external scholarship listing paths are excluded. Uses the host's 10 s
+    Crawl-delay.
+
+- slug: us-utk-scholarships
+  name: University of Tennessee, Knoxville One Stop Scholarships
+  kind: university
+  tier: B
+  country: US
+  base_url: https://onestop.utk.edu/scholarships-financial-aid/scholarships/
+  robots_url: https://onestop.utk.edu/robots.txt
+  tos_url: https://www.utk.edu/privacy-notice
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200. Raw file has an orphan
+    Crawl-delay: 10 before the Yoast block and User-agent: * group; the group
+    has empty Disallow (all paths allowed) and a sitemap. The entry and linked
+    award pages are allowed. A 10 s delay is adopted conservatively for this
+    host.
+  tos_findings: >-
+    University of Tennessee privacy notice (re-fetched 2026-12-20); no general
+    reuse ToS or anti-bot/crawling clause located. Approved 2026-12-20 for
+    same-host award pages only, with factual fields, attribution and a source
+    link; external links are leads only.
+  rate_limit_ms: 10000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-14, host onestop.utk.edu, generic config us-utk. Follows same-host
+    scholarship detail pages and the continuing-undergraduate, transfer and
+    competitive index pages; external links are not followed. Uses the host's
+    10 s Crawl-delay.
+
+- slug: us-utah-scholarships
+  name: University of Utah Financial Aid and Scholarships
+  kind: university
+  tier: B
+  country: US
+  base_url: https://financialaid.utah.edu/types-of-aid/scholarships/index.php
+  robots_url: https://financialaid.utah.edu/robots.txt
+  tos_url: https://www.utah.edu/disclaimer/
+  enabled: true
+  approval_status: approved
+  approved_at: 2026-12-20T23:30:00Z
+  approved_by: archanagaur175-glitch
+  robots_findings: >-
+    Re-fetched 2026-12-20 with BursaryBot: HTTP 200, one User-agent: * group
+    with 2 Disallow rules (/_analytics/, /_archive/) and 0 Allow rules. The
+    scholarships index and linked freshman, transfer and current-student pages
+    are allowed. No Crawl-delay or Content-Signal.
+  tos_findings: >-
+    University of Utah disclaimer (re-fetched 2026-12-20): disclaimers/DMCA; no
+    anti-bot or crawling clause found; no general reuse license located.
+    Approved 2026-12-20 for same-host award pages only, with factual fields,
+    attribution and a source link.
+  rate_limit_ms: 1000
+  user_agent: BursaryBot/0.1 (+https://github.com/archanagaur175-glitch/bursary; scholarship verification)
+  discovery: catalogue
+  notes: >-
+    US-15, host financialaid.utah.edu, generic config us-utah. Follows the
+    freshman, transfer and current-student scholarship index and detail .php
+    pages on the same host.

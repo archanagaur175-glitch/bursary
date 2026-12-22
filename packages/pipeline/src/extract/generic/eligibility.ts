@@ -11,7 +11,7 @@
 import type { CountryIndex } from "../../normalize/country.js";
 import { normalizeCountry } from "../../normalize/country.js";
 import { matchKey } from "../../normalize/key.js";
-import { snippetAt, snippetFor, splitSentences } from "../text.js";
+import { snippetAt, splitSentences } from "../text.js";
 import type { StudyCountryRule } from "./config.js";
 
 export interface CountryClaim {
@@ -117,9 +117,11 @@ function hasCode(code: string, index: CountryIndex): boolean {
   return index.lookup.get(code.toLowerCase()) === code;
 }
 
+const AMBIGUOUS_PLACES = new Set(["georgia"]);
+
 function resolvePlace(raw: string, index: CountryIndex): string | null {
   const key = matchKey(raw);
-  if (key.length === 0) return null;
+  if (key.length === 0 || AMBIGUOUS_PLACES.has(key)) return null;
   for (const candidate of [COUNTRY_ALIASES[key], DEMONYMS[key]]) {
     if (candidate !== undefined) return hasCode(candidate, index) ? candidate : null;
   }
@@ -428,19 +430,51 @@ const MERIT_NEGATIVE =
 const MERIT_POSITIVE =
   /\bmerit[- ]based\b|\bacademic\s+merit\b|\bacademic\s+excellence\b|\boutstanding\s+academic\b|\bmerit\b/i;
 const NEED_NEGATIVE =
-  /\b(?:not|no)\s+(?:based\s+on\s+|awarded\s+(?:on\s+|by\s+)?|granted\s+(?:on\s+|by\s+)?|determined\s+(?:by\s+|on\s+)?|consider(?:ed|s)?\s+)financial\s+need\b|\bfinancial\s+status\b[^.]{0,80}\bnot\s+(?:taken\s+into\s+account|considered)\b|\bmerit[- ]based\s+only\b|\bneed\s+is\s+not\s+(?:a\s+factor|considered|required|taken\s+into\s+account)\b|\bno\s+(?:demonstrated\s+)?financial\s+need\s+(?:requirement|required)\b/i;
+  /\b(?:not|no)\s+(?:based\s+on\s+|awarded\s+(?:on\s+|by\s+)?|granted\s+(?:on\s+|by\s+)?|determined\s+(?:by\s+|on\s+)?|consider(?:ed|s)?\s+)financial\s+need\b|\bfinancial\s+status\b[^.]{0,80}\bnot\s+(?:taken\s+into\s+account|considered)\b|\bmerit[- ]based\s+only\b|\bneed\s+is\s+not\s+(?:a\s+factor|considered|required|taken\s+into\s+account)\b|\bno\s+(?:demonstrated\s+)?financial\s+need\s+(?:requirement|required)\b|\bno\s+(?:family\s+|household\s+|parental\s+)?income\s+(?:limits?|requirements?|thresholds?|criteria|restrictions?)\b/i;
 const NEED_POSITIVE =
-  /\bfinancial\s+need\b|\bunable\s+to\s+afford\b|\bfinancial\s+hardship\b|\bneed[- ]based\b|\bdemonstrated\s+need\b|\bfamily\s+(?:income|contribution)\b|\bincome\s+(?:limits?|thresholds?|criteria)\b/i;
+  /\bfinancial\s+need\b|\bunable\s+to\s+afford\b|\bfinancial\s+hardship\b|\bneed[- ]based\b|\bdemonstrated\s+need\b|\bfamily(?:['’]s)?\s+(?:income|contribution)\b|\bhousehold(?:['’]s)?\s+(?:income|contribution)\b|\bincome\s+(?:limits?|thresholds?|criteria)\b/i;
 
-function flagClaim(text: string, negative: RegExp, positive: RegExp): BooleanClaim | null {
-  const against = snippetFor(text, negative);
-  if (against) return { value: false, snippet: against.snippet };
-  const forIt = snippetFor(text, positive);
-  return forIt ? { value: true, snippet: forIt.snippet } : null;
+const BREADCRUMB = /^\s*Breadcrumb\b/i;
+
+function maskUppercaseMerit(sentence: string): string {
+  return sentence.replace(/\bMERIT\b(?![\s-]*BASED\b)/g, (match) => " ".repeat(match.length));
+}
+
+function flagClaim(
+  text: string,
+  negative: RegExp,
+  positive: RegExp,
+  transform?: (sentence: string) => string,
+): BooleanClaim | null {
+  const negate = new RegExp(negative.source, negative.flags.replace(/[gy]/g, ""));
+  const affirm = new RegExp(positive.source, positive.flags.replace(/[gy]/g, ""));
+  let positiveClaim: BooleanClaim | null = null;
+
+  for (const sentence of splitSentences(text)) {
+    if (BREADCRUMB.test(sentence.text)) continue;
+    const candidate = transform ? transform(sentence.text) : sentence.text;
+    const against = negate.exec(candidate);
+    if (against?.index !== undefined) {
+      return {
+        value: false,
+        snippet: snippetAt(text, sentence.start + against.index, against[0].length),
+      };
+    }
+    if (positiveClaim === null) {
+      const forIt = affirm.exec(candidate);
+      if (forIt?.index !== undefined) {
+        positiveClaim = {
+          value: true,
+          snippet: snippetAt(text, sentence.start + forIt.index, forIt[0].length),
+        };
+      }
+    }
+  }
+  return positiveClaim;
 }
 
 export function extractMerit(text: string): BooleanClaim | null {
-  return flagClaim(text, MERIT_NEGATIVE, MERIT_POSITIVE);
+  return flagClaim(text, MERIT_NEGATIVE, MERIT_POSITIVE, maskUppercaseMerit);
 }
 
 export function extractNeed(text: string): BooleanClaim | null {

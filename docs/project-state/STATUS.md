@@ -1,19 +1,21 @@
-# STATUS (last updated: 2026-12-20T17:35:50Z)
+# STATUS (last updated: 2026-12-22T18:24:01Z)
 
 ## Active
 
 - Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
   `v1.1.0` is the released baseline (78 live awards).
-- Current task: CR-17 step 7 complete — US source research findings delivered in `docs/cr-17-us-sources.md`
-  (15 Wave 1 candidates, plus deferred, excluded and blocked tables); no host is enabled.
-- Next Action: human sign-off gate for CR-17 step 7 — approve the 15 recommended US hosts, a subset, or defer;
-  selected hosts must accept the factual-fields/attribution conditions and specific conditions in the findings.
-  Do not start step 8 before sign-off. Then step 8 (re-check robots/terms with BursaryBot, enable signed-off
-  hosts, run batches, resolve queue, repeat global waves to ≥2,000 live), step 9 (perf re-measure), step 10
-  (full gate, merge, tag).
-- Resume Snapshot: branch `cr/17-catalogue-expansion` at the CR-17 step 7 findings commit; CR-17 approved;
-  D064–D067 record the contracts, policy, generic reader and review option B; D068 records crawl scale.
-  Human sign-off on `docs/cr-17-us-sources.md` is the next gate; no ADR or host registry/config change yet.
+- Current task: CR-17 step 8 in progress — human sign-off received for all 15 Wave 1 US hosts (US-01…US-15),
+  enable-time robots/ToS re-check recorded, all 15 host configs and approved `sources.seed.yaml` entries added;
+  enablement commit pending. Live batches, review-queue resolution and catalogue count remain.
+- Next Action: commit/push the verified enablement work, run polite per-source live batches for the 15 enabled
+  US hosts (`pnpm --filter @bursary/pipeline start job --json --source <slug>`), inspect accepted/duplicate/
+  review counts, resolve pending review items, and query the live count. Then assess the gap to 2,000 and plan
+  further global-wave research/sign-off as needed; step 9 (perf re-measure) and step 10 (full gate, merge, tag)
+  follow.
+- Resume Snapshot: branch `cr/17-catalogue-expansion` with uncommitted Wave 1 US enablement changes (all checks
+  green); CR-17 approved; D064–D068 record contracts, policy, generic reader, review option B, crawl scale;
+  D069 records the 15 enabled US hosts, path guards and enable-time re-check. No live US batch has run yet;
+  Neon baseline is 8 migrations and 78 live awards with 0 pending review rows.
 
 ## CR-17 tasks
 
@@ -27,12 +29,31 @@
       uncertain → queue; approving a queued candidate publishes it; cross-source rules.
 - [x] 6. Scale operations: raise per-source caps, shard crawls across jobs, keep ≥1 s/host and robots checks.
 - [x] 7. US source research: robots.txt/ToS findings table for human sign-off (no host enabled before);
-      findings delivered in `docs/cr-17-us-sources.md`, human sign-off pending before step 8.
+      findings delivered in `docs/cr-17-us-sources.md`; all 15 Wave 1 hosts approved 2026-12-20.
 - [ ] 8. Enable signed-off US hosts, run batches, resolve queue, repeat global waves until ≥2,000 live.
+      _(Enablement done and verified; live batches and queue resolution pending.)_
 - [ ] 9. Re-measure search/matches/tracker/sitemap/OG at 2,000+ rows and tune.
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 8 (enablement) — 15 signed-off US Wave 1 hosts enabled (2026-12-22) — the human approved all 15
+  Wave 1 hosts (`US-01`…`US-15`) under the findings/conditions in `docs/cr-17-us-sources.md`. `BursaryBot/0.1`
+  re-checked each approved host's robots.txt/terms at enable time; findings recorded in
+  `packages/pipeline/sources.seed.yaml` (now **18** approved sources: 3 original + 15 US). Per-host configs live
+  in `packages/pipeline/src/extract/generic/hosts/` and are routed through `GENERIC_HOST_CONFIGS`. Path rules
+  bound discovery/extraction (detail/exclude/index paths and patterns; index pages are discovery-only);
+  offset-preserving `mask.ts` and per-host `sentenceExcludePatterns` guard evidence quotes; the generic reader
+  uses strict effort classification (silent form alone → `null`, explicit no-essay retained) and guarded
+  amount/eligibility/level extraction. UGA (`osfa.uga.edu`) and UTK (`onestop.utk.edu`) adopt `rate_limit_ms:
+  10000` for their orphan `Crawl-delay: 10`; Iowa's `base_url` is the verified
+  `https://educate.iowa.gov/higher-ed/financial-aid/scholarships-grants` hub (the researched path 404ed at
+  enable time); LOSFA, Berkeley and UGA record `tos_url: null` where no general ToS was found. Excluded hosts
+  (`vsac.org`, `iie.org`, `us.fulbrightonline.org`, `uconn.edu`, `fulbrightprogram.org`) remain disabled and
+  omitted. `docs/cr-17-us-sources.md` records sign-off, enable-time re-check and excluded hosts. Tests: **131
+  files/953 tests** (pipeline 49 files/350). `pnpm typecheck`, `pnpm lint`, `pnpm build` PASS (23 routes plus
+  `ƒ Proxy (Middleware)`). No schema or dependency change. Live batches/queue resolution and catalogue count
+  remain scheduled next.
 
 - [x] CR-17 step 7 — US source research: robots.txt/ToS findings for sign-off (2026-12-20) —
   `docs/cr-17-us-sources.md` records the one-off 2026-12-20 research on candidate US official sources. Wave 1
@@ -555,6 +576,24 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 8 (enablement) — signed-off US Wave 1 hosts configured and enabled (2026-12-22):
+
+- Enabled all 15 approved Wave 1 hosts (`US-01`…`US-15`): 15 per-host configs under
+  `packages/pipeline/src/extract/generic/hosts/`, `GENERIC_HOST_CONFIGS` routed to `US_HOST_CONFIGS`, and 15
+  approved entries added to `packages/pipeline/sources.seed.yaml` (18 total). Enable-time robots.txt/terms
+  re-check with `BursaryBot/0.1` recorded in each source; UGA and UTK adopt the orphan `Crawl-delay: 10`
+  (`rate_limit_ms: 10000`); Iowa's hub URL corrected; excluded hosts omitted.
+- `pnpm exec vitest run packages/pipeline/src/extract/generic packages/pipeline/src/normalize/effort.test.ts`
+  → PASS — 12 files/78 tests.
+- `pnpm exec vitest run packages/pipeline/src/sources.test.ts packages/schema/src/contracts.test.ts` → PASS —
+  24 tests (18 sources, 15 US, 2026-12-20 approvals, 10,000 ms UGA/UTK delays, corrected Iowa URL).
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0).
+- `pnpm test` → PASS — **131 files/953 tests** (pipeline 49 files/350).
+- `pnpm build` → PASS — **23 routes plus `ƒ Proxy (Middleware)`**, unchanged route set.
+- `pnpm prepush:check` → PASS before push (see staging note).
+- No schema or dependency change; Neon baseline remains 8 migrations and 78 live awards with 0 pending review
+  rows. Live US batches and queue resolution have not yet run in this step.
 
 CR-17 step 7 — US source research findings (2026-12-20):
 
@@ -1233,11 +1272,11 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Open Questions
 
-- CR-17 step 7 source sign-off is pending (2026-12-20): `docs/cr-17-us-sources.md` proposes 15 Wave 1 US hosts
-  (`US-01`…`US-15`) with robots.txt/ToS findings. Recommended default: approve all 15 under the stated
-  factual-fields/attribution, same-host and ≥1 s conditions, accepting the noncommercial condition for
-  `hesc.ny.gov` and privacy-only/factual-use findings for hosts without a general ToS; excluded hosts stay
-  disabled. No US host is enabled until the human approves specific host IDs; step 8 starts only after sign-off.
+- CR-17 step 7 source sign-off is resolved (2026-12-20): the human approved all 15 Wave 1 US hosts
+  (`US-01`…`US-15`) under the stated conditions, including noncommercial use for `hesc.ny.gov` and privacy-only/
+  factual-use findings where no general ToS exists; excluded hosts stay disabled. Enable-time robots/ToS
+  re-check and configs are recorded (D069). Live batches/queue resolution for step 8 are still pending, and any
+  further global wave needs its own research and sign-off.
 - CR-14 is resolved (2026-12-18): the human created the Render web service and enabled Pages; the app runs at
   `https://bursary-s0yy.onrender.com` (free instance, tracking `main`, `DATABASE_URL` = the live Neon database,
   `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL` = that origin) and the landing page at

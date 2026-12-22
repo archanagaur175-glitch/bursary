@@ -6,7 +6,11 @@
  * configured detail prefix are kept. Documents, off-site links, fragments and
  * mail/script links are dropped before the job ever queues them.
  */
-import { canonicalHostFor, pathMatchesPrefix, type GenericHostConfig } from "./config.js";
+import {
+  canonicalHostFor,
+  isDiscoverablePath,
+  type GenericHostConfig,
+} from "./config.js";
 import { attrOf, parseDocument } from "./dom.js";
 import { querySelector, querySelectorAll } from "./selector.js";
 
@@ -67,12 +71,7 @@ export function discoverGenericLinks(
     if (canonical === null) continue;
     url.hostname = canonical;
 
-    if (config.excludePath && pathMatchesPrefix(url.pathname, config.excludePath)) {
-      continue;
-    }
-    if (config.detailPath && !pathMatchesPrefix(url.pathname, config.detailPath)) {
-      continue;
-    }
+    if (!isDiscoverablePath(url.pathname, config)) continue;
     if (FILE_EXTENSION.test(url.pathname)) continue;
 
     url.hash = "";

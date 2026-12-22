@@ -2,6 +2,37 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D069 — 15 signed-off US Wave 1 hosts are enabled through per-host generic configs with path and wording guards (CR-17)
+
+- Why: the human signed off **US-01 … US-15** on 2026-12-20 under the factual-fields/attribution, same-host
+  and ≥1 s conditions in `docs/cr-17-us-sources.md`, after which each host needed an enable-time robots.txt and
+  terms re-check and a config the generic reader can trust. Federal, state and university pages share templates
+  only loosely, and unguarded extraction could attribute unrelated figures or requirements (tuition/fee/example
+  amounts, household-income limits, prior-credential levels, the Louisiana National Guard sentence, index pages
+  read as awards) to a scholarship. Two hosts also publish an orphan `Crawl-delay: 10`, Iowa's researched hub
+  path returned 404 and had to be corrected, and three hosts have no general ToS page the human could accept.
+- Consequence: `packages/pipeline/src/extract/generic/hosts/` holds 15 configs
+  (`us-nsf`, `us-doe`, `us-orise`, `us-hesc`, `us-iowa`, `us-wsac`, `us-ache`, `us-losfa`, `us-mhec`, `us-idaho`,
+  `us-cfwv`, `us-berkeley`, `us-uga`, `us-utk`, `us-utah`), collected in `US_HOST_CONFIGS` and routed by
+  `GENERIC_HOST_CONFIGS`; the five excluded hosts stay omitted and disabled. `mask.ts` adds offset-preserving
+  `maskMatches`/`maskExcludedSentences` so masking never moves an evidence snippet, and the generic extractor
+  masks `sentenceExcludePatterns` before analysis and calls `classifyEffort(..., { strict: true })`, under which
+  a bare application form leaves effort `null` while an explicit no-essay statement still classifies (`FORM_ONLY`
+  no longer implies `no_essay`; the Edinburgh and DAAD readers are unchanged). Amount guards reject income,
+  example, flat-rate, fee, eligibility-value, historical and add-on wording, handle labelled min/max ranges and
+  accept zero ranges while rejecting standalone zeroes; eligibility guards handle Georgia ambiguity, breadcrumb
+  text, a bare uppercase `MERIT` acronym, possessive household/family income rules and "no income limits";
+  level guards mask GED/high-school/prior-degree credentials. `config.ts` adds path predicates
+  (`pathMatchesPrefix`, `isDetailPath`, `isExcludedPath`, `isIndexPath`, `isDiscoverablePath`) and
+  `detailPatterns`/`detailPaths`/`excludePatterns`/`indexPaths`/`indexPatterns`; `page.ts` refuses an index path
+  even under a detail prefix and `discover.ts` follows index paths while dropping excluded paths.
+  `sources.seed.yaml` now lists 18 approved sources (3 original + 15 US) with 2026-12-20 enable-time
+  `robots_findings`/`tos_findings`; UGA and UTK adopt `rate_limit_ms: 10000`, Iowa records the corrected
+  `https://educate.iowa.gov/higher-ed/financial-aid/scholarships-grants` hub, and LOSFA/Berkeley/UGA record
+  `tos_url: null` where no general ToS exists. `docs/cr-17-us-sources.md` records the sign-off and re-check.
+  Tests: **131 files, 953 tests** (pipeline 49 files/350); typecheck, lint and build pass (23 routes plus proxy).
+  No schema or dependency change in this step.
+
 ## D068 — Crawl caps rise to 2,000 pages and sources are sharded deterministically across jobs (CR-17)
 
 - Why: CR-17 targets 2,000 live awards from many official hosts, and the Phase 4 caps (5 levels/150 pages per

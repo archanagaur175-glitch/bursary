@@ -7,16 +7,28 @@
  */
 import type { EffortLevel } from "@bursary/schema";
 
-const NO_WRITING = /\bno\s+(?:essay|personal statement|statement of purpose|writing sample)\b/i;
+const NO_WRITING =
+  /\bno\s+(?:essay|personal statement|statement of purpose|writing sample|writing)\b/i;
 const PORTFOLIO = /\b(?:portfolio|audition|showreel|show reel)\b/i;
 const ESSAY =
   /\b(?:essay|personal statement|statement of purpose|statement of intent|research proposal|writing sample|dissertation proposal|(?:comprehensive|detailed)\s+statement\s+(?:about|of|on)\b|statement\s+of\s+(?:the\s+)?reasons\b)/i;
 const REFERENCES = /\b(?:references?|bibliography|citations?|cited sources?)\b/i;
 const SHORT_FORM =
   /\b(?:short answer|short answers|short response|short statement|questionnaire|motivation letter|letter of motivation|cover letter)\b/i;
-const FORM_ONLY = /\b(?:application form|online form|nomination form|no writing)\b/i;
+const FORM_ONLY = /\b(?:application form|online form|nomination form)\b/i;
 
-export function classifyEffort(text: string | null | undefined): EffortLevel | null {
+export interface EffortOptions {
+  /**
+   * When true, an application form alone does not imply `no_essay`; only an
+   * explicit no-essay/no-writing statement does (CR-17 generic reader).
+   */
+  strict?: boolean;
+}
+
+export function classifyEffort(
+  text: string | null | undefined,
+  options: EffortOptions = {},
+): EffortLevel | null {
   if (!text) return null;
   const page = text.trim();
   if (page.length === 0) return null;
@@ -26,6 +38,6 @@ export function classifyEffort(text: string | null | undefined): EffortLevel | n
   if (ESSAY.test(page) && REFERENCES.test(page)) return "essay_refs";
   if (ESSAY.test(page)) return "essay";
   if (SHORT_FORM.test(page)) return "short_form";
-  if (FORM_ONLY.test(page)) return "no_essay";
+  if (!options.strict && FORM_ONLY.test(page)) return "no_essay";
   return null;
 }

@@ -9,7 +9,7 @@
  */
 import { htmlToText } from "../../verify/page-text.js";
 import { clip } from "../text.js";
-import { canonicalHostFor, pathMatchesPrefix, type GenericHostConfig } from "./config.js";
+import { canonicalHostFor, isDetailPath, type GenericHostConfig } from "./config.js";
 import { parseDocument, rawInnerHtml, type Document, type Element } from "./dom.js";
 import { querySelector } from "./selector.js";
 
@@ -38,12 +38,7 @@ export function readGenericPage(
   }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
   if (canonicalHostFor(parsed.hostname, config) === null) return null;
-  if (config.excludePath && pathMatchesPrefix(parsed.pathname, config.excludePath)) {
-    return null;
-  }
-  if (config.detailPath && !pathMatchesPrefix(parsed.pathname, config.detailPath)) {
-    return null;
-  }
+  if (!isDetailPath(parsed.pathname, config)) return null;
 
   let doc: Document;
   try {

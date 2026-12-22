@@ -1,19 +1,20 @@
 # CR-17 — US source research: robots.txt and ToS findings
 
-- **Status:** pending human sign-off (research completed 2026-12-20). **No host is enabled.**
-- **Scope:** CR-17 step 7 — candidate US official sources, robots.txt and terms-of-use findings for human
-  sign-off. Step 8 enables only hosts the human approves.
-- **Current state:** `GENERIC_HOST_CONFIGS` is still empty and `packages/pipeline/sources.seed.yaml` still lists
-  only the three previously approved sources. No crawler, extractor, schema or dependency changed.
+- **Status:** approved 2026-12-20 by `archanagaur175-glitch` — Wave 1 **US-01 … US-15** enabled after the
+  enable-time robots.txt/terms re-check; excluded hosts remain disabled.
+- **Scope:** CR-17 step 7 research on candidate US official sources, and step 8 enablement of the approved hosts.
+- **Current state:** `GENERIC_HOST_CONFIGS` holds the 15 approved US host configs and
+  `packages/pipeline/sources.seed.yaml` lists all 18 approved sources (the three original sources plus the 15 US
+  hosts). The five excluded hosts stay omitted.
 
 ## Method
 
 - One-off research on 2026-12-20 fetched each host's `/robots.txt`, entry pages, candidate detail links, and
   linked privacy/terms/legal pages using a descriptive one-off research User-Agent. No login, paywall,
   CAPTCHA, search endpoint or form was used, and no page was fetched more than once in the same second.
-- Every candidate is **pending**. Before any host is enabled, `BursaryBot/0.1`
-  (`+https://github.com/archanagaur175-glitch/bursary; scholarship verification`) must re-fetch its
-  robots.txt and terms pages and record the result in `sources.seed.yaml`.
+- Every candidate started **pending**. Before any host was enabled, `BursaryBot/0.1`
+  (`+https://github.com/archanagaur175-glitch/bursary; scholarship verification`) re-fetched its robots.txt and
+  terms pages; the enable-time result is recorded in `sources.seed.yaml` (see Enable-time re-check below).
 - Observed "yield" below is the number of links seen during research, **not** a final award count. The
   extractor still requires a stated eligibility level and a stated value (numeric amount with currency or
   verbatim `value_text`), attaches verbatim evidence to every non-null field, leaves silent fields `null` and
@@ -28,11 +29,11 @@
   - If a source later adds an anti-bot prohibition, unclear terms or a block, stop using that host and raise a
     change request.
 
-## Wave 1 — recommended US candidates (pending sign-off)
+## Wave 1 — approved US sources (US-01 … US-15)
 
-Recommended for approval: **US-01 … US-15**, subject to the specific conditions in the last column and the
-global conditions above. Hosts marked **conditional** have no general site ToS or have a reuse condition the
-human should explicitly accept. All 15 entries were observed allowed by the fetched robots.txt; no
+Approved **US-01 … US-15** on 2026-12-20 by `archanagaur175-glitch`, subject to the specific conditions in the
+last column and the global conditions above. Hosts marked **conditional** have no general site ToS or have a
+reuse condition the human explicitly accepted. All 15 entries were observed allowed by the fetched robots.txt; no
 `Crawl-delay` or `Content-Signal` was present unless noted.
 
 | ID | Host | Entry URL(s) | robots.txt findings (fetched 2026-12-20) | ToS / reuse findings, observed yield and recommendation |
@@ -52,6 +53,26 @@ human should explicitly accept. All 15 entries were observed allowed by the fetc
 | US-13 | `osfa.uga.edu` (University of Georgia Office of Student Financial Aid, university) | https://osfa.uga.edu/types-of-aid/undergraduate/scholarships/ | 200. Single `User-agent: *` group with empty `Disallow:` (allow all) and a sitemap. Entry is allowed. No `Crawl-delay`. | No general site ToS located; `https://osfa.uga.edu/resources/important-terms/` is a financial-aid glossary, not site terms; privacy links only; no anti-bot clause found. 12+ links observed (Georgia Access, For Georgia/For Generations, Georgia Commitment, HERO, REACH, HOPE & Zell Miller, National Merit, etc.). **Recommend** with attribution/factual fields and same-host-only extraction; external links are leads only. |
 | US-14 | `onestop.utk.edu` (University of Tennessee, Knoxville One Stop, university) | https://onestop.utk.edu/scholarships-financial-aid/scholarships/ | 200. Single `User-agent: *` group with empty `Disallow:` (allow all) and a sitemap. Entry is allowed. No `Crawl-delay`. | `https://www.utk.edu/privacy-notice` is a privacy notice; no general reuse ToS or anti-bot clause located. 12+ links observed (Chancellor's, Distinguished Tennessean, Global Ambassador, HOPE, In-State/International Volunteer, competitive list, etc.). **Recommend** with attribution/factual fields and same-host-only extraction; external links are leads only. |
 | US-15 | `financialaid.utah.edu` (University of Utah Financial Aid, university) | https://financialaid.utah.edu/types-of-aid/scholarships/index.php<br>linked freshman, transfer and current-student pages | 200. Single `User-agent: *` group: 2 `Disallow` (`/_analytics/`, `/_archive/`), 0 `Allow`. Entry and linked scholarship pages are allowed. No `Crawl-delay`. | `https://www.utah.edu/disclaimer/` and university privacy information: disclaimers/DMCA, no anti-bot/crawling clause found; no general reuse license located. Freshman page has 12+ links (President John R. Park, Provost's, Bonneville, Red Rock, Great Salt Lake, Lone Star, etc.), plus transfer/current pages. **Recommend** with attribution/factual fields. |
+
+## Enable-time re-check (2026-12-20)
+
+After the human approved US-01 … US-15 under the global conditions and the specific conditions above (including
+the noncommercial condition for US-04 and the privacy-only/no-general-ToS findings for US-03, US-06, US-08,
+US-09, US-12, US-13, US-14 and US-15), `BursaryBot/0.1` re-fetched each approved host's robots.txt, entry page
+and the terms/privacy pages recorded in `sources.seed.yaml` on 2026-12-20. The full findings are recorded as each
+source's `robots_findings` and `tos_findings` in that file; the key results:
+
+- All 15 `robots.txt` files answered HTTP 200 with the same rules researched, no new anti-bot prohibition and no
+  `Content-Signal`. `osfa.uga.edu` and `onestop.utk.edu` again served the orphan `Crawl-delay: 10` before
+  `User-agent: *`, so both sources record `rate_limit_ms: 10000`; every other US source records 1,000 ms.
+- US-05 Iowa's researched `https://educate.iowa.gov/scholarships-grants` returned HTTP 404 on the enable-time
+  check. The real same-host hub `https://educate.iowa.gov/higher-ed/financial-aid/scholarships-grants` returned
+  HTTP 200 and is the recorded `base_url` and discovery entry.
+- The 15 host configs live in `packages/pipeline/src/extract/generic/hosts/` (one per host, config ids `us-*`)
+  and are routed through `GENERIC_HOST_CONFIGS`. Each config bounds discovery and extraction to path rules and
+  same-host links; aggregator and external links stay leads only.
+- The five excluded hosts (`vsac.org`, `iie.org`, `us.fulbrightonline.org`, `uconn.edu`,
+  `fulbrightprogram.org`) remain omitted from the registry and disabled.
 
 ## Wave 2 — accessible but deferred
 
@@ -191,21 +212,21 @@ failure, removed path or bot challenge). No CAPTCHA or block was bypassed.
   those hosts are deferred/blocked and the third is excluded pending terms.
 - `www.psu.edu` has roughly 458 `Disallow` rules; any future use must be scoped to verified allowed paths.
 
-## Sign-off requested
+## Sign-off recorded (2026-12-20)
 
-No US host is enabled by this research. Please reply with **the IDs approved** (recommended default: approve
-Wave 1 **US-01 … US-15** subject to the conditions above) or a subset, and explicitly confirm:
+The human approved Wave 1 **US-01 … US-15** subject to the conditions above. Approved by
+`archanagaur175-glitch`; enabled in `sources.seed.yaml` after the enable-time re-check:
 
-- [ ] **US-01 … US-15** under the global conditions (factual fields, attribution/source link, same-host only,
+- [x] **US-01 … US-15** under the global conditions (factual fields, attribution/source link, same-host only,
       robots and ≥1 s per host).
-- [ ] **Noncommercial condition:** accept US-04 (`hesc.ny.gov`) only for noncommercial factual use.
-- [ ] **No general ToS / privacy-only hosts:** accept US-06 (`wsac.wa.gov`) and US-08 (`losfa.laregents.edu`)
+- [x] **Noncommercial condition:** US-04 (`hesc.ny.gov`) accepted for noncommercial factual use.
+- [x] **No general ToS / privacy-only hosts:** US-06 (`wsac.wa.gov`) and US-08 (`losfa.laregents.edu`) accepted
       under factual-fields-only reuse, and the privacy-only findings for US-03, US-09, US-12, US-13, US-14 and
       US-15.
-- [ ] **Excluded hosts** (`vsac.org`, `iie.org`, `us.fulbrightonline.org`, `uconn.edu`,
+- [x] **Excluded hosts** (`vsac.org`, `iie.org`, `us.fulbrightonline.org`, `uconn.edu`,
       `fulbrightprogram.org`) remain disabled.
-- [ ] Re-check approved hosts' robots.txt and terms with `BursaryBot` at enable time; do not enable a host
-      whose rules or terms conflict with the approved use.
+- [x] Approved hosts' robots.txt and terms were re-checked with `BursaryBot/0.1` at enable time and recorded in
+      `sources.seed.yaml`; no rules or terms conflicted with the approved use.
 
-After sign-off, step 8 adds per-host `GENERIC_HOST_CONFIGS`, approved `sources.seed.yaml` entries and discovery
-rules, then runs polite batches and resolves the review queue.
+Step 8 enabled the 15 hosts and runs polite batches; any new host, including Wave 2 candidates, needs its own
+robots.txt/ToS research and human sign-off before it can be added.

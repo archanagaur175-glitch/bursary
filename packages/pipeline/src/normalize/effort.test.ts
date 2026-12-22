@@ -25,7 +25,18 @@ describe("effort classifier", () => {
 
   it("recognises an explicit no-essay statement", () => {
     expect(classifyEffort("No essay is required.")).toBe("no_essay");
+    expect(classifyEffort("No writing sample is needed.")).toBe("no_essay");
     expect(classifyEffort("Complete the online application form.")).toBe("no_essay");
+  });
+
+  it("does not infer no_essay from a bare application form in strict mode", () => {
+    expect(classifyEffort("Complete the online application form.", { strict: true })).toBeNull();
+    expect(classifyEffort("Submit the nomination form.", { strict: true })).toBeNull();
+    expect(classifyEffort("No essay is required.", { strict: true })).toBe("no_essay");
+    expect(classifyEffort("No writing is required.", { strict: true })).toBe("no_essay");
+    expect(
+      classifyEffort("Complete the application form and write an essay.", { strict: true }),
+    ).toBe("essay");
   });
 
   it("lets an explicit essay outrank a form", () => {

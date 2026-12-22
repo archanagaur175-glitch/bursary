@@ -21,13 +21,23 @@ const FEE_NOISE =
 const COST_CUE =
   /\b(?:students?|applicants?|you)\s+(?:will\s+|must\s+|are\s+expected\s+to\s+|should\s+)?pay\b|\bresponsible\s+for\s+(?:paying|the\s+(?:remaining|balance))\b|\b(?:costs?|fees?)\s+(?:are|is)\s+(?:approximately\s+|about\s+)?[$€£¥₹]/i;
 
+const INCOME_NOISE =
+  /\b(?:famil(?:y|ies)|households?|parents?|applicants?|students?)\s+(?:earning|making|with\s+(?:an?\s+)?(?:annual\s+)?(?:family\s+|household\s+)?income|whose\s+(?:family\s+|household\s+)?income)\b[^.;]{0,60}?[$€£¥₹]|\b(?:famil(?:y|ies)|households?|parents?)\s+earning\s+[$€£¥₹]|\b(?:family|household|parental|gross|adjusted|annual|total)\s+income\s*(?:of|is|are|under|over|below|above|at\s+or\s+below|up\s+to|less\s+than|more\s+than|limits?|thresholds?|caps?)?\s*[:=]?\s*[$€£¥₹]|\bincome\s+(?:of|under|over|below|above|at\s+or\s+below|up\s+to|less\s+than|more\s+than)\s+[$€£¥₹]|\b(?:earning|making)\s+[$€£¥₹]\s?[\d,.]+\s+or\s+(?:less|more)\b/i;
+
+const EXAMPLE_NOISE =
+  /\b(?:example|for\s+instance|for\s+example|e\.g\.|suppose|hypothetical|scenario)\b|\b(?:owes?|owed|owing)\b|\bcover\s+the\s+difference\b|\bthe\s+difference\b|\bflat\s+rate\b|\b\d+[\s\-‑–—]?hour\s+rate\b|\brate\s*[:=]\s*[$€£¥₹]|\benrolls?\s+in\s+\d+\s+hours?\b|\b(?:he|she)\s+(?:enrolls?|pays?|owes?|receives?|gets?)\b|\b(?:his|her)\s+(?:tuition|bill|balance|costs?)\b/i;
+
+const ELIGIBILITY_VALUE_NOISE =
+  /\b(?:eligible|qualif(?:y|ies|ied))\s+for\s+(?:in[- ]state\s+|resident\s+|a\s+)?(?:tuition|fees?|waiver|stipend|housing|books?|allowance)\b/i;
+
 const AWARD_CUE =
   /\b(?:award(?:ed|s)?|offers?|stipend|scholarship|grant|funding|fund|tuition|fees?|prize|bursary|fellowship|support|allowance|benefit|paid|pays?|receives?|worth|valued|value|covered|covers?|cover|contribution|remuneration|salary|compensation|cash|disbursed|amount|sum)\b/i;
 
 const MAX_CUE = /\b(?:up\s+to|maximum(?:\s+of)?|no\s+more\s+than|at\s+most|max\.?|capped\s+at)\b/i;
 const MIN_CUE = /\b(?:minimum(?:\s+of)?|at\s+least|no\s+less\s+than|starting\s+at)\b/i;
 
-const NUMBER = /(?<![\dA-Za-z])(?:\d{1,3}(?:[,\u00a0\u202f' ]\d{3})+|\d+)(?:\.\d+)?(?![A-Za-z])/g;
+const NUMBER =
+  /(?<![\dA-Za-z])(?:\d{1,3}(?:[,\u00a0\u202f' ]\d{3})+|\d+)(?:\.\d+)?(?![0-9A-Za-z])/g;
 const SCALE_AFTER = /^\s*(thousand|million|billion)\b/i;
 const SCALE_FACTORS: Record<string, number> = {
   thousand: 1_000,
@@ -125,7 +135,7 @@ function wordCurrency(word: string): string | null {
 function parseNumber(raw: string): number | null {
   const cleaned = raw.replace(/[,\u00a0\u202f' ]/g, "");
   const value = Number.parseFloat(cleaned);
-  return Number.isFinite(value) && value > 0 ? value : null;
+  return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
 function scanAtoms(sentence: string): Atom[] {
@@ -140,7 +150,7 @@ function scanAtoms(sentence: string): Atom[] {
     const scaleMatch = SCALE_AFTER.exec(sentence.slice(numberEnd));
     const factor = scaleMatch ? SCALE_FACTORS[(scaleMatch[1] ?? "").toLowerCase()] : undefined;
     const value = base * (factor ?? 1);
-    if (!Number.isFinite(value) || value <= 0 || value > 10_000_000) continue;
+    if (!Number.isFinite(value) || value < 0 || value > 10_000_000) continue;
     const afterNumber = numberEnd + (scaleMatch?.[0].length ?? 0);
 
     const window = sentence.slice(Math.max(0, match.index - 10), match.index);
@@ -232,6 +242,43 @@ function amountCueClaim(
   return { min: atom.value, max: atom.value };
 }
 
+type AmountCue = "min" | "max";
+
+function nearestCue(
+  sentence: string,
+  atom: Atom,
+  atoms: readonly Atom[],
+): AmountCue | null {
+  const index = atoms.indexOf(atom);
+  if (index < 0) return null;
+  const prev = atoms[index - 1];
+  const next = atoms[index + 1];
+  const beforeStart = prev ? prev.end : 0;
+  const afterEnd = next ? next.start : sentence.length;
+  const before = sentence.slice(beforeStart, atom.start);
+  const after = sentence.slice(atom.end, afterEnd);
+
+  let bestCue: AmountCue | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  const consider = (pattern: RegExp, cue: AmountCue, source: string, isBefore: boolean): void => {
+    const rx = new RegExp(pattern.source, `${pattern.flags.replace(/[gy]/g, "")}g`);
+    for (const match of source.matchAll(rx)) {
+      const at = match.index ?? 0;
+      const distance = isBefore
+        ? atom.start - (beforeStart + at + match[0].length)
+        : at;
+      if (distance < 0 || distance >= bestDistance) continue;
+      bestCue = cue;
+      bestDistance = distance;
+    }
+  };
+  consider(MIN_CUE, "min", before, true);
+  consider(MAX_CUE, "max", before, true);
+  consider(MIN_CUE, "min", after, false);
+  consider(MAX_CUE, "max", after, false);
+  return bestCue;
+}
+
 function snippetProves(
   snippet: string,
   currency: string,
@@ -247,6 +294,8 @@ export function extractAmount(text: string): AmountClaim | null {
     if (SUPPLEMENT.test(sentence.text)) continue;
     if (FEE_NOISE.test(sentence.text)) continue;
     if (COST_CUE.test(sentence.text)) continue;
+    if (INCOME_NOISE.test(sentence.text)) continue;
+    if (EXAMPLE_NOISE.test(sentence.text)) continue;
     if (!AWARD_CUE.test(sentence.text)) continue;
 
     const atoms = scanAtoms(sentence.text);
@@ -259,9 +308,26 @@ export function extractAmount(text: string): AmountClaim | null {
       const first = money[0];
       const second = money[1];
       if (!first || !second || first.currency !== second.currency) continue;
-      if (!rangeConnector(sentence.text, first, second)) continue;
-      const min = Math.min(first.value, second.value);
-      const max = Math.max(first.value, second.value);
+      const firstCue = nearestCue(sentence.text, first, atoms);
+      const secondCue = nearestCue(sentence.text, second, atoms);
+      let min: number;
+      let max: number;
+      if (
+        (firstCue === "min" && secondCue === "max") ||
+        (firstCue === "max" && secondCue === "min")
+      ) {
+        const minAtom = firstCue === "min" ? first : second;
+        const maxAtom = firstCue === "max" ? first : second;
+        if (minAtom.value > maxAtom.value) continue;
+        min = minAtom.value;
+        max = maxAtom.value;
+      } else if (rangeConnector(sentence.text, first, second)) {
+        min = Math.min(first.value, second.value);
+        max = Math.max(first.value, second.value);
+      } else {
+        continue;
+      }
+      if (max <= 0) continue;
       const currency = first.currency;
       const snippet = snippetAt(text, sentence.start + first.start, second.end - first.start);
       if (!snippetProves(snippet, currency, [min, max])) continue;
@@ -280,14 +346,17 @@ export function extractAmount(text: string): AmountClaim | null {
       if (!rangeConnector(sentence.text, left, right)) continue;
       const min = Math.min(left.value, right.value);
       const max = Math.max(left.value, right.value);
+      if (max <= 0) continue;
       const currency = single.currency;
       const snippet = snippetAt(text, sentence.start + left.start, right.end - left.start);
       if (!snippetProves(snippet, currency, [min, max])) continue;
       return { min, max, currency, snippet };
     }
 
+    if (single.value <= 0) continue;
     const bounds = amountCueClaim(sentence.text, single);
     if (!bounds) continue;
+    if (bounds.min === 0 && bounds.max === 0) continue;
     const snippet = snippetAt(text, sentence.start + single.start, single.end - single.start);
     if (!snippetProves(snippet, single.currency, [bounds.min, bounds.max])) continue;
     return { ...bounds, currency: single.currency, snippet };
@@ -300,6 +369,9 @@ export function extractValueText(text: string): ValueTextClaim | null {
   return valueTextClaim(
     text,
     (sentence) =>
-      HISTORICAL.test(sentence) || SUPPLEMENT.test(sentence) || FEE_NOISE.test(sentence),
+      HISTORICAL.test(sentence) ||
+      SUPPLEMENT.test(sentence) ||
+      FEE_NOISE.test(sentence) ||
+      ELIGIBILITY_VALUE_NOISE.test(sentence),
   );
 }

@@ -82,6 +82,51 @@ describe("generic amount extraction", () => {
     expect(extractAmount("The award supports students in many fields.")).toBeNull();
   });
 
+  it("refuses household income, examples and eligibility-value figures", () => {
+    expect(
+      extractAmount("Families earning $80,000 or less may apply for a $5,000 scholarship."),
+    ).toBeNull();
+    expect(
+      extractAmount("The scholarship is open to households with annual income below $60,000."),
+    ).toBeNull();
+    expect(
+      extractAmount(
+        "For example, a student who enrolls in 14 hours and pays $5,067 tuition would receive the scholarship.",
+      ),
+    ).toBeNull();
+    expect(
+      extractAmount("The stipend is paid at a flat rate of $2,000 per month."),
+    ).toBeNull();
+    expect(
+      extractAmount("The award also offers an example stipend of $1,000."),
+    ).toBeNull();
+  });
+
+  it("reads labeled minimum and maximum pairs with intervening years", () => {
+    expect(
+      extractAmount("Award Minimum: $200 2026-2027 Award Maximum: $14,086"),
+    ).toMatchObject({
+      min: 200,
+      max: 14_086,
+      currency: "USD",
+    });
+    expect(extractAmount("Award Maximum: $14,086 Award Minimum: $200")).toMatchObject({
+      min: 200,
+      max: 14_086,
+      currency: "USD",
+    });
+  });
+
+  it("accepts a zero lower bound in a range but refuses a standalone zero", () => {
+    expect(extractAmount("Awards range from $0 to $3,500 per year.")).toMatchObject({
+      min: 0,
+      max: 3_500,
+      currency: "USD",
+    });
+    expect(extractAmount("The scholarship offers $0 in funding.")).toBeNull();
+    expect(extractAmount("Awards range from $0 to $0 per year.")).toBeNull();
+  });
+
   it("returns a snippet that proves the amount", () => {
     const claim = extractAmount("The fellowship awards $25,000 to each recipient.");
 
@@ -102,5 +147,14 @@ describe("generic stated value text", () => {
     expect(extractValueText("A top-up will also be awarded for travel costs.")).toBeNull();
     expect(extractValueText("Non-refundable housing deposit is required.")).toBeNull();
     expect(extractValueText("The scholarship does not cover full tuition fees.")).toBeNull();
+  });
+
+  it("refuses eligibility-value wording as a stated benefit", () => {
+    expect(
+      extractValueText("Undocumented students eligible for in-state tuition may qualify."),
+    ).toBeNull();
+    expect(
+      extractValueText("Students who qualify for tuition may apply for this scholarship."),
+    ).toBeNull();
   });
 });

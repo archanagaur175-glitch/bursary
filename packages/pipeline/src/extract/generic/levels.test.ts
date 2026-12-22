@@ -36,6 +36,27 @@ describe("generic level extraction", () => {
     ).toEqual(["phd"]);
   });
 
+  it("masks credential wording before claiming a level from the sentence", () => {
+    expect(
+      extractLevels(
+        "Applicants must have completed high school or obtained a GED. Open to undergraduate students.",
+      )?.levels,
+    ).toEqual(["ug"]);
+    expect(
+      extractLevels(
+        "Applicants cannot have earned a master's degree and must be doctoral candidates.",
+      )?.levels,
+    ).toEqual(["phd"]);
+    expect(
+      extractLevels(
+        "Students not eligible to file the FAFSA may still apply if they are undergraduate students.",
+      )?.levels,
+    ).toEqual(["ug"]);
+    expect(
+      extractLevels("This scholarship is not eligible to be awarded to PhD candidates."),
+    ).toBeNull();
+  });
+
   it("returns null when no sentence states a level", () => {
     expect(extractLevels("A scholarship for study at the University.")).toBeNull();
   });

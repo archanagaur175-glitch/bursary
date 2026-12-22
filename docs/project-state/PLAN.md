@@ -101,6 +101,15 @@ community stats · i18n · PWA/push · counselor views · public API · predator
 - [x] P4-T10 Final status and tag `v1.0.0`.
       _(Phase gate green; merged `--no-ff`, tag `v1.0.0`.)_
 
+## CR-17 — Catalogue expansion to 2,000 live awards
+
+- [x] Steps 1–7 complete (contracts, policy, `parse5` generic reader, review option B, crawl scale, US research
+      and human sign-off); see `STATUS.md` for task detail.
+- [x] Step 8 enablement — 15 signed-off US Wave 1 hosts configured and registered (2026-12-22).
+- [ ] Step 8 live batches, review-queue resolution and global waves to ≥2,000 live awards.
+- [ ] Step 9 performance re-measure at 2,000+ rows and tune.
+- [ ] Step 10 full gate, merge and tag.
+
 ## Definition of done (every phase)
 
 `pnpm typecheck` · `pnpm lint` · `pnpm test` · `pnpm build` · phase-specific e2e / axe / budget checks ·

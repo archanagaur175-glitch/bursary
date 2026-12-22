@@ -59,6 +59,30 @@ describe("generic discovery", () => {
     ]);
   });
 
+  it("follows index patterns for discovery while keeping excluded pages out", () => {
+    const paged: GenericHostConfig = {
+      ...config,
+      detailPath: undefined,
+      excludePath: undefined,
+      detailPatterns: [/^\/awards\/[^/]+$/],
+      indexPatterns: [/^\/awards\/page\/\d+$/],
+      excludePaths: ["/awards/archive"],
+    };
+    const html = [
+      '<div id="list">',
+      '<a href="/awards/page/2">Page two</a>',
+      '<a href="/awards/one">One</a>',
+      '<a href="/awards/archive/old">Old</a>',
+      '<a href="/about">About</a>',
+      "</div>",
+    ].join("");
+
+    expect(discoverGenericLinks(entryUrl, html, paged)).toEqual([
+      "https://awards.sample.edu/awards/page/2",
+      "https://awards.sample.edu/awards/one",
+    ]);
+  });
+
   it("returns nothing when the base host is refused or the root is missing", () => {
     const html = '<div id="list"><a href="/awards/one">One</a></div>';
 

@@ -36,15 +36,53 @@ function definition(overrides: Record<string, unknown> = {}): Record<string, unk
 }
 
 describe("source registry", () => {
-  it("loads the three Phase 1 sources from the committed YAML", async () => {
+  it("loads the Phase 1 and CR-17 Wave 1 sources from the committed YAML", async () => {
     const sources = await loadSourceRegistry();
 
-    expect(sources.map((source) => source.slug).sort()).toEqual([
-      "daad-scholarship-database",
-      "edinburgh-student-funding",
-      "erasmus-mundus-catalogue",
+    expect(sources).toHaveLength(18);
+    expect(sources.map((source) => source.slug).sort()).toEqual(
+      [
+        "daad-scholarship-database",
+        "edinburgh-student-funding",
+        "erasmus-mundus-catalogue",
+        "us-ache-aid",
+        "us-berkeley-scholarships",
+        "us-cfwv-aid",
+        "us-doe-scholarships",
+        "us-hesc-aid",
+        "us-idaho-nextsteps",
+        "us-iowa-aid",
+        "us-losfa-aid",
+        "us-mhec-aid",
+        "us-nsf-funding",
+        "us-orise-internships",
+        "us-uga-scholarships",
+        "us-utah-scholarships",
+        "us-utk-scholarships",
+        "us-wsac-aid",
+      ].sort(),
+    );
+    expect(sources.map((source) => source.tier).sort()).toEqual([
+      "A",
+      "A",
+      "A",
+      "A",
+      "A",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
+      "B",
     ]);
-    expect(sources.map((source) => source.tier).sort()).toEqual(["A", "A", "B"]);
+    expect(sources.filter((source) => source.country === "US")).toHaveLength(15);
   });
 
   it("records the human sign-off on every source", async () => {
@@ -53,13 +91,24 @@ describe("source registry", () => {
     for (const source of sources) {
       expect(source.enabled).toBe(true);
       expect(source.approval_status).toBe("approved");
-      expect(source.approved_at).toMatch(/^2026-12-07T/);
+      expect(source.approved_at).toMatch(/^2026-12-(?:07|20)T/);
       expect(source.approved_by).toBe("archanagaur175-glitch");
       expect(source.robots_findings).toBeTruthy();
       expect(source.tos_findings).toBeTruthy();
       expect(source.rate_limit_ms).toBeGreaterThanOrEqual(1000);
       expect(source.user_agent).toContain("https://");
     }
+  });
+
+  it("adopts the documented delay for hosts with a larger Crawl-delay", async () => {
+    const sources = await loadSourceRegistry();
+    const byId = new Map(sources.map((source) => [source.slug, source]));
+
+    expect(byId.get("us-uga-scholarships")?.rate_limit_ms).toBe(10_000);
+    expect(byId.get("us-utk-scholarships")?.rate_limit_ms).toBe(10_000);
+    expect(byId.get("us-iowa-aid")?.base_url).toBe(
+      "https://educate.iowa.gov/higher-ed/financial-aid/scholarships-grants",
+    );
   });
 
   it("refuses to enable a source whose approval is pending", () => {
@@ -106,8 +155,8 @@ describe("registry summary", () => {
   it("renders a table with the approved sources", async () => {
     const text = formatRegistry(await loadSourceRegistry());
 
-    expect(text).toContain("Source registry: 3 sources");
-    expect(text).toContain("3 enabled");
+    expect(text).toContain("Source registry: 18 sources");
+    expect(text).toContain("18 enabled");
     expect(text).toMatch(/erasmus-mundus-catalogue\s+A\s+catalogue\s+-\s+yes\s+approved/);
     expect(text).toContain("Confirm the sign-off is recorded in STATUS.md.");
   });

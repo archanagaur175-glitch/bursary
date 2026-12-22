@@ -1,11 +1,15 @@
 /**
  * Per-host configuration for the generic evidence-backed HTML reader (CR-17).
  *
- * No host is enabled until the human has signed off its robots.txt and ToS
- * findings (step 7/8), so the registry starts empty. Every host config names
+ * Each host config is enabled only after the human has signed off its
+ * robots.txt and ToS findings (`docs/cr-17-us-sources.md`). Every config names
  * the selectors the reader trusts and the provider facts the candidate carries;
- * an alias may only redirect to a host listed in `hosts`.
+ * an alias may only redirect to a host listed in `hosts`. Path rules bound what
+ * is crawled and extracted: prefixes match on segment boundaries and patterns
+ * match the full pathname.
  */
+import { US_HOST_CONFIGS } from "./hosts/index.js";
+
 export interface StudyCountryRule {
   /** ISO alpha-2 code asserted when the pattern matches the page text. */
   code: string;
@@ -24,8 +28,22 @@ export interface GenericHostConfig {
   discoverSelector?: string;
   /** Path prefix that marks an award detail page. */
   detailPath?: string;
+  /** Additional path prefixes that mark award detail pages. */
+  detailPaths?: readonly string[];
+  /** Full-pathname patterns that mark award detail pages. */
+  detailPatterns?: readonly RegExp[];
   /** Path prefix excluded from discovery and extraction. */
   excludePath?: string;
+  /** Additional path prefixes excluded from discovery and extraction. */
+  excludePaths?: readonly string[];
+  /** Full-pathname patterns excluded from discovery and extraction. */
+  excludePatterns?: readonly RegExp[];
+  /** Path prefixes for index/listing pages followed for discovery but never extracted. */
+  indexPath?: string;
+  /** Additional index/listing path prefixes (discovery only, never extracted). */
+  indexPaths?: readonly string[];
+  /** Full-pathname patterns for index/listing pages (discovery only, never extracted). */
+  indexPatterns?: readonly RegExp[];
   /** Selector for the award content the reader treats as page text. */
   contentSelector: string;
   /** Selector for the award title (required). */
@@ -36,6 +54,8 @@ export interface GenericHostConfig {
   requiredSelectors?: readonly string[];
   /** Drop query strings during discovery. Default true. */
   stripQuery?: boolean;
+  /** Patterns whose matching sentences are masked before any analysis. */
+  sentenceExcludePatterns?: readonly RegExp[];
   providerName: string;
   providerCountry: string;
   providerUrl: string;
@@ -44,8 +64,8 @@ export interface GenericHostConfig {
   dayFirst?: boolean;
 }
 
-/** Hosts enabled before sign-off. Deliberately empty (CR-17 steps 7/8). */
-export const GENERIC_HOST_CONFIGS: readonly GenericHostConfig[] = [];
+/** Hosts enabled after human sign-off (CR-17 step 8; `docs/cr-17-us-sources.md`). */
+export const GENERIC_HOST_CONFIGS: readonly GenericHostConfig[] = US_HOST_CONFIGS;
 
 export function normalizeHost(hostname: string): string {
   return hostname.trim().toLowerCase().replace(/\.$/, "");
@@ -102,4 +122,56 @@ export function pathMatchesPrefix(pathname: string, prefix: string): boolean {
   if (normalized === "/") return true;
   const trimmed = normalized.replace(/\/+$/, "");
   return pathname === trimmed || pathname.startsWith(`${trimmed}/`);
+}
+
+function pathMatchesAnyPrefix(pathname: string, prefixes: readonly (string | undefined)[]): boolean {
+  return prefixes.some(
+    (prefix): prefix is string => typeof prefix === "string" && pathMatchesPrefix(pathname, prefix),
+  );
+}
+
+function pathMatchesAnyPattern(pathname: string, patterns: readonly (RegExp | undefined)[]): boolean {
+  return patterns.some((pattern) => {
+    if (!(pattern instanceof RegExp)) return false;
+    const safe = new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ""));
+    return safe.test(pathname);
+  });
+}
+
+/** True when a pathname is excluded from both discovery and extraction. */
+export function isExcludedPath(pathname: string, config: GenericHostConfig): boolean {
+  return (
+    pathMatchesAnyPrefix(pathname, [config.excludePath, ...(config.excludePaths ?? [])]) ||
+    pathMatchesAnyPattern(pathname, config.excludePatterns ?? [])
+  );
+}
+
+function matchesDetailRules(pathname: string, config: GenericHostConfig): boolean {
+  const prefixes = [config.detailPath, ...(config.detailPaths ?? [])].filter(
+    (value): value is string => typeof value === "string",
+  );
+  const patterns = config.detailPatterns ?? [];
+  if (prefixes.length === 0 && patterns.length === 0) return true;
+  return pathMatchesAnyPrefix(pathname, prefixes) || pathMatchesAnyPattern(pathname, patterns);
+}
+
+/** True when a pathname names an index/listing page followed for discovery only. */
+export function isIndexPath(pathname: string, config: GenericHostConfig): boolean {
+  return (
+    pathMatchesAnyPrefix(pathname, [config.indexPath, ...(config.indexPaths ?? [])]) ||
+    pathMatchesAnyPattern(pathname, config.indexPatterns ?? [])
+  );
+}
+
+/** True when a pathname may be queued by discovery (detail or index pages). */
+export function isDiscoverablePath(pathname: string, config: GenericHostConfig): boolean {
+  if (isExcludedPath(pathname, config)) return false;
+  return isIndexPath(pathname, config) || matchesDetailRules(pathname, config);
+}
+
+/** True when a pathname may be read as an award detail page (never an index page). */
+export function isDetailPath(pathname: string, config: GenericHostConfig): boolean {
+  if (isExcludedPath(pathname, config)) return false;
+  if (isIndexPath(pathname, config)) return false;
+  return matchesDetailRules(pathname, config);
 }

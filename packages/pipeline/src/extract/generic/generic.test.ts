@@ -163,6 +163,41 @@ describe("generic evidence-backed extractor", () => {
     expect(candidate?.effort).toBe("essay");
   });
 
+  it("leaves effort null for a bare application form and masks excluded sentences", async () => {
+    const configured: GenericHostConfig = {
+      ...config,
+      sentenceExcludePatterns: [/Guard Award/i],
+    };
+    const guarded = new GenericHtmlExtractor(configured);
+    const body = pageHtml({
+      content: [
+        "Open to master's students.",
+        "The Louisiana National Guard Award provides a $600 book stipend.",
+        "Complete the online application form.",
+        "The scholarship provides $3,000 per year.",
+      ].join(" "),
+    });
+    const pageText = htmlToText(body);
+    const [candidate] = await guarded.extract({ url, body, pageText, fetchedAt });
+
+    expect(candidate).toMatchObject({
+      amount_min: 3_000,
+      amount_max: 3_000,
+      currency: "USD",
+      effort: null,
+    });
+    expect(candidate?.evidence.amount_min).toContain("$3,000");
+    expect(candidate?.evidence.amount_min).not.toContain("$600");
+    expect(candidate?.evidence["eligibility.levels"]).toContain("master's");
+    const report = verifyAndScore({
+      extraction: candidate!,
+      pageText,
+      sourceSlug: "sample-awards",
+      checkedAt: "2026-12-20T12:00:00Z",
+    });
+    expect(report).toMatchObject({ ok: true, outcome: "verified", removed: [] });
+  });
+
   it("skips a page with no stated level or no stated value", async () => {
     const noLevel = pageHtml({
       content: "The scholarship provides $10,000 for study in the United States.",

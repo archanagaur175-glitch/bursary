@@ -83,6 +83,13 @@ describe("generic country extraction", () => {
     );
     expect(disjoint.citizenship).toBeNull();
   });
+
+  it("leaves ambiguous place names such as Georgia unresolved", () => {
+    expect(countryCodesFromList("Georgia", index)).toBeNull();
+    expect(
+      extractCountries("Citizens of Georgia are eligible to apply.", index).citizenship,
+    ).toBeNull();
+  });
 });
 
 describe("generic study countries, merit and need", () => {
@@ -122,5 +129,30 @@ describe("generic study countries, merit and need", () => {
       extractNeed("This award is merit-based only and financial need is not considered."),
     ).toMatchObject({ value: false });
     expect(extractNeed("The award is open to students in any field.")).toBeNull();
+  });
+
+  it("skips breadcrumb noise and bare uppercase MERIT acronyms", () => {
+    expect(
+      extractMerit("The MERIT Scholarship supports outstanding students."),
+    ).toBeNull();
+    expect(extractMerit("This is a MERIT-BASED award.")).toMatchObject({ value: true });
+    expect(
+      extractNeed("Breadcrumb Home No income limits. The award is based on financial need.")
+        ?.value,
+    ).toBe(true);
+  });
+
+  it("reads possessive household income and explicit no-income-limit wording", () => {
+    expect(
+      extractNeed("Award priority is based on the household’s income.")?.value,
+    ).toBe(true);
+    expect(
+      extractNeed("Selection considers the family's income and contribution.")?.value,
+    ).toBe(true);
+    expect(
+      extractNeed("Household income must be less than or equal to this amount.")?.value,
+    ).toBe(true);
+    expect(extractNeed("There are no income limits for this scholarship.")?.value).toBe(false);
+    expect(extractNeed("The scholarship has no family income limits.")?.value).toBe(false);
   });
 });

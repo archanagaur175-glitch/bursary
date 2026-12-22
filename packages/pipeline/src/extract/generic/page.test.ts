@@ -70,6 +70,19 @@ describe("generic page reader", () => {
     expect(readGenericPage("https://awards.sample.edu/about", pageHtml(), config)).toBeNull();
   });
 
+  it("refuses an index path even when it matches the detail prefix", () => {
+    const indexed: GenericHostConfig = {
+      ...config,
+      detailPath: "/awards/",
+      indexPaths: ["/awards/all"],
+    };
+
+    expect(readGenericPage("https://awards.sample.edu/awards/all", pageHtml(), indexed)).toBeNull();
+    expect(
+      readGenericPage("https://awards.sample.edu/awards/global", pageHtml(), indexed),
+    ).not.toBeNull();
+  });
+
   it("refuses empty title, summary or content text", () => {
     expect(readGenericPage(url, pageHtml({ title: "  " }), config)).toBeNull();
     expect(readGenericPage(url, pageHtml({ summary: "" }), config)).toBeNull();

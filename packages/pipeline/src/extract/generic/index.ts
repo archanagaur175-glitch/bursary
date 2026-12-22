@@ -35,6 +35,7 @@ import {
 } from "./eligibility.js";
 import { inferAwardType, inferRecurrence } from "./infer.js";
 import { extractLevels } from "./levels.js";
+import { maskExcludedSentences } from "./mask.js";
 import { readGenericPage } from "./page.js";
 import type { DiscoverInput, ExtractInput, Extractor } from "../types.js";
 
@@ -86,20 +87,24 @@ export class GenericHtmlExtractor implements Extractor {
     if (!page) return [];
 
     const text = evidenceScope(page.text, input.pageText);
-    const effort = classifyEffort(text);
+    const analysed = maskExcludedSentences(
+      text,
+      this.config.sentenceExcludePatterns ?? [],
+    );
+    const effort = classifyEffort(analysed, { strict: true });
 
-    const levels = extractLevels(text);
+    const levels = extractLevels(analysed);
     if (!levels) return [];
 
-    const amount = extractAmount(text);
-    const valueText = amount ? null : extractValueText(text);
+    const amount = extractAmount(analysed);
+    const valueText = amount ? null : extractValueText(analysed);
     if (!amount && !valueText) return [];
 
-    const deadline = extractDeadline(text, { dayFirst: this.config.dayFirst });
-    const countries = extractCountries(text, this.countries);
-    const study = extractStudyCountries(text, this.config.studyCountryRules);
-    const merit = extractMerit(text);
-    const need = extractNeed(text);
+    const deadline = extractDeadline(analysed, { dayFirst: this.config.dayFirst });
+    const countries = extractCountries(analysed, this.countries);
+    const study = extractStudyCountries(analysed, this.config.studyCountryRules);
+    const merit = extractMerit(analysed);
+    const need = extractNeed(analysed);
     const status = statusFor(deadline, input.fetchedAt);
 
     const evidence: EvidenceMap = {
@@ -148,7 +153,7 @@ export class GenericHtmlExtractor implements Extractor {
       provider_url: this.config.providerUrl,
       source_url: page.url,
       apply_url: null,
-      award_type: inferAwardType(page.title, text),
+      award_type: inferAwardType(page.title, analysed),
       amount_min: amount?.min ?? null,
       amount_max: amount?.max ?? null,
       awards_count: null,
@@ -157,7 +162,7 @@ export class GenericHtmlExtractor implements Extractor {
       effort: effort ?? null,
       effort_hours_est: null,
       status,
-      recurrence: inferRecurrence(text),
+      recurrence: inferRecurrence(analysed),
       next_deadline: deadline.deadline,
       eligibility: {
         levels: [...levels.levels],
@@ -182,11 +187,16 @@ export {
   GENERIC_HOST_CONFIGS,
   canonicalHostFor,
   configForUrl,
+  isDetailPath,
+  isDiscoverablePath,
+  isExcludedPath,
+  isIndexPath,
   normalizeHost,
   pathMatchesPrefix,
   type GenericHostConfig,
   type StudyCountryRule,
 } from "./config.js";
+export { maskExcludedSentences, maskMatches } from "./mask.js";
 export { readGenericPage, type GenericPage } from "./page.js";
 export { discoverGenericLinks } from "./discover.js";
 export { extractAmount, extractValueText, type AmountClaim } from "./amount.js";

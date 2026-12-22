@@ -48,6 +48,7 @@ export interface FetchedDocument {
   contentHash: string | null;
   etag: string | null;
   lastModified: string | null;
+  location: string | null;
   fetchedAt: string;
 }
 
@@ -60,6 +61,8 @@ export interface DocumentFetchOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   now?: () => number;
+  /** Set `manual` to inspect a redirect's Location and check robots before following. */
+  redirect?: "follow" | "manual";
 }
 
 function isTextual(contentType: string | null): boolean {
@@ -84,6 +87,7 @@ export async function fetchDocument(
     fetchImpl = fetch,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     now = Date.now,
+    redirect = "follow",
   } = options;
 
   const url = new URL(target);
@@ -97,13 +101,14 @@ export async function fetchDocument(
   if (lastModified) headers["if-modified-since"] = lastModified;
 
   const response = await fetchImpl(url, {
-    redirect: "follow",
+    redirect,
     signal: AbortSignal.timeout(timeoutMs),
     headers,
   });
 
   const fetchedAt = new Date(now()).toISOString();
   const contentType = response.headers.get("content-type");
+  const location = response.headers.get("location");
 
   if (response.status === 304) {
     return {
@@ -115,6 +120,7 @@ export async function fetchDocument(
       contentHash: null,
       etag: response.headers.get("etag") ?? etag,
       lastModified: response.headers.get("last-modified") ?? lastModified,
+      location,
       fetchedAt,
     };
   }
@@ -131,6 +137,7 @@ export async function fetchDocument(
     contentHash: body === null ? null : hashBody(body),
     etag: response.headers.get("etag"),
     lastModified: response.headers.get("last-modified"),
+    location,
     fetchedAt,
   };
 }

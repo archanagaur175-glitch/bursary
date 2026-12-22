@@ -118,6 +118,29 @@ describe("document fetcher", () => {
     expect(result.status).toBe(404);
     expect(result.contentHash).toBeNull();
   });
+
+  it("returns a manual redirect with its Location for a robots check", async () => {
+    let seenRedirect: string | undefined;
+    const fetchImpl = stubFetch((_url, init) => {
+      seenRedirect = init.redirect;
+      return new Response(null, {
+        status: 302,
+        headers: { location: "https://other.example/final" },
+      });
+    });
+
+    const result = await fetchDocument("https://example.org/page", {
+      userAgent,
+      rateLimitMs: 1000,
+      fetchImpl,
+      redirect: "manual",
+    });
+
+    expect(seenRedirect).toBe("manual");
+    expect(result.status).toBe(302);
+    expect(result.location).toBe("https://other.example/final");
+    expect(result.body).toBeNull();
+  });
 });
 
 describe("host rate limiter", () => {

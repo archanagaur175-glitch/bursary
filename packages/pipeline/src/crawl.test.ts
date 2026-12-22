@@ -142,19 +142,21 @@ describe("crawl source", () => {
     );
   });
 
-  it("re-checks robots on the host a redirect lands on", async () => {
-    const fetchImpl = stubFetch((url) => {
-      if (url.pathname === "/robots.txt") {
-        return url.host === "example.org"
-          ? robotsResponse("User-agent: *\nAllow: /")
-          : robotsResponse("User-agent: *\nDisallow: /");
+  it("checks the redirect target's robots before requesting it", async () => {
+    const requested: string[] = [];
+    const fetchImpl = stubFetch((url, init) => {
+      requested.push(url.toString());
+      if (url.host === "example.org" && url.pathname === "/robots.txt") {
+        return robotsResponse("User-agent: *\nAllow: /");
       }
-      const response = new Response("<html>final</html>", {
-        status: 200,
-        headers: { "content-type": "text/html" },
+      if (url.host === "other.example" && url.pathname === "/robots.txt") {
+        return robotsResponse("User-agent: *\nDisallow: /");
+      }
+      expect(init.redirect).toBe("manual");
+      return new Response(null, {
+        status: 301,
+        headers: { location: "https://other.example/final" },
       });
-      Object.defineProperty(response, "url", { value: "https://other.example/final" });
-      return response;
     });
 
     const outcome = await crawlSource({
@@ -169,21 +171,25 @@ describe("crawl source", () => {
     expect(outcome.body).toBeNull();
     expect(outcome.error).toMatch(/final host/);
     expect(formatCrawlOutcome(outcome)).toContain("Final:   https://other.example/final");
+    expect(requested).toEqual([
+      "https://example.org/robots.txt",
+      "https://example.org/scholarships",
+      "https://other.example/robots.txt",
+    ]);
   });
 
-  it("re-checks robots when a same-host redirect lands on a disallowed path", async () => {
-    const fetchImpl = stubFetch((url) => {
+  it("checks same-host redirect targets against robots without requesting them", async () => {
+    const requested: string[] = [];
+    const fetchImpl = stubFetch((url, init) => {
+      requested.push(url.toString());
       if (url.pathname === "/robots.txt") {
         return robotsResponse("User-agent: *\nAllow: /\nDisallow: /funding/opportunities?*");
       }
-      const response = new Response("<html>listing</html>", {
-        status: 202,
-        headers: { "content-type": "text/html" },
+      expect(init.redirect).toBe("manual");
+      return new Response(null, {
+        status: 302,
+        headers: { location: "/funding/opportunities?sort=deadline" },
       });
-      Object.defineProperty(response, "url", {
-        value: "https://example.org/funding/opportunities?sort=deadline",
-      });
-      return response;
     });
 
     const outcome = await crawlSource({
@@ -200,18 +206,27 @@ describe("crawl source", () => {
     expect(outcome.body).toBeNull();
     expect(outcome.contentHash).toBeNull();
     expect(outcome.error).toBe("robots.txt disallows this path after redirect");
+    expect(requested).toEqual([
+      "https://example.org/robots.txt",
+      "https://example.org/funding/opportunities/cise",
+    ]);
   });
 
   it("keeps the body when the redirect host allows the path", async () => {
     const body = "<html>allowed final</html>";
-    const fetchImpl = stubFetch((url) => {
+    const fetchImpl = stubFetch((url, init) => {
       if (url.pathname === "/robots.txt") return robotsResponse();
-      const response = new Response(body, {
+      expect(init.redirect).toBe("manual");
+      if (url.host === "example.org") {
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://other.example/final" },
+        });
+      }
+      return new Response(body, {
         status: 200,
         headers: { "content-type": "text/html" },
       });
-      Object.defineProperty(response, "url", { value: "https://other.example/final" });
-      return response;
     });
 
     const outcome = await crawlSource({

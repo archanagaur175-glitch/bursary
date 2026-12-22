@@ -1,4 +1,4 @@
-# STATUS (last updated: 2026-12-22T18:35:03Z)
+# STATUS (last updated: 2026-12-22T18:50:00Z)
 
 ## Active
 
@@ -6,19 +6,20 @@
   `v1.1.0` is the released baseline (78 live awards).
 - Current task: CR-17 step 8 in progress — enablement committed (`8b25ef3`); first live batch (`us-nsf-funding`)
   ran (17 crawled, 17 parsed, 11 candidates, 8 accepted, 1 duplicate, 2 review items) and exposed a same-host
-  redirect robots violation (`/funding/opportunities/cise` → disallowed `/funding/opportunities?sort=…`), now
-  fixed in `crawl.ts` with regression test and nullable-effort facet test update; fix commit pending.
-- Next Action: commit/push the redirect robots fix, then re-run the NSF batch to confirm the disallowed listing
-  is refused, run polite per-source live batches for the remaining 14 enabled US hosts
-  (`pnpm --filter @bursary/pipeline start job --json --source <slug>`), inspect pending `review_queue` rows,
-  resolve them through the approved option-B review CLI, and query the live count. Then assess the gap to 2,000
-  and plan further global-wave research/sign-off as needed; step 9 (perf re-measure) and step 10 (full gate,
-  merge, tag) follow.
-- Resume Snapshot: branch `cr/17-catalogue-expansion` with uncommitted redirect robots fix (`crawl.ts`,
-  `crawl.test.ts`) and facet test update (`query.test.ts`) plus state docs; all checks green (131 files/954
-  tests). CR-17 approved; D064–D069 record contracts, policy, generic reader, review option B, crawl scale and
-  15 enabled US hosts; D070 records the redirect robots guarantee. Neon: 8 migrations, live count after the NSF
-  batch must be queried, pending review rows must be inspected.
+  redirect robots violation (`/funding/opportunities/cise` → disallowed `/funding/opportunities?sort=…`).
+  `bf40ffe` re-checked robots after redirects; the follow-up `crawl.ts` refinement now follows redirects
+  manually and checks each target's robots before requesting it, so a disallowed listing is never fetched.
+- Next Action: commit/push the manual-redirect refinement, clean the pre-fix NSF rows, re-run the NSF batch to
+  confirm the disallowed listing is refused and normalise stored state, run polite per-source live batches for
+  the remaining 14 enabled US hosts (`pnpm --filter @bursary/pipeline start job --json --source <slug>`),
+  inspect pending `review_queue` rows, resolve them through the approved option-B review CLI, and query the
+  live count. Then assess the gap to 2,000 and plan further global-wave research/sign-off as needed; step 9
+  (perf re-measure) and step 10 (full gate, merge, tag) follow.
+- Resume Snapshot: branch `cr/17-catalogue-expansion` with uncommitted manual-redirect refinement (`crawl.ts`,
+  `crawl.test.ts`, `fetch/document.ts`, `fetch/document.test.ts`) plus state docs; focused tests green (5 files/
+  26 tests). CR-17 approved; D064–D069 record contracts, policy, generic reader, review option B, crawl scale
+  and 15 enabled US hosts; D070 records the manual redirect robots guarantee. Neon: 8 migrations, 86 live
+  awards after the first NSF batch (must be re-checked after cleanup/re-run), 2 pending review rows.
 
 ## CR-17 tasks
 
@@ -40,6 +41,14 @@
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 8 (manual redirect robots check) — redirects followed manually so a disallowed target is never
+  requested (2026-12-22) — `fetch/document.ts` adds `redirect?: "follow" | "manual"` and exposes `location`;
+  `crawlSource` follows 301/302/303/307/308 `Location` hops (max 5, HTTP(S) only) and checks robots for each
+  target before requesting it (cached same-host rules, `robotsFor` cross-host), returning the blocked outcome
+  with null body/hash/validators and validators sent only on the first request. Supersedes the post-fetch
+  discard in `bf40ffe`; `crawl.test.ts` asserts the disallowed redirect target is never requested and
+  `document.test.ts` covers manual mode. Gate: typecheck, lint, **131 files/955 tests** PASS.
 
 - [x] CR-17 step 8 (live batch compliance fix) — same-host redirect robots re-check + nullable effort facet test
   (2026-12-22) — first live batch `us-nsf-funding` (17 crawled, 17 parsed, 0 failed, 11 candidates, 8 accepted,
@@ -591,6 +600,16 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 8 — manual redirect robots check (2026-12-22):
+
+- `pnpm typecheck` → PASS; `pnpm exec vitest run packages/pipeline/src/crawl.test.ts
+  packages/pipeline/src/fetch/document.test.ts packages/pipeline/src/job` → PASS — **5 files/26 tests**
+  (disallowed redirect target is never requested, cross-host target robots fetched first, body kept when
+  allowed, manual mode + Location).
+- `pnpm lint` → PASS (exit 0); `pnpm test` → PASS — **131 files/955 tests**.
+- `pnpm prepush:check` → PASS before push.
+- Supersedes the post-fetch check in `bf40ffe` (D070 amended). No schema or dependency change.
 
 CR-17 step 8 — live batch compliance fix and first NSF batch (2026-12-22):
 

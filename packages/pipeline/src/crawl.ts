@@ -4,8 +4,8 @@
  * `crawlSource` checks approval, fetches and applies robots.txt, spaces requests
  * per host, sends stored validators and records the content hash. A run that
  * follows discovered links passes one shared limiter and one cached robots
- * lookup, and a redirect is re-checked against the robots of the host that
- * actually served the body (D053).
+ * lookup. Redirects are followed manually so robots.txt is checked for every
+ * hop's target before that URL is requested (D070).
  */
 import type { SourceDefinition } from "@bursary/schema";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,7 @@ import {
   createHostRateLimiter,
   fetchDocument,
   fetchRobots,
+  type FetchedDocument,
   type HostWait,
 } from "./fetch/document.js";
 import { isPathAllowed, type RobotsRules } from "./fetch/robots.js";
@@ -23,6 +24,9 @@ import { loadCrawlState, saveCrawlState, type DocumentState } from "./fetch/stat
 export const DEFAULT_CRAWL_STATE_PATH = fileURLToPath(
   new URL("../var/crawl-state.json", import.meta.url),
 );
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const MAX_REDIRECTS = 5;
 
 export class CrawlRefusedError extends Error {
   constructor(message: string) {
@@ -133,54 +137,106 @@ export async function crawlSource(options: CrawlOptions): Promise<CrawlOutcome> 
   }
 
   try {
-    const document = await fetchDocument(url, {
-      userAgent: source.user_agent,
-      rateLimitMs: Math.max(source.rate_limit_ms, robots.crawlDelayMs ?? 0),
-      etag: previous?.etag,
-      lastModified: previous?.lastModified,
-      wait,
-      fetchImpl: options.fetchImpl,
-      now,
-    });
+    let currentUrl = target;
+    let currentRobots = robots;
+    let redirects = 0;
+    let document: FetchedDocument;
 
-    const finalUrl = document.url || url;
-    const finalTarget = new URL(finalUrl);
-    let finalRobots = robots;
-    if (finalTarget.host !== target.host) {
-      try {
-        finalRobots = await robotsFor(finalTarget);
-      } catch (error) {
-        return failed(source, url, error, robots, finalUrl);
+    for (;;) {
+      document = await fetchDocument(currentUrl.toString(), {
+        userAgent: source.user_agent,
+        rateLimitMs: Math.max(source.rate_limit_ms, currentRobots.crawlDelayMs ?? 0),
+        etag: redirects === 0 ? previous?.etag : null,
+        lastModified: redirects === 0 ? previous?.lastModified : null,
+        wait,
+        fetchImpl: options.fetchImpl,
+        now,
+        redirect: "manual",
+      });
+
+      if (
+        !document.location ||
+        document.status === null ||
+        !REDIRECT_STATUSES.has(document.status)
+      ) {
+        break;
       }
-    }
-    const finalAllowed = isPathAllowed(finalRobots, `${finalTarget.pathname}${finalTarget.search}`);
-    if (!finalAllowed) {
-      return {
-        source: source.slug,
-        url,
-        finalUrl,
-        robots: {
-          fetched: finalRobots.fetched,
-          allowed: false,
-          crawlDelayMs: finalRobots.crawlDelayMs,
-          notes:
-            finalTarget.host === target.host
-              ? finalRobots.notes
-              : `redirected to ${finalTarget.host}: ${finalRobots.notes}`,
-        },
-        status: document.status,
-        notModified: document.notModified,
-        contentHash: null,
-        etag: null,
-        lastModified: null,
-        fetchedAt: document.fetchedAt,
-        body: null,
-        error:
-          finalTarget.host === target.host
+      if (redirects >= MAX_REDIRECTS) {
+        return failed(
+          source,
+          url,
+          new Error("Too many redirects"),
+          currentRobots,
+          currentUrl.toString(),
+        );
+      }
+
+      let nextUrl: URL;
+      try {
+        nextUrl = new URL(document.location, currentUrl);
+      } catch {
+        return failed(
+          source,
+          url,
+          new Error("Redirect Location is not a valid URL"),
+          currentRobots,
+          currentUrl.toString(),
+        );
+      }
+      nextUrl.hash = "";
+      if (nextUrl.protocol !== "https:" && nextUrl.protocol !== "http:") {
+        return failed(
+          source,
+          url,
+          new Error("Redirect Location is not an HTTP URL"),
+          currentRobots,
+          nextUrl.toString(),
+        );
+      }
+
+      const sameHost = nextUrl.host === currentUrl.host;
+      let nextRobots = currentRobots;
+      if (!sameHost) {
+        try {
+          nextRobots = await robotsFor(nextUrl);
+        } catch (error) {
+          return failed(source, url, error, currentRobots, nextUrl.toString());
+        }
+      }
+      if (!isPathAllowed(nextRobots, `${nextUrl.pathname}${nextUrl.search}`)) {
+        return {
+          source: source.slug,
+          url,
+          finalUrl: nextUrl.toString(),
+          robots: {
+            fetched: nextRobots.fetched,
+            allowed: false,
+            crawlDelayMs: nextRobots.crawlDelayMs,
+            notes: sameHost
+              ? nextRobots.notes
+              : `redirected to ${nextUrl.host}: ${nextRobots.notes}`,
+          },
+          status: document.status,
+          notModified: false,
+          contentHash: null,
+          etag: null,
+          lastModified: null,
+          fetchedAt: document.fetchedAt,
+          body: null,
+          error: sameHost
             ? "robots.txt disallows this path after redirect"
             : "robots.txt disallows this path on the final host",
-      };
+        };
+      }
+
+      currentUrl = nextUrl;
+      currentRobots = nextRobots;
+      redirects += 1;
     }
+
+    const finalUrl = currentUrl.toString();
+    const finalTarget = currentUrl;
+    const finalRobots = currentRobots;
 
     const contentHash = document.notModified
       ? (previous?.contentHash ?? null)

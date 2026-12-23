@@ -10,6 +10,7 @@ export const US_BERKELEY_CONFIG: GenericHostConfig = {
     /^\/(?:scholarships|scholarships-by-1st-year|scholarships-by-2nd-year|scholarships-by-3rd-year|scholarships-by-4th-5th-year|recent-graduates-alumni)\/?$/,
     /^\/(?:national-scholars|on-campus-resources|scholarship-databases|guidance|international-and-undocumented-students|people|search)\/?$/,
   ],
+  titleExcludePatterns: [/\b(?:Honored|Receives|Received|Named|Selected|Awarded)\b/],
   contentSelector: "main",
   titleSelector: "h2.elementor-heading-title",
   summarySelector: ".elementor-widget-theme-post-content",

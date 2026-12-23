@@ -290,4 +290,36 @@ describe("generic evidence-backed extractor", () => {
     });
     expect(row?.record?.eligibility.levels).toEqual(["ug", "pg"]);
   });
+
+  it("skips a news or announcement title and keeps awards, resetting stateful patterns", async () => {
+    const newsExtractor = new GenericHtmlExtractor({
+      ...config,
+      titleExcludePatterns: [/^Sample News:/g],
+    });
+    const newsBody = pageHtml({ title: "Sample News: Student receives award" });
+    expect(
+      await newsExtractor.extract({
+        url,
+        body: newsBody,
+        pageText: htmlToText(newsBody),
+        fetchedAt,
+      }),
+    ).toEqual([]);
+    expect(
+      await newsExtractor.extract({
+        url,
+        body: pageHtml({}),
+        pageText: htmlToText(pageHtml({})),
+        fetchedAt,
+      }),
+    ).toHaveLength(1);
+    expect(
+      await newsExtractor.extract({
+        url,
+        body: pageHtml({ title: "Sample News: Another update" }),
+        pageText: htmlToText(pageHtml({ title: "Sample News: Another update" })),
+        fetchedAt,
+      }),
+    ).toEqual([]);
+  });
 });

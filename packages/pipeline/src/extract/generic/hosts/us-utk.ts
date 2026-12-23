@@ -7,7 +7,7 @@ export const US_UTK_CONFIG: GenericHostConfig = {
   discoverSelector: "main",
   detailPatterns: [/^\/scholarships-financial-aid\/scholarships\/[^/]+\/?$/],
   indexPatterns: [
-    /^\/scholarships-financial-aid\/scholarships\/(?:scholarships-for-continuing-undergraduate-students|transfer-students|competitive-scholarships)\/?$/,
+    /^\/scholarships-financial-aid\/scholarships\/(?:scholarships-for-continuing-undergraduate-students|transfer-students|competitive-scholarships|tri-star-scholarships)\/?$/,
   ],
   contentSelector: "main",
   titleSelector: "main h1",

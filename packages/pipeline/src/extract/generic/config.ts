@@ -44,6 +44,8 @@ export interface GenericHostConfig {
   indexPaths?: readonly string[];
   /** Full-pathname patterns for index/listing pages (discovery only, never extracted). */
   indexPatterns?: readonly RegExp[];
+  /** Title patterns that mark a news or announcement page rather than an award. */
+  titleExcludePatterns?: readonly RegExp[];
   /** Selector for the award content the reader treats as page text. */
   contentSelector: string;
   /** Selector for the award title (required). */
@@ -124,13 +126,19 @@ export function pathMatchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === trimmed || pathname.startsWith(`${trimmed}/`);
 }
 
-function pathMatchesAnyPrefix(pathname: string, prefixes: readonly (string | undefined)[]): boolean {
+function pathMatchesAnyPrefix(
+  pathname: string,
+  prefixes: readonly (string | undefined)[],
+): boolean {
   return prefixes.some(
     (prefix): prefix is string => typeof prefix === "string" && pathMatchesPrefix(pathname, prefix),
   );
 }
 
-function pathMatchesAnyPattern(pathname: string, patterns: readonly (RegExp | undefined)[]): boolean {
+function pathMatchesAnyPattern(
+  pathname: string,
+  patterns: readonly (RegExp | undefined)[],
+): boolean {
   return patterns.some((pattern) => {
     if (!(pattern instanceof RegExp)) return false;
     const safe = new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ""));
@@ -174,4 +182,14 @@ export function isDetailPath(pathname: string, config: GenericHostConfig): boole
   if (isExcludedPath(pathname, config)) return false;
   if (isIndexPath(pathname, config)) return false;
   return matchesDetailRules(pathname, config);
+}
+
+/** True when a page title matches any configured exclusion (news/announcement pages). */
+export function titleMatchesPatterns(title: string, config: GenericHostConfig): boolean {
+  const patterns = config.titleExcludePatterns ?? [];
+  return patterns.some((pattern) => {
+    if (!(pattern instanceof RegExp)) return false;
+    const safe = new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ""));
+    return safe.test(title);
+  });
 }

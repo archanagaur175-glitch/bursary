@@ -1,25 +1,21 @@
-# STATUS (last updated: 2026-12-22T18:50:00Z)
+# STATUS (last updated: 2026-12-23T05:45:00Z)
 
 ## Active
 
 - Phase: CR-17 approved (2026-12-19) — catalogue expansion to **2,000** live awards, US first then global;
   `v1.1.0` is the released baseline (78 live awards).
-- Current task: CR-17 step 8 in progress — enablement committed (`8b25ef3`); first live batch (`us-nsf-funding`)
-  ran (17 crawled, 17 parsed, 11 candidates, 8 accepted, 1 duplicate, 2 review items) and exposed a same-host
-  redirect robots violation (`/funding/opportunities/cise` → disallowed `/funding/opportunities?sort=…`).
-  `bf40ffe` re-checked robots after redirects; the follow-up `crawl.ts` refinement now follows redirects
-  manually and checks each target's robots before requesting it, so a disallowed listing is never fetched.
-- Next Action: commit/push the manual-redirect refinement, clean the pre-fix NSF rows, re-run the NSF batch to
-  confirm the disallowed listing is refused and normalise stored state, run polite per-source live batches for
-  the remaining 14 enabled US hosts (`pnpm --filter @bursary/pipeline start job --json --source <slug>`),
-  inspect pending `review_queue` rows, resolve them through the approved option-B review CLI, and query the
-  live count. Then assess the gap to 2,000 and plan further global-wave research/sign-off as needed; step 9
-  (perf re-measure) and step 10 (full gate, merge, tag) follow.
-- Resume Snapshot: branch `cr/17-catalogue-expansion` with uncommitted manual-redirect refinement (`crawl.ts`,
-  `crawl.test.ts`, `fetch/document.ts`, `fetch/document.test.ts`) plus state docs; focused tests green (5 files/
-  26 tests). CR-17 approved; D064–D069 record contracts, policy, generic reader, review option B, crawl scale
-  and 15 enabled US hosts; D070 records the manual redirect robots guarantee. Neon: 8 migrations, 86 live
-  awards after the first NSF batch (must be re-checked after cleanup/re-run), 2 pending review rows.
+- Current task: CR-17 step 8 in progress — **US Wave 1 complete** (2026-12-23): all 15 signed-off US hosts
+  were crawled in three batches plus a targeted HESC/MHEC reload after extraction guards. The live catalogue
+  is **186** awards (22 seed + 35 Edinburgh + 21 DAAD + 108 US) and `review list --status pending` is empty
+  (3 review candidates approved/published; base NSF INTERN DCL merged into the existing INTERN Program row).
+  The gap to 2,000 is **1,814** awards; further growth needs global-wave source research and human
+  robots/ToS sign-off before any new host is enabled.
+- Next Action: obtain human sign-off for further global-wave sources (or direction on scope); step 9
+  (perf re-measure) and step 10 (full release gate, merge, tag) remain. Do not enable unsigned hosts.
+- Resume Snapshot: branch `cr/17-catalogue-expansion`; D071 extraction fixes and step-8 final state committed.
+  CR-17 approved; D064–D071 record contracts, policy, generic reader, review option B, crawl scale, US
+  enablement, redirect robots and live extraction guards. Neon: 8 migrations, **186** live awards, **0**
+  pending `review_queue` rows; 18 approved sources (3 original + 15 US); excluded hosts still disabled.
 
 ## CR-17 tasks
 
@@ -35,12 +31,28 @@
 - [x] 7. US source research: robots.txt/ToS findings table for human sign-off (no host enabled before);
       findings delivered in `docs/cr-17-us-sources.md`; all 15 Wave 1 hosts approved 2026-12-20.
 - [ ] 8. Enable signed-off US hosts, run batches, resolve queue, repeat global waves until ≥2,000 live.
-      _(Enablement committed `8b25ef3`; NSF first batch ran and exposed a same-host redirect robots violation
-      now fixed with regression test; remaining 14 US host batches, queue resolution and live count pending.)_
+      _(US Wave 1 complete 2026-12-23: 15 signed-off US hosts crawled, catalogue **186** live (108 US),
+      review queue pending 0; D071 extraction fixes committed. Global waves to 2,000 need new host
+      research and human sign-off.)_
 - [ ] 9. Re-measure search/matches/tracker/sitemap/OG at 2,000+ rows and tune.
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 8 (US Wave 1 live batches, extraction guards and queue resolution) — 15 signed-off US hosts
+  crawled and pending review cleared (2026-12-23) — after D070's manual redirect check, the 15 US hosts ran
+  in three batches plus a targeted HESC/MHEC reload following the final guards: batches 1/2/3 recorded
+  93/78/82 crawled, 92/77/80 parsed, 1/0/2 failed (CFWV entry 404; ORISE entry 403, UTK `/ut-tri-star/` 404),
+  43/39/31 candidates and 41/36/29 accepted; reload 45 crawled/45 parsed/0 failed, 30 candidates, 29 accepted,
+  1 review item, 8 cycles. Three queued candidates were published through `review resolve --actor cr-17`:
+  full-time NYS `tuition-assistance-program-tap`, `...hydrogen...` INTERN and
+  `out-of-state-volunteer-scholarship`; the base NSF INTERN DCL duplicate was merged into the existing INTERN
+  Program row (no catalogue change). Final live catalogue **186** (22 seed + 35 Edinburgh + 21 DAAD + 108 US:
+  ACHE 2, Berkeley 21, CFWV 3, HESC 16, Next Steps Idaho 1, Iowa 7, LOSFA 5, MHEC 14, NSF 9, UGA 2, Utah 12,
+  UTK 8, WSAC 8; DOE/ORISE/Erasmus 0) with **0** pending review rows. Extraction fixes (D071): amount caps and
+  context guards, `health maintenance organization` homonym refusal, local ±120-char `no later than`
+  eligibility window, `tuition expenses` value text, income/promo/example guards and host title/path fixes.
+  Gate: typecheck, lint, **131 files/974 tests** PASS; pipeline build PASS; no schema/dependency change.
 
 - [x] CR-17 step 8 (manual redirect robots check) — redirects followed manually so a disallowed target is never
   requested (2026-12-22) — `fetch/document.ts` adds `redirect?: "follow" | "manual"` and exposes `location`;
@@ -600,6 +612,23 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 8 — US Wave 1 live batches, extraction guards and queue resolution (2026-12-23):
+
+- `pnpm typecheck` → PASS; `pnpm lint` → PASS (exit 0); `pnpm test` → PASS — **131 files/974 tests**;
+  `pnpm --filter @bursary/pipeline build` → PASS. Prettier run on the 13 changed pipeline files.
+- Live US batches after cleanup: batch 1 (5 sources) 93 crawled, 92 parsed, 1 failed (CFWV 404), 43
+  candidates, 41 accepted, 1 duplicate, 1 review item, 7 cycles; batch 2 (5 sources) 78 crawled, 77 parsed,
+  1 skipped, 0 failed, 39 candidates, 36 accepted, 1 duplicate, 2 review items, 14 cycles; batch 3 (5
+  sources) 82 crawled, 80 parsed, 2 failed (ORISE 403, UTK `/ut-tri-star/` 404), 31 candidates, 29 accepted,
+  1 duplicate, 1 review item, 16 cycles; HESC/MHEC reload 45 crawled, 45 parsed, 0 failed, 30 candidates,
+  29 accepted, 0 duplicates, 1 review item, 8 cycles.
+- `review resolve --actor cr-17`: 3 approved → published `tuition-assistance-program-tap`,
+  `non-academic-research-internships-graduate-students-in-hydrogen-and-fuel-cell-technologies-hydrogen-intern-supplemen`
+  and `out-of-state-volunteer-scholarship`; 1 merged (base INTERN DCL, no catalogue change).
+  `review list --status pending` → "No pending review items." Neon: 8 migrations, **186** live awards
+  (22 seed + 35 Edinburgh + 21 DAAD + 108 US), 0 pending `review_queue` rows.
+- `pnpm prepush:check` → PASS before push.
 
 CR-17 step 8 — manual redirect robots check (2026-12-22):
 

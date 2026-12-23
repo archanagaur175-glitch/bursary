@@ -107,6 +107,8 @@ community stats · i18n · PWA/push · counselor views · public API · predator
       and human sign-off); see `STATUS.md` for task detail.
 - [x] Step 8 enablement — 15 signed-off US Wave 1 hosts configured and registered (2026-12-22).
 - [ ] Step 8 live batches, review-queue resolution and global waves to ≥2,000 live awards.
+      _(US Wave 1 done 2026-12-23: 108 US / 186 live total, review queue empty; remaining 1,814 need
+      further global-wave source research and human sign-off.)_
 - [ ] Step 9 performance re-measure at 2,000+ rows and tune.
 - [ ] Step 10 full gate, merge and tag.
 

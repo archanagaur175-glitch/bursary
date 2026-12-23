@@ -17,7 +17,29 @@ const DATE_SOURCE =
   "\\b(?:\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?[A-Za-z]{3,9}\\.?,?\\s+\\d{4}|[A-Za-z]{3,9}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{1,2}[./-]\\d{1,2}[./-]\\d{4})\\b";
 
 const DEADLINE_SENTENCE =
-  /\bdeadline\b|\bclosing date\b|\bcloses?\b|\bapply\b[^.;]{0,90}\bby\b|\bsubmitted\b[^.;]{0,90}\bby\b|\bapplications?\b[^.;]{0,90}\bby\b|\bdue\s+(?:by|on)\b|\bno later than\b|\bclosing\s+on\b/i;
+  /\bdeadline\b|\bclosing date\b|\b(?:applications?|submissions?|entries|nominations?|registration|portal|intake|round)\s+closes?\b|\bcloses?\s+(?:on|by|at)\b|\bapply\b[^.;]{0,90}\bby\b|\bsubmitted\b[^.;]{0,90}\bby\b|\bapplications?\b[^.;]{0,90}\bby\b|\bdue\s+(?:by|on)\b|\bno later than\b|\bclosing\s+on\b/i;
+
+const NO_LATER_THAN = /\bno\s+later\s+than\b/i;
+// "no later than <date>" inside an eligibility sentence (degree, GPA, age,
+// citizenship, residency, enrollment) states a qualification cut-off, not an
+// application deadline. A genuine submission cue keeps it as a deadline.
+const ELIGIBILITY_TERMS =
+  /\b(?:degre(?:e|es)|graduat(?:e|ed|ing|ion)|gpa|grade\s+point|age|citizenship|citizen|residen(?:cy|t)|enrolled|enrollment|bachelor'?s?|master'?s?|associate'?s?|diploma|credits?|coursework|standing|discipline|major|university|college|institution|academic)\b/i;
+const SUBMISSION_CUE =
+  /\b(?:submitted|submit|submission|submitting|apply|applying|due|received|postmarked|filed|closes?|closing|deadline)\b/i;
+
+function isEligibilityNoLaterThan(sentence: string): boolean {
+  const match = NO_LATER_THAN.exec(sentence);
+  if (!match || !ELIGIBILITY_TERMS.test(sentence)) return false;
+  // Only a submission cue near the cut-off makes it a deadline; a distant
+  // "eligible to apply" later in the same long sentence is still eligibility.
+  const at = match.index;
+  const window = sentence.slice(
+    Math.max(0, at - 120),
+    Math.min(sentence.length, at + match[0].length + 120),
+  );
+  return !SUBMISSION_CUE.test(window);
+}
 
 const PASSED_WORDING =
   /\b(?:deadline|closing date)\b[^.;]{0,80}\b(?:has|have)\s+(?:now\s+)?passed\b|\b(?:applications?|round)\s+(?:is|are)\s+(?:now\s+)?closed\b/i;
@@ -37,8 +59,10 @@ const STRONG_CUE_SOURCE = [
   "(?:received|submitted)\\s+by",
   "no\\s+later\\s+than",
   "due\\s+(?:by|on)",
-  "\\b(?:apply|applying|submit|submitting|nominate|nominating|applications?)\\b[^.;]{0,90}?\\bby\\b",
+  "\\b(?:apply|applying|submit|submitting|submitted|nominate|nominating|applications?)\\b[^.;]{0,90}?\\bby\\b",
 ].join("|");
+
+const MAX_CUE_GAP = 150;
 
 const PROTECTED_END =
   /(?:\b(?:p\.m|a\.m|u\.s|u\.k|ph\.d|m\.s|m\.a|m\.b\.a|b\.a|b\.s|ed\.d|d\.phil|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|e\.g|i\.e|vs|etc|no|fig|dr|prof|mr|mrs|ms|st))\.$/i;
@@ -127,15 +151,29 @@ function hasAlternativeConnector(
   return false;
 }
 
-function resolveMultiDate(
-  sentence: string,
-  dates: readonly DatedOccurrence[],
-): DatedOccurrence | null {
+function cueRanges(sentence: string): CueRange[] {
   const cues: CueRange[] = [];
   for (const match of sentence.matchAll(new RegExp(STRONG_CUE_SOURCE, "gi"))) {
     if (match.index === undefined) continue;
     cues.push({ start: match.index, end: match.index + match[0].length });
   }
+  return cues;
+}
+
+function nearestGap(date: DatedOccurrence, cues: readonly CueRange[]): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (const cue of cues) {
+    const gap = cueGap(date, cue);
+    if (gap < best) best = gap;
+  }
+  return best;
+}
+
+function resolveMultiDate(
+  sentence: string,
+  dates: readonly DatedOccurrence[],
+): DatedOccurrence | null {
+  const cues = cueRanges(sentence);
   if (cues.length === 0) return null;
 
   const pointed = new Set<string>();
@@ -153,7 +191,9 @@ function resolveMultiDate(
         tie = true;
       }
     }
-    if (best === null || tie) return null;
+    // A cue far from every date belongs to another thought in a long sentence.
+    if (best === null || bestGap > MAX_CUE_GAP) continue;
+    if (tie) return null;
     pointed.add(best.value);
   }
 
@@ -172,6 +212,7 @@ export function extractDeadline(text: string, options: DeadlineOptions = {}): De
 
   for (const sentence of splitDeadlineSentences(text)) {
     if (!DEADLINE_SENTENCE.test(sentence.text)) continue;
+    if (isEligibilityNoLaterThan(sentence.text)) continue;
     if (PASSED_WORDING.test(sentence.text)) explicitPassed = true;
 
     const dates = occurrencesIn(sentence.text, dayFirst);
@@ -179,8 +220,14 @@ export function extractDeadline(text: string, options: DeadlineOptions = {}): De
     if (dates.length === 0) continue;
 
     const distinct = new Set(dates.map((date) => date.value));
-    const chosen =
-      distinct.size === 1 ? (dates[0] ?? null) : resolveMultiDate(sentence.text, dates);
+    let chosen: DatedOccurrence | null = null;
+    if (distinct.size === 1) {
+      const cues = cueRanges(sentence.text);
+      const near = cues.length > 0 && dates.some((date) => nearestGap(date, cues) <= MAX_CUE_GAP);
+      if (near) chosen = dates[0] ?? null;
+    } else {
+      chosen = resolveMultiDate(sentence.text, dates);
+    }
     if (chosen === null) {
       ambiguous = true;
       continue;

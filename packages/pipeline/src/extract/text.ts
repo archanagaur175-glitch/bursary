@@ -132,12 +132,13 @@ export function snippetFor(
  * value (CR-17, D065).
  */
 const VALUE_UNIT = [
-  "(?:full\\s+)?tuition\\s+(?:fee\\s+)?waiver",
-  "(?:full\\s+)?(?:tuition\\s+and\\s+)?fees?\\s+waiver",
-  "(?:full\\s+)?tuition(?:\\s+(?:(?:and|&)\\s+)?fees?)?",
-  "(?:(?:monthly|annual|yearly)\\s+)?(?:living\\s+)?stipend",
+  "(?:full\\s+)?tuition\\s+(?:fee\\s+)?waivers?",
+  "(?:full\\s+)?(?:tuition\\s+and\\s+)?fees?\\s+waivers?",
+  "tuition[- ]free",
+  "(?:full\\s+)?tuition(?:\\s+(?:(?:(?:and|&)\\s+)?(?:mandatory\\s+)?fees?|expenses?))?",
+  "(?:(?:monthly|annual|yearly)\\s+)?(?:living\\s+)?stipends?",
   "living\\s+(?:costs?|allowance|expenses?)",
-  "housing(?:\\s+(?:allowance|stipend|costs?|assistance))?",
+  "housing(?:\\s+(?:allowance|stipend|costs?|assistance|subsidy))?",
   "room\\s+(?:and|&)\\s+board(?:\\s+(?:allowance|stipend))?",
   "(?:book|textbook|course)\\s+(?:allowance|materials?)",
   "books?\\s+(?:and|&)\\s+(?:supplies|materials)",
@@ -149,17 +150,17 @@ const VALUE_UNIT = [
   "accommodation(?:\\s+costs?)?",
   "(?:full\\s+)?cost\\s+of\\s+attendance",
   "educational\\s+(?:expenses?|costs?)",
-  "full\\s+(?:scholarship|funding|ride)",
-  "full[- ]ride",
+  "full\\s+(?:scholarships?|funding|rides?)",
+  "full[- ]rides?",
 ].join("|");
 
-const VALUE_PHRASE_SOURCE = `\\b(?:${VALUE_UNIT})(?:\\s*(?:,|and|&|plus|\\+)\\s*(?:a\\s+|an\\s+|the\\s+)?(?:${VALUE_UNIT}))*`;
+const VALUE_PHRASE_SOURCE = `\\b(?:${VALUE_UNIT})(?:\\s*(?:,|and|&|plus|\\+)\\s*(?:a\\s+|an\\s+|the\\s+)?(?:${VALUE_UNIT}))*\\b(?![\\-\\u2013\\u2014])`;
 
 const VERBAL_NEGATION =
   /\b(?:not|no|never|without|neither|nor|none|excludes?|excluding|ineligible|unavailable|doesn't|does not|do not|did not|will not|won't|cannot|can't|isn't|is not|aren't|are not)\b/i;
 
 /** The clause before a phrase, stopping at punctuation or a contrastive connector. */
-function clauseBefore(sentence: string, at: number): string {
+export function clauseBefore(sentence: string, at: number): string {
   const before = sentence.slice(0, at);
   let cut = 0;
   for (const boundary of before.matchAll(
@@ -170,16 +171,43 @@ function clauseBefore(sentence: string, at: number): string {
   return before.slice(cut);
 }
 
-/** The first stated benefit phrase in a sentence that is not locally negated. */
-export function statedValuePhrase(sentence: string): string | null {
+function normalizedLower(text: string): string {
+  return text.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+interface FoundPhrase {
+  phrase: string;
+  at: number;
+  length: number;
+}
+
+export type ValuePhraseAcceptor = (
+  sentence: string,
+  phrase: string,
+  at: number,
+  length: number,
+) => boolean;
+
+/**
+ * First stated benefit phrase in a sentence that is not locally negated and
+ * that an optional caller predicate accepts.
+ */
+function findStatedValuePhrase(sentence: string, accept?: ValuePhraseAcceptor): FoundPhrase | null {
   const pattern = new RegExp(VALUE_PHRASE_SOURCE, "gi");
   for (const match of sentence.matchAll(pattern)) {
     const index = match.index ?? 0;
     if (VERBAL_NEGATION.test(clauseBefore(sentence, index))) continue;
     const phrase = match[0].replace(/\s+/g, " ").trim();
-    if (phrase.length > 0) return phrase;
+    if (phrase.length === 0) continue;
+    if (accept && !accept(sentence, phrase, index, match[0].length)) continue;
+    return { phrase, at: index, length: match[0].length };
   }
   return null;
+}
+
+/** The first stated benefit phrase in a sentence that is not locally negated. */
+export function statedValuePhrase(sentence: string, accept?: ValuePhraseAcceptor): string | null {
+  return findStatedValuePhrase(sentence, accept)?.phrase ?? null;
 }
 
 export interface ValueTextClaim {
@@ -189,22 +217,21 @@ export interface ValueTextClaim {
 
 /**
  * The first verbatim stated benefit phrase with its bounded evidence snippet.
- * Callers may skip sentences they refuse to trust (for example a "to be
- * confirmed" or add-on sentence on the Edinburgh pages).
+ * Callers may skip sentences or reject phrase occurrences they refuse to trust
+ * (a "to be confirmed" page, a programme name, a rate label).
  */
 export function valueTextClaim(
   text: string,
   skip?: (sentence: string) => boolean,
+  accept?: ValuePhraseAcceptor,
 ): ValueTextClaim | null {
   for (const sentence of splitSentences(text)) {
     if (skip?.(sentence.text)) continue;
-    const phrase = statedValuePhrase(sentence.text);
-    if (!phrase) continue;
-    const at = sentence.text.toLowerCase().indexOf(phrase.toLowerCase());
-    if (at < 0) continue;
-    const snippet = snippetAt(text, sentence.start + at, phrase.length);
-    if (!snippet.toLowerCase().includes(phrase.toLowerCase())) continue;
-    return { text: clip(phrase), snippet };
+    const found = findStatedValuePhrase(sentence.text, accept);
+    if (!found) continue;
+    const snippet = snippetAt(text, sentence.start + found.at, found.length);
+    if (!normalizedLower(snippet).includes(normalizedLower(found.phrase))) continue;
+    return { text: clip(found.phrase), snippet };
   }
   return null;
 }

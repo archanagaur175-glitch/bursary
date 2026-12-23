@@ -2,6 +2,29 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D071 — Live US extraction guards and Wave 1 result: 108 US live awards, queue cleared, gap 1,814 (CR-17)
+
+- Why: the live US Wave 1 batches exposed misattribution risks in the generic reader before the catalogue can
+  scale: conditional/capped awards were recorded as exact amounts, `health maintenance organization` read as
+  a `maintenance` benefit, distant `eligible to apply` wording defeated eligibility cut-off guards, and pages
+  with a label, rate or cost definition could still produce a stated value. Existing URL rows cannot be
+  re-inserted, so HESC and MHEC were cleaned and reloaded after the final guards, and the queued near-duplicates
+  needed human-equivalent review through the approved CLI.
+- Consequence: `amount.ts` adds `whichever is less/lower`, `must/shall/may/can/will/should not exceed`,
+  `cannot exceed` and `not to exceed` caps, narrows `STRONG_PROVIDER_VERB` (no `receiv*`), checks a
+  comma-clipped value context (`adjusted|calculated|determined|based on` refused without a strong provider
+  verb), refuses the `health maintenance organization` homonym while keeping `maintenance grant`, and
+  strengthens income, promotion, example and cost-cue refusals; `text.ts` accepts `tuition expenses` and
+  optional accept predicates on stated-value phrases. `deadline.ts` checks `no later than` eligibility cues
+  only within a ±120-character window of a submission cue (Lafayette deadline now null; multi-date cues far
+  from a date are ignored). `config.ts`/`index.ts` add title exclusion patterns (Berkeley news/announcement
+  pages), ORISE's scholarships listing becomes an index path, and UTK's `tri-star-scholarships` index is
+  recognised. Live US result after three batches plus the HESC/MHEC reload: 108 US live across 15 hosts
+  (total catalogue 186), 0 pending review rows after 3 approvals published full-time TAP, Hydrogen INTERN and
+  out-of-state Volunteer and 1 merge folded the base INTERN DCL into the INTERN Program row. Remaining gap to
+  2,000 is 1,814 live awards; further enabled hosts need research and human robots/ToS sign-off. Tests:
+  **131 files/974 tests**; typecheck, lint and pipeline build pass. No schema or dependency change.
+
 ## D070 — Redirects are followed manually and every hop's target is checked against robots before it is requested (CR-17)
 
 - Why: the first live Wave 1 batch (`us-nsf-funding`) requested the allowed detail path

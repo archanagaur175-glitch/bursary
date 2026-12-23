@@ -24,7 +24,7 @@ import {
 } from "../../normalize/country.js";
 import { classifyEffort } from "../../normalize/effort.js";
 import { extractAmount, extractValueText } from "./amount.js";
-import type { GenericHostConfig } from "./config.js";
+import { titleMatchesPatterns, type GenericHostConfig } from "./config.js";
 import { extractDeadline, statusFor } from "./deadline.js";
 import { discoverGenericLinks } from "./discover.js";
 import {
@@ -85,12 +85,10 @@ export class GenericHtmlExtractor implements Extractor {
   async extract(input: ExtractInput): Promise<ScholarshipExtraction[]> {
     const page = readGenericPage(input.url, input.body, this.config);
     if (!page) return [];
+    if (titleMatchesPatterns(page.title, this.config)) return [];
 
     const text = evidenceScope(page.text, input.pageText);
-    const analysed = maskExcludedSentences(
-      text,
-      this.config.sentenceExcludePatterns ?? [],
-    );
+    const analysed = maskExcludedSentences(text, this.config.sentenceExcludePatterns ?? []);
     const effort = classifyEffort(analysed, { strict: true });
 
     const levels = extractLevels(analysed);
@@ -193,6 +191,7 @@ export {
   isIndexPath,
   normalizeHost,
   pathMatchesPrefix,
+  titleMatchesPatterns,
   type GenericHostConfig,
   type StudyCountryRule,
 } from "./config.js";

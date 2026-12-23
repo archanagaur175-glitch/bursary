@@ -10,6 +10,7 @@ import {
   isIndexPath,
   normalizeHost,
   pathMatchesPrefix,
+  titleMatchesPatterns,
   type GenericHostConfig,
 } from "./config.js";
 
@@ -111,5 +112,45 @@ describe("generic host config", () => {
     expect(isDiscoverablePath("/anything", config)).toBe(true);
     expect(isIndexPath("/anything", config)).toBe(false);
     expect(isExcludedPath("/anything", config)).toBe(false);
+  });
+
+  it("treats the ORISE scholarships and UTK tri-star listings as index pages", () => {
+    const orise = GENERIC_HOST_CONFIGS.find((entry) => entry.id === "us-orise")!;
+    expect(isIndexPath("/internships-fellowships/scholarships.html", orise)).toBe(true);
+    expect(isDetailPath("/internships-fellowships/scholarships.html", orise)).toBe(false);
+    expect(isDiscoverablePath("/internships-fellowships/scholarships.html", orise)).toBe(true);
+    expect(isDetailPath("/internships-fellowships/undergraduates.html", orise)).toBe(true);
+
+    const utk = GENERIC_HOST_CONFIGS.find((entry) => entry.id === "us-utk")!;
+    const triStar = "/scholarships-financial-aid/scholarships/tri-star-scholarships/";
+    expect(isIndexPath(triStar, utk)).toBe(true);
+    expect(isDetailPath(triStar, utk)).toBe(false);
+    expect(isDiscoverablePath(triStar, utk)).toBe(true);
+  });
+
+  it("excludes Berkeley news and announcement titles, and resets stateful patterns", () => {
+    const berkeley = GENERIC_HOST_CONFIGS.find((entry) => entry.id === "us-berkeley")!;
+    expect(
+      titleMatchesPatterns(
+        "Ashwin Joshi (’28) Receives Obama-Chesky Voyager Scholarship",
+        berkeley,
+      ),
+    ).toBe(true);
+    expect(titleMatchesPatterns("Zachary Cooper Honored as 2026 Rhodes Scholar", berkeley)).toBe(
+      true,
+    );
+    expect(titleMatchesPatterns("Sophia Young Selected for Lafayette Fellowship", berkeley)).toBe(
+      true,
+    );
+    expect(titleMatchesPatterns("Beinecke Scholarship", berkeley)).toBe(false);
+    expect(titleMatchesPatterns("Gates Cambridge Scholarship", berkeley)).toBe(false);
+
+    const stateful: GenericHostConfig = {
+      ...config,
+      titleExcludePatterns: [/^Sample News:/g],
+    };
+    expect(titleMatchesPatterns("Sample News: Award announced", stateful)).toBe(true);
+    expect(titleMatchesPatterns("Sample News: Second update", stateful)).toBe(true);
+    expect(titleMatchesPatterns("Sample Global Fellowship", stateful)).toBe(false);
   });
 });

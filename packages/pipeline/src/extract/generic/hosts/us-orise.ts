@@ -6,7 +6,7 @@ export const US_ORISE_CONFIG: GenericHostConfig = {
   hosts: ["orise.orau.gov"],
   discoverSelector: "main",
   detailPatterns: [
-    /^\/internships-fellowships\/(?:undergraduates|graduates|recent-graduates|postdocs|faculty|research-programs|scholarships)\.html$/,
+    /^\/internships-fellowships\/(?:undergraduates|graduates|recent-graduates|postdocs|faculty|research-programs)\.html$/,
     /^\/dodprograms\/?$/,
     /^\/afrl\/repperger-research\.html$/,
     /^\/nga\/?$/,
@@ -20,6 +20,7 @@ export const US_ORISE_CONFIG: GenericHostConfig = {
     /^\/dot\/?$/,
     /^\/ncses\/index\.html$/,
   ],
+  indexPatterns: [/^\/internships-fellowships\/scholarships\.html$/],
   excludePaths: ["/internships-fellowships/connect.html"],
   contentSelector: "main#main-content",
   titleSelector: "main h1",

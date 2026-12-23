@@ -117,6 +117,55 @@ describe("stated benefit phrases", () => {
       statedValuePhrase("The award does not cover books, housing or full tuition fees."),
     ).toBeNull();
   });
+
+  it("recognises plural benefits, tuition-free and housing subsidies without matching accommodations", () => {
+    expect(statedValuePhrase("The program provides stipends for scholars.")).toBe("stipends");
+    expect(statedValuePhrase("The fellowship offers full scholarships to graduates.")).toBe(
+      "full scholarships",
+    );
+    expect(statedValuePhrase("Residents can attend college tuition-free.")).toBe("tuition-free");
+    expect(statedValuePhrase("It adds a housing subsidy for summer scholars.")).toBe(
+      "housing subsidy",
+    );
+    expect(statedValuePhrase("Share living accommodations with a host.")).toBeNull();
+  });
+
+  it("refuses a hyphen suffix on a benefit phrase", () => {
+    expect(statedValuePhrase("A tuition-paying family may apply.")).toBeNull();
+  });
+
+  it("lets a caller skip an earlier phrase and accept a later one", () => {
+    let seen = 0;
+    const accepted = statedValuePhrase("The tuition award funds a living stipend.", () => {
+      seen += 1;
+      return true;
+    });
+    expect(accepted).toBe("tuition");
+
+    const skipped = statedValuePhrase(
+      "The tuition award funds a living stipend.",
+      (sentence, phrase, at, length) => {
+        expect(sentence.length).toBeGreaterThan(at + length);
+        return phrase !== "tuition";
+      },
+    );
+    expect(skipped).toBe("living stipend");
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("passes the raw matched length to the accept predicate", () => {
+    const sentence = "The award covers full   tuition waiver for one year.";
+    const lengths: number[] = [];
+    const result = statedValuePhrase(sentence, (_sentence, phrase, _at, length) => {
+      expect(phrase).toBe("full tuition waiver");
+      lengths.push(length);
+      return true;
+    });
+    expect(result).toBe("full tuition waiver");
+    expect(lengths).toEqual(["full   tuition waiver".length]);
+
+    expect(valueTextClaim(sentence, undefined, () => false)).toBeNull();
+  });
 });
 
 describe("extended essay wording", () => {

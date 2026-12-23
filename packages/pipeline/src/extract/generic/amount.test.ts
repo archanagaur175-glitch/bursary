@@ -94,18 +94,12 @@ describe("generic amount extraction", () => {
         "For example, a student who enrolls in 14 hours and pays $5,067 tuition would receive the scholarship.",
       ),
     ).toBeNull();
-    expect(
-      extractAmount("The stipend is paid at a flat rate of $2,000 per month."),
-    ).toBeNull();
-    expect(
-      extractAmount("The award also offers an example stipend of $1,000."),
-    ).toBeNull();
+    expect(extractAmount("The stipend is paid at a flat rate of $2,000 per month.")).toBeNull();
+    expect(extractAmount("The award also offers an example stipend of $1,000.")).toBeNull();
   });
 
   it("reads labeled minimum and maximum pairs with intervening years", () => {
-    expect(
-      extractAmount("Award Minimum: $200 2026-2027 Award Maximum: $14,086"),
-    ).toMatchObject({
+    expect(extractAmount("Award Minimum: $200 2026-2027 Award Maximum: $14,086")).toMatchObject({
       min: 200,
       max: 14_086,
       currency: "USD",
@@ -127,10 +121,65 @@ describe("generic amount extraction", () => {
     expect(extractAmount("Awards range from $0 to $0 per year.")).toBeNull();
   });
 
+  it("reads a stated maximum when wording says a figure must not exceed a cap", () => {
+    expect(
+      extractAmount(
+        "SUPPLEMENTAL FUNDING AMOUNT The total amount of funding requested must not exceed $55,000 per student per six-month period.",
+      ),
+    ).toMatchObject({
+      min: null,
+      max: 55_000,
+      currency: "USD",
+    });
+    expect(extractAmount("Awards shall not exceed €10,000 per year.")).toMatchObject({
+      min: null,
+      max: 10_000,
+      currency: "EUR",
+    });
+  });
+
   it("returns a snippet that proves the amount", () => {
     const claim = extractAmount("The fellowship awards $25,000 to each recipient.");
 
     expect(claim?.snippet).toContain("$25,000");
+  });
+
+  it("refuses eligibility-income, aid-index and applicant-cost figures observed live", () => {
+    expect(
+      extractAmount(
+        "The scholarship has income limits: $125,000 or less net taxable income (NTI) for the household.",
+      ),
+    ).toBeNull();
+    expect(extractAmount("Charged at least $200 tuition per year.")).toBeNull();
+    expect(
+      extractAmount(
+        "A Student Aid Index (SAI) over $10,000 makes a student ineligible for this scholarship.",
+      ),
+    ).toBeNull();
+    expect(
+      extractAmount(
+        "Students must have an AGI less than $49,999, and maintain a 2.0 GPA for this scholarship.",
+      ),
+    ).toBeNull();
+    expect(
+      extractAmount(
+        "The scholarship is for Utah residents who have annual family income and assets each totaling less than $100,000.",
+      ),
+    ).toBeNull();
+    expect(
+      extractAmount(
+        "UT Promise Scholarship is offered to students who have an adjusted gross income (AGI) of $75,000 or less per year.",
+      ),
+    ).toBeNull();
+    expect(extractAmount("Your infographic could win you a $5,000 scholarship!")).toBeNull();
+  });
+
+  it("reads a capped award figure as a maximum when the sentence says whichever is less", () => {
+    expect(
+      extractAmount(
+        "The award is $3,535 per semester or the actual tuition charged, whichever is less.",
+      ),
+    ).toMatchObject({ min: null, max: 3_535, currency: "USD" });
   });
 });
 
@@ -156,5 +205,187 @@ describe("generic stated value text", () => {
     expect(
       extractValueText("Students who qualify for tuition may apply for this scholarship."),
     ).toBeNull();
+  });
+
+  it("refuses programme labels, rate definitions and estimated caps observed live", () => {
+    expect(extractValueText("Share living accommodations with a host family.")).toBeNull();
+    expect(extractValueText("Enhanced Tuition Award (ETA) students can qualify.")).toBeNull();
+    expect(
+      extractValueText(
+        "a regularly organized summer term for which a separate tuition charge is made",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "Application Award Eligibility Help & Resources Tuition award for students in STEM.",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "Scholarship Court Reporter Equipment Grant Iowa Tuition Grant Iowa Workforce Grant",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "is based on the cost of tuition set by the administering agency for a student",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText("The Housing Authority of Baltimore City Police Force; 14."),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "Juvenile Justice Workforce Tuition Assistance Program will continue to receive awards.",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "These award amounts are based on international students receiving out-of-state tuition and fee charges.",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "The HOPE Scholarship may be combined with any financial aid up to the full estimated cost of attendance.",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "residents of Utah or non-residents from states other than those eligible for the Western Undergraduate Exchange (WUE) Tuition Rate.",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "This is a tuition rate for eligible transfer students who are a permanent resident of a WUE State.",
+      ),
+    ).toBeNull();
+  });
+
+  it("refuses benefit phrases read from definitions and programme labels observed live", () => {
+    expect(
+      extractValueText(
+        "TOPS Tech Award Amounts TOPS Award Amount The TOPS Tech Award pays the TOPS Award Amount, which is based on the cost of tuition set by the administering agency for a student at that particular institution for the 2016-2017 academic year unless increased by an Act of the Legislature.",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "You may be eligible to receive payment for attendance at a regularly organized summer term for which a separate tuition charge is made, provided you: Earn a minimum of 24 credits applicable to your degree in the prior two semesters.",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "Guidance Award Amount Upon receiving your Tuition Assistance Program (TAP) award estimate, please note that this figure represents the amount you would be eligible to receive if you were enrolled",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "Your TAP award will be adjusted based on actual credits taken and actual tuition.",
+      ),
+    ).toBeNull();
+    expect(
+      extractValueText(
+        "Employment as a nurse at a health maintenance organization (HMO) or a physician's private office does not meet the service requirement.",
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps genuine stated benefits observed live", () => {
+    const sample = (sentence: string): string | null => extractValueText(sentence)?.text ?? null;
+
+    expect(
+      sample(
+        "Receive up to $6,000 for tuition expenses Adjusted combined federal household income of $125,000 or less Pursuing an undergraduate degree at participating private college or university Enrolled in full-time study",
+      ),
+    ).toBe("tuition expenses");
+    expect(
+      sample("This is a grant covering tuition, fees, books and supplies for dependents."),
+    ).toBe("tuition");
+    expect(
+      sample("Each year Gates Cambridge offers ~80 full scholarships to outstanding applicants."),
+    ).toBe("full scholarships");
+    expect(
+      sample("The fellowship includes a housing subsidy for scholars who do not reside at home."),
+    ).toBe("housing subsidy");
+    expect(
+      sample("The Fellowship offers full funding for one year of master’s-level study in France."),
+    ).toBe("full funding");
+    expect(
+      sample("The program provides stipends, language training, and professional placement."),
+    ).toBe("stipends");
+    expect(sample("The award covers all reasonable educational costs for the scholar.")).toBe(
+      "educational costs",
+    );
+    expect(sample("All host organizations provide a local living stipend for each fellow.")).toBe(
+      "living stipend",
+    );
+    expect(sample("The award covers educational and living expenses.")).toBe("living expenses");
+    expect(sample("The fellowship covers tuition and fees, accommodation, and living costs.")).toBe(
+      "tuition and fees, accommodation",
+    );
+    expect(
+      sample(
+        "Students from families earning $125,000 or less can attend a state-operated SUNY or CUNY college tuition-free.",
+      ),
+    ).toBe("tuition-free");
+    expect(
+      sample(
+        "Funding is discretionary and can be used towards any direct or indirect cost of attendance.",
+      ),
+    ).toBe("cost of attendance");
+    expect(
+      sample(
+        "Covers cost of attendance at a state-operated SUNY or the actual cost of attendance, whichever is less.",
+      ),
+    ).toBe("cost of attendance");
+    expect(sample("Award : Tuition & Mandatory Fees; 4-year award Deadline : November 1")).toBe(
+      "Tuition & Mandatory Fees",
+    );
+    expect(
+      sample("The Zell Miller Scholarship pays the standard undergraduate tuition rate."),
+    ).toBe("tuition");
+    expect(
+      sample(
+        "four years of tuition and mandatory fees are covered by grant and scholarship assistance",
+      ),
+    ).toBe("tuition and mandatory fees");
+    expect(
+      sample("is awarded toward the cost of tuition annually to the winner of each category."),
+    ).toBe("tuition");
+    expect(
+      sample("West Virginia Invests covers your tuition to any state Community College."),
+    ).toBe("tuition");
+    expect(
+      sample(
+        "eligible College Bound students get free public college tuition, or an equivalent amount.",
+      ),
+    ).toBe("tuition");
+    expect(
+      sample("Maximum NGG awards can also include a one-time allowance for books and supplies."),
+    ).toBe("books and supplies");
+    expect(
+      sample(
+        "the scholarship award is equivalent to 100% of the annual tuition, mandatory fees, and room and board.",
+      ),
+    ).toBe("tuition");
+    expect(
+      sample(
+        "An annual award shall be at least 50 percent of the student’s actual annual tuition and mandatory fees.",
+      ),
+    ).toBe("tuition and mandatory fees");
+    expect(
+      sample(
+        "The fellowship offers: Five-year award with support: $37,000 stipend plus cost of education.",
+      ),
+    ).toBe("stipend");
+    expect(
+      sample("The funds may be used to pay for educational expenses including tuition and fees."),
+    ).toBe("educational expenses");
+    expect(
+      sample(
+        "This program is intended to cover any remaining gap between federal and state grants/scholarships and tuition and qualified fees.",
+      ),
+    ).toBe("tuition");
+    expect(sample("LAICU Award Amount Tuition and Fees or $8,500 (whichever is less)")).toBe(
+      "Tuition and Fees",
+    );
   });
 });

@@ -10,7 +10,13 @@
  */
 import { normalizeCurrency } from "../../normalize/currency.js";
 import { snippetStatesCurrency, snippetStatesNumber } from "../../verify/claims.js";
-import { snippetAt, splitSentences, valueTextClaim, type ValueTextClaim } from "../text.js";
+import {
+  clauseBefore,
+  snippetAt,
+  splitSentences,
+  valueTextClaim,
+  type ValueTextClaim,
+} from "../text.js";
 
 const HISTORICAL =
   /\bto be confirmed\b|\btbc\b|\byet to be (?:confirmed|announced)\b|\bthis was\b|\bthis is to be\b/i;
@@ -19,10 +25,35 @@ const SUPPLEMENT =
 const FEE_NOISE =
   /\b(?:application|processing|registration|enrolment|enrollment|visa|sevis|late)\s+fees?\b|\bnon[- ]?refundable\b|\bper\s+credit(?:\s+hour)?\b|\b(?:housing|security)\s+deposit\b/i;
 const COST_CUE =
-  /\b(?:students?|applicants?|you)\s+(?:will\s+|must\s+|are\s+expected\s+to\s+|should\s+)?pay\b|\bresponsible\s+for\s+(?:paying|the\s+(?:remaining|balance))\b|\b(?:costs?|fees?)\s+(?:are|is)\s+(?:approximately\s+|about\s+)?[$€£¥₹]/i;
+  /\b(?:students?|applicants?|you)\s+(?:will\s+|must\s+|are\s+expected\s+to\s+|should\s+)?pay\b|\bresponsible\s+for\s+(?:paying|the\s+(?:remaining|balance))\b|\b(?:costs?|fees?)\s+(?:are|is)\s+(?:approximately\s+|about\s+)?[$€£¥₹]|\b(?:charged|billed|assessed)\b[^.;]{0,60}[$€£¥₹]/i;
 
-const INCOME_NOISE =
-  /\b(?:famil(?:y|ies)|households?|parents?|applicants?|students?)\s+(?:earning|making|with\s+(?:an?\s+)?(?:annual\s+)?(?:family\s+|household\s+)?income|whose\s+(?:family\s+|household\s+)?income)\b[^.;]{0,60}?[$€£¥₹]|\b(?:famil(?:y|ies)|households?|parents?)\s+earning\s+[$€£¥₹]|\b(?:family|household|parental|gross|adjusted|annual|total)\s+income\s*(?:of|is|are|under|over|below|above|at\s+or\s+below|up\s+to|less\s+than|more\s+than|limits?|thresholds?|caps?)?\s*[:=]?\s*[$€£¥₹]|\bincome\s+(?:of|under|over|below|above|at\s+or\s+below|up\s+to|less\s+than|more\s+than)\s+[$€£¥₹]|\b(?:earning|making)\s+[$€£¥₹]\s?[\d,.]+\s+or\s+(?:less|more)\b/i;
+const CURRENCY = "[$€£¥₹]";
+// Figures that describe an eligibility ceiling (income, SAI/AGI/NTI) rather
+// than an award. Never refuses a bare `income` with no figure beside it.
+const INCOME_NOISE = new RegExp(
+  [
+    // A household/student earning or making a figure, or with an income figure.
+    String.raw`\b(?:famil(?:y|ies)|households?|parents?|applicants?|students?)\s+(?:earning|making|with\s+(?:an?\s+)?(?:annual\s+)?(?:family\s+|household\s+)?income|whose\s+(?:family\s+|household\s+)?income)\b[^.;]{0,60}?${CURRENCY}`,
+    String.raw`\b(?:famil(?:y|ies)|households?|parents?|students?)\s+(?:earning|making)\s+${CURRENCY}`,
+    // Any modified income (including "adjusted gross income", "annual family income")
+    // followed by a figure in the same clause.
+    String.raw`\b(?:adjusted\s+gross|adjusted|gross|annual|total|family|household|parental|familial)\s+income\b[^.;]{0,60}?${CURRENCY}`,
+    // Named income limits/thresholds/caps followed by a figure.
+    String.raw`\bincome\s+(?:limits?|thresholds?|caps?)\b[^.;]{0,40}?${CURRENCY}`,
+    String.raw`\bincome\s+(?:of|under|over|below|above|at\s+or\s+below|up\s+to|less\s+than|more\s+than)\s+${CURRENCY}`,
+    // Aid-index abbreviations (Student Aid Index/SAI/AGI/NTI) followed by a figure.
+    String.raw`\b(?:Student\s+Aid\s+Index|SAI|AGI|NTI)\b[^.;]{0,40}?${CURRENCY}`,
+    // The figure written before the named income/index term.
+    String.raw`${CURRENCY}[^.;]{0,30}?\b(?:net\s+taxable\s+income|taxable\s+income|adjusted\s+gross\s+income|gross\s+income|income\s+limits?|AGI|NTI|SAI|Student\s+Aid\s+Index)\b`,
+    String.raw`\b(?:earning|making)\s+${CURRENCY}[^.;]{0,30}?\bor\s+(?:less|more)\b`,
+    // A limit stated before the word income.
+    String.raw`\b(?:limits?|thresholds?|caps?)\b[^.;]{0,50}?${CURRENCY}[^.;]{0,40}?\bincome\b`,
+  ].join("|"),
+  "i",
+);
+
+const PROMO_NOISE =
+  /\b(?:could|can|may|might)\s+win\b|\bwin\b[^.;]{0,40}[$€£¥₹]|\b(?:sweepstakes|raffle|giveaway|promo(?:tion(?:al)?)?|contest)\b/i;
 
 const EXAMPLE_NOISE =
   /\b(?:example|for\s+instance|for\s+example|e\.g\.|suppose|hypothetical|scenario)\b|\b(?:owes?|owed|owing)\b|\bcover\s+the\s+difference\b|\bthe\s+difference\b|\bflat\s+rate\b|\b\d+[\s\-‑–—]?hour\s+rate\b|\brate\s*[:=]\s*[$€£¥₹]|\benrolls?\s+in\s+\d+\s+hours?\b|\b(?:he|she)\s+(?:enrolls?|pays?|owes?|receives?|gets?)\b|\b(?:his|her)\s+(?:tuition|bill|balance|costs?)\b/i;
@@ -33,7 +64,77 @@ const ELIGIBILITY_VALUE_NOISE =
 const AWARD_CUE =
   /\b(?:award(?:ed|s)?|offers?|stipend|scholarship|grant|funding|fund|tuition|fees?|prize|bursary|fellowship|support|allowance|benefit|paid|pays?|receives?|worth|valued|value|covered|covers?|cover|contribution|remuneration|salary|compensation|cash|disbursed|amount|sum)\b/i;
 
-const MAX_CUE = /\b(?:up\s+to|maximum(?:\s+of)?|no\s+more\s+than|at\s+most|max\.?|capped\s+at)\b/i;
+// Provider verbs that state what an award does. Bare nouns such as `Award`
+// and `Grant` are excluded so menu labels and programme names never read as verbs.
+const STRONG_PROVIDER_VERB =
+  /\b(?:offers?|offered|offering|provid(?:es?|ed|ing)|covers?|covered|covering|pays?|paid|paying|funds?|funded|funding|includes?|included|including|supports?|supported|supporting|gives?|given|giving|waives?|waived|waiving|reimburs(?:es?|ed|ing)|awarded)\b/i;
+const RATE_BASIS =
+  /\b(?:rate|based\s+on|equivalent\s+to|percent|\d+\s*%|cost\s+of|charged|per\s+credit|per\s+hour)\b/i;
+const POST_PHRASE_NOUN =
+  /^\s+(?:awards?|grants?|programs?|rates?|charges?|authorit(?:y|ies)|assistance|scholarships?|funds?|costs?|expenses?)\b/i;
+const PASSIVE_COVERAGE =
+  /^\s*(?:(?:is|are|was|were|will\s+be|can\s+be|may\s+be|shall\s+be|remains?)\s+)?(?:fully\s+|completely\s+|entirely\s+)?(?:covered|paid|funded|waived|reimbursed|provided|included)\b/i;
+
+/**
+ * Context guard for a stated benefit phrase: refuse labels and caps that name
+ * a programme, a rate, a cost definition or an estimated maximum rather than
+ * what the award provides (CR-17 live-audit findings).
+ */
+export function valueContextAllows(
+  sentence: string,
+  phrase: string,
+  at: number,
+  length: number,
+): boolean {
+  const beforeClause = clauseBefore(sentence, at);
+  const comma = beforeClause.lastIndexOf(",");
+  const before = comma >= 0 ? beforeClause.slice(comma + 1) : beforeClause;
+  const after = sentence.slice(at + length);
+  const strongVerb = STRONG_PROVIDER_VERB.test(before);
+  const passive = PASSIVE_COVERAGE.test(after);
+  const rateBasis = RATE_BASIS.test(before);
+
+  // `health maintenance organization` is a provider type, not a benefit;
+  // only a benefit phrase such as `maintenance grant` is accepted.
+  if (
+    /^maintenance\b/i.test(phrase) &&
+    (/\bhealth\s+$/i.test(before) || /^\s+organizations?\b/i.test(after))
+  ) {
+    return false;
+  }
+
+  // `adjusted based on actual tuition` explains a calculation or adjustment,
+  // not a benefit the award provides.
+  if (!strongVerb && /\b(?:adjusted|calculated|determined|based\s+on)\b/i.test(before)) {
+    return false;
+  }
+
+  // `Tuition Award`, `Housing Authority`, `WUE Tuition Rate`, `fee charges` and
+  // similar labels name a thing, unless a provider verb says it pays that rate.
+  if (POST_PHRASE_NOUN.test(after) && !passive && !(strongVerb && !rateBasis)) {
+    return false;
+  }
+
+  // `based on the cost of tuition` defines a cost base rather than a benefit,
+  // unless the award is awarded/covered toward it.
+  if (/\bcost\s+of\s*$/i.test(before) && !strongVerb && !passive) {
+    return false;
+  }
+
+  // `up to the full estimated cost of attendance` is an upper limit, not a stated benefit.
+  if (
+    /\bcost\s+of\s+attendance\b/i.test(phrase) &&
+    (/\bestimated\b/i.test(before) || /\bup\s+to\b/i.test(before)) &&
+    !strongVerb
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+const MAX_CUE =
+  /\b(?:up\s+to|maximum(?:\s+of)?|no\s+more\s+than|at\s+most|max\.?|capped\s+at|whichever\s+is\s+(?:less|lower)|(?:must\s+|shall\s+|may\s+|can\s+|will\s+|should\s+)?not\s+exceed|cannot\s+exceed|not\s+to\s+exceed)\b/i;
 const MIN_CUE = /\b(?:minimum(?:\s+of)?|at\s+least|no\s+less\s+than|starting\s+at)\b/i;
 
 const NUMBER =
@@ -244,11 +345,7 @@ function amountCueClaim(
 
 type AmountCue = "min" | "max";
 
-function nearestCue(
-  sentence: string,
-  atom: Atom,
-  atoms: readonly Atom[],
-): AmountCue | null {
+function nearestCue(sentence: string, atom: Atom, atoms: readonly Atom[]): AmountCue | null {
   const index = atoms.indexOf(atom);
   if (index < 0) return null;
   const prev = atoms[index - 1];
@@ -264,9 +361,7 @@ function nearestCue(
     const rx = new RegExp(pattern.source, `${pattern.flags.replace(/[gy]/g, "")}g`);
     for (const match of source.matchAll(rx)) {
       const at = match.index ?? 0;
-      const distance = isBefore
-        ? atom.start - (beforeStart + at + match[0].length)
-        : at;
+      const distance = isBefore ? atom.start - (beforeStart + at + match[0].length) : at;
       if (distance < 0 || distance >= bestDistance) continue;
       bestCue = cue;
       bestDistance = distance;
@@ -295,6 +390,7 @@ export function extractAmount(text: string): AmountClaim | null {
     if (FEE_NOISE.test(sentence.text)) continue;
     if (COST_CUE.test(sentence.text)) continue;
     if (INCOME_NOISE.test(sentence.text)) continue;
+    if (PROMO_NOISE.test(sentence.text)) continue;
     if (EXAMPLE_NOISE.test(sentence.text)) continue;
     if (!AWARD_CUE.test(sentence.text)) continue;
 
@@ -372,6 +468,9 @@ export function extractValueText(text: string): ValueTextClaim | null {
       HISTORICAL.test(sentence) ||
       SUPPLEMENT.test(sentence) ||
       FEE_NOISE.test(sentence) ||
+      COST_CUE.test(sentence) ||
+      PROMO_NOISE.test(sentence) ||
       ELIGIBILITY_VALUE_NOISE.test(sentence),
+    valueContextAllows,
   );
 }

@@ -1349,11 +1349,17 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
 
 ## Open Questions
 
-- CR-17 step 7 source sign-off is resolved (2026-12-20): the human approved all 15 Wave 1 US hosts
+- CR-17 Wave 1 source sign-off is resolved (2026-12-20): the human approved all 15 Wave 1 US hosts
   (`US-01`…`US-15`) under the stated conditions, including noncommercial use for `hesc.ny.gov` and privacy-only/
   factual-use findings where no general ToS exists; excluded hosts stay disabled. Enable-time robots/ToS
-  re-check and configs are recorded (D069). Live batches/queue resolution for step 8 are still pending, and any
-  further global wave needs its own research and sign-off.
+  re-check and configs are recorded (D069). The US Wave 1 batches and queue resolution completed 2026-12-23
+  with **186** live awards (108 US) and 0 pending review rows.
+- **CR-17 blocker (2026-12-23):** the catalogue is **186** live awards against the **2,000** target, a gap of
+  **1,814**. Any further host requires a global-wave robots.txt/ToS findings table and explicit human
+  sign-off before enablement (rule 5). Recommended default: authorise a global-wave source research pass
+  (official government/university hosts) and sign-off on the resulting table; step 9's 2,000+ row performance
+  re-measure and step 10's release gate follow once the target is reached (or the human sets a different
+  scope).
 - CR-14 is resolved (2026-12-18): the human created the Render web service and enabled Pages; the app runs at
   `https://bursary-s0yy.onrender.com` (free instance, tracking `main`, `DATABASE_URL` = the live Neon database,
   `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL` = that origin) and the landing page at
@@ -1361,22 +1367,23 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   variable `NEXT_PUBLIC_SITE_URL` for the cron and Pages workflows. Remaining optional step: Resend credentials.
 - P4-T07 production dataset and the CR-15 catalogue gap are resolved (2026-12-15/17): the Edinburgh extractor
   (D053) was reloaded after the dedupe fix and the DAAD extractor (D057) was added over the already-approved
-  `www2.daad.de` source (`scholarships.js` → `?detail=` pages). The live catalogue is **77** awards (22 seed + 34
-  Edinburgh + 21 DAAD) with `review list --status pending` empty; the 60 target is passed. Growing further needs
-  another approved host with signed-off robots/ToS or more in-session verified seed fetches; none is scheduled.
+  `www2.daad.de` source (`scholarships.js` → `?detail=` pages). The 60 target was passed; the live catalogue is
+  now **186** awards (22 seed + 35 Edinburgh + 21 DAAD + 108 US). Growing toward 2,000 needs further approved
+  hosts with signed-off robots/ToS (CR-17 global waves).
 - P3-T08 admin identity is resolved (2026-12-13): the human chose the pipeline `review` CLI command, implemented in
   this task and recorded as D045. No web admin surface, role column or `ADMIN_EMAILS` allowlist exists.
 - CR-16 item 3 mail credentials: the code and docs are ready; the human still needs to supply a Resend account
   (`RESEND_API_KEY` and a verified `MAIL_FROM`) and add both to the Render web service and GitHub repository
   secrets. Until then the console transport stays active and is labelled as such.
-- None blocking otherwise. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
-- Sources: all three approved 2026-12-07 with `approved_by` and `approved_at` in `sources.seed.yaml`; the
-  Edinburgh approval was extended to its `registryservices.ed.ac.uk` 301 target on 2026-12-15, and the DAAD
-  reader stays on the approved `www2.daad.de` host (entry page, script bundle and detail pages).
+- No other blocking questions. `DATABASE_URL` is present in the user-owned `.env` and `pnpm db:ping` passes.
+- Sources: 18 approved sources (3 original approved 2026-12-07 with `approved_by` and `approved_at` in
+  `sources.seed.yaml` + 15 US Wave 1 hosts approved 2026-12-20); the Edinburgh approval was extended to its
+  `registryservices.ed.ac.uk` 301 target on 2026-12-15, and the DAAD reader stays on the approved `www2.daad.de`
+  host (entry page, script bundle and detail pages). Excluded US hosts stay disabled.
 - Seed dataset: 22 verified records against a plan target of 60. Remaining gaps are sites that block automated
   fetches (Oxford, Melbourne, Monash return HTTP 403), pages that state no `effort`, and pages with no stated
-  level; they stay dropped rather than guessed (CR-10 option A). The pipeline now adds live records beside the
-  seed, so the catalogue is 78 while the hand-verified seed is still 22.
+  level; they stay dropped rather than guessed (CR-10 option A). The pipeline adds live records beside the seed,
+  so the catalogue is 186 while the hand-verified seed is still 22.
 
 ## Change Requests (pending / approved / rejected)
 

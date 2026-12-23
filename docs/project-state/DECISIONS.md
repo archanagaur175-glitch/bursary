@@ -2,6 +2,37 @@
 
 Newest first. Each decision records what, why, and any consequence.
 
+## D072 — Global-wave source research: four Wave 1 recommendations pending sign-off, one excluded, no host enabled (CR-17)
+
+- Why: the live catalogue is 186 awards against the 2,000 target (gap 1,814), and rule 5 requires explicit
+  human sign-off on a host's robots.txt/ToS findings before it is enabled. The US Wave 1 pattern needed to be
+  repeated for non-US hosts, and the honest yield of each candidate had to be measured before asking for
+  approval so the human is not promised a number the pages cannot support. Research also had to catch hosts
+  whose copyright terms prohibit reuse rather than treating reachability as permission.
+- Consequence: `docs/cr-17-global-sources.md` records the 2026-12-23 one-off research (43 national portal/agency
+  seeds, 38 entry pages, 26 portal terms/listing pages, 221-host university scan with robots + home for all and
+  at most 2 sampled detail pages per host) with global conditions: factual fields only, attribution and source
+  link, no images/multimedia/code/long page text, same-host pages only, external/aggregator links are leads
+  only, honour every Disallow/Allow rule, and at least 1 s per host or the host's larger `Crawl-delay`.
+  Wave 1 recommendations awaiting sign-off are **G-01** `internationalscholarships.dhet.gov.za` (robots 200,
+  `Crawl-delay: 1`, 15 disallow; terms 200, no automation/reuse prohibition found; 10 distinct current award
+  articles observed; DHET relays third-party announcements so external links stay leads), **G-02** `oead.at`
+  (robots 200, `*` allows `/` except `/typo3/` and `/typo3conf/`, 28 named-bot groups, no delay; imprint
+  requires `© OeAD` acknowledgement, excludes multimedia/framing/database access; 65 `id="cNNNN"` panels on the
+  A–Z page), **G-03** `www.educanada.ca` (robots 200 with 9 disallow; 6 programme pages, 3 with signals e.g.
+  ELAP `$8,600`/4 months; **conditional** because the "Copyright and permission to use" wording was not
+  captured when re-fetches timed out, so it must be reviewed at enable time) and **G-04** `cscuk.fcdo.gov.uk`
+  (robots 200 empty `Disallow:`; 7 programme links with stated values `£1,712`/`£2,000`/`£622` per month;
+  copyright notice all rights reserved — **conditional** on explicit human acceptance under factual-fields-only
+  use). `www.studyintaiwan.org` is **excluded** because its copyrights page prohibits reuse without prior
+  written authorisation. Deferred/low-yield portals, robots-blocked hosts (403/412/429/timeouts) and the 25
+  university hosts showing a money+level signal on sampled pages are documented for future waves. No host is
+  enabled: `GENERIC_HOST_CONFIGS` remains the 15 US configs, `sources.seed.yaml` remains 18 approved sources,
+  and the live catalogue remains **186** awards with 0 pending review rows. Wave 1 yield is tens, so reaching
+  2,000 requires an approved university/broader official-provider wave with per-host research and sign-off;
+  any approved host still needs an enable-time `BursaryBot/0.1` robots.txt/terms re-check and a per-host
+  config. Docs-only: no schema, source, code or dependency change.
+
 ## D071 — Live US extraction guards and Wave 1 result: 108 US live awards, queue cleared, gap 1,814 (CR-17)
 
 - Why: the live US Wave 1 batches exposed misattribution risks in the generic reader before the catalogue can

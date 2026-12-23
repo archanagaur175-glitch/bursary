@@ -1,4 +1,4 @@
-# STATUS (last updated: 2026-12-23T05:45:00Z)
+# STATUS (last updated: 2026-12-23T18:30:00Z)
 
 ## Active
 
@@ -8,14 +8,20 @@
   were crawled in three batches plus a targeted HESC/MHEC reload after extraction guards. The live catalogue
   is **186** awards (22 seed + 35 Edinburgh + 21 DAAD + 108 US) and `review list --status pending` is empty
   (3 review candidates approved/published; base NSF INTERN DCL merged into the existing INTERN Program row).
-  The gap to 2,000 is **1,814** awards; further growth needs global-wave source research and human
-  robots/ToS sign-off before any new host is enabled.
-- Next Action: obtain human sign-off for further global-wave sources (or direction on scope); step 9
-  (perf re-measure) and step 10 (full release gate, merge, tag) remain. Do not enable unsigned hosts.
-- Resume Snapshot: branch `cr/17-catalogue-expansion`; D071 extraction fixes and step-8 final state committed.
-  CR-17 approved; D064–D071 record contracts, policy, generic reader, review option B, crawl scale, US
-  enablement, redirect robots and live extraction guards. Neon: 8 migrations, **186** live awards, **0**
-  pending `review_queue` rows; 18 approved sources (3 original + 15 US); excluded hosts still disabled.
+  Global-wave source research is delivered in `docs/cr-17-global-sources.md` (pending human sign-off): Wave 1
+  recommends **G-01** `internationalscholarships.dhet.gov.za`, **G-02** `oead.at`, **G-03**
+  `www.educanada.ca` (conditional on terms wording) and **G-04** `cscuk.fcdo.gov.uk` (conditional on
+  all-rights-reserved acceptance); `www.studyintaiwan.org` is excluded (copyright prohibits reuse). The gap
+  to 2,000 is **1,814** awards; Wave 1 yield is tens, so reaching 2,000 needs a university/broader official
+  provider wave with per-host research and human robots/ToS sign-off before any new host is enabled.
+- Next Action: obtain human sign-off for G-01…G-04 and scope direction (university/broader official-provider
+  wave) to close the 1,814 gap; step 9 (perf re-measure) and step 10 (full release gate, merge, tag) remain.
+  Do not enable unsigned hosts.
+- Resume Snapshot: branch `cr/17-catalogue-expansion`; D071 extraction fixes + step-8 final state and global
+  research doc committed. CR-17 approved; D064–D072 record contracts, policy, generic reader, review option B,
+  crawl scale, US enablement, redirect robots, live extraction guards and global research findings. Neon:
+  8 migrations, **186** live awards, **0** pending `review_queue` rows; 18 approved sources (3 original + 15
+  US); excluded and unsigned hosts still disabled.
 
 ## CR-17 tasks
 
@@ -32,12 +38,35 @@
       findings delivered in `docs/cr-17-us-sources.md`; all 15 Wave 1 hosts approved 2026-12-20.
 - [ ] 8. Enable signed-off US hosts, run batches, resolve queue, repeat global waves until ≥2,000 live.
       _(US Wave 1 complete 2026-12-23: 15 signed-off US hosts crawled, catalogue **186** live (108 US),
-      review queue pending 0; D071 extraction fixes committed. Global waves to 2,000 need new host
-      research and human sign-off.)_
+      review queue pending 0; D071 extraction fixes committed. Global research delivered 2026-12-23 in
+      `docs/cr-17-global-sources.md` — G-01…G-04 pending human sign-off, excluded/deferred/blocked hosts
+      stay disabled; reaching 2,000 needs an approved university/broader official-provider wave.)_
 - [ ] 9. Re-measure search/matches/tracker/sitemap/OG at 2,000+ rows and tune.
 - [ ] 10. Full gate, merge, tag.
 
 ## Completed (newest first)
+
+- [x] CR-17 step 8 (global-wave source research) — robots.txt/ToS findings delivered for human sign-off
+  (2026-12-23) — docs-only research pass over 43 national portal/agency seeds, 38 entry pages, 26 portal terms
+  and listing pages, and a 221-host university scan (robots + home for all; listings and at most 2 sampled
+  detail pages per host). `docs/cr-17-global-sources.md` records method, global conditions and dispositions:
+  Wave 1 recommends **G-01** `internationalscholarships.dhet.gov.za` (robots 200, `Crawl-delay: 1`, 15
+  disallow; terms 200 with no automation/reuse prohibition found; 10 distinct current award articles observed,
+  some with amounts/deadlines; DHET relays third-party announcements so external links are leads only),
+  **G-02** `oead.at` (robots 200, `*` allows `/` except `/typo3/` and `/typo3conf/`, 28 named-bot groups, no
+  delay; imprint requires `© OeAD` acknowledgement and excludes multimedia/framing/database access; 65
+  `id="cNNNN"` panels/36 hash targets on the A–Z page), **G-03** `www.educanada.ca` (robots 200 with 9
+  disallow; 6 programme pages, 3 with money/level signals e.g. ELAP `$8,600` for 4 months, SEP `$10,200`;
+  **conditional** — terms page wording not captured because later re-fetches timed out, must be reviewed
+  before enablement) and **G-04** `cscuk.fcdo.gov.uk` (robots 200 empty `Disallow:`; 7 programme links with
+  observed values `£1,712`/`£2,000`/`£622` per month; copyright notice all rights reserved — **conditional**
+  on explicit human acceptance under factual-fields-only use). `www.studyintaiwan.org` is **excluded**
+  (copyrights page prohibits transmission/reproduction/modification/distribution without written
+  authorisation). Deferred/low-yield portals, blocked hosts (403/412/429/timeouts) and the 25 university hosts
+  showing a money+level sample signal are recorded; no host enabled, `GENERIC_HOST_CONFIGS` still holds only
+  the 15 US configs, `sources.seed.yaml` still lists 18 approved sources and the live catalogue remains
+  **186** (gap **1,814**). Honest yield: Wave 1 hosts yield tens, so 2,000 needs an approved
+  university/broader official-provider wave. Docs-only: no schema, source, code or dependency change.
 
 - [x] CR-17 step 8 (US Wave 1 live batches, extraction guards and queue resolution) — 15 signed-off US hosts
   crawled and pending review cleared (2026-12-23) — after D070's manual redirect check, the 15 US hosts ran
@@ -612,6 +641,18 @@ secrets exist only as documentation and local values; and the Lighthouse numbers
 Blocked: nothing.
 
 ## Verification Log
+
+CR-17 step 8 — global-wave source research findings (2026-12-23):
+
+- Docs-only deliverable: `docs/cr-17-global-sources.md` records 2026-12-23 one-off robots.txt/ToS research
+  across national portal seeds, portal listing/terms pages and a 221-host university scan (at most 2 detail
+  pages sampled per host). Wave 1 `G-01`–`G-04` recommended pending sign-off (G-03/G-04 conditional); excluded
+  `www.studyintaiwan.org`, deferred/low-yield and blocked hosts, university feasibility signal documented.
+  No host enabled: `GENERIC_HOST_CONFIGS` remains 15 US configs, `sources.seed.yaml` remains 18 approved
+  sources, live catalogue **186** with 0 pending review rows.
+- `pnpm prepush:check` → PASS before push.
+- Latest code/test baseline remains **131 files/974 tests**; typecheck, lint, test and build were not re-run
+  for this docs-only commit.
 
 CR-17 step 8 — US Wave 1 live batches, extraction guards and queue resolution (2026-12-23):
 
@@ -1346,6 +1387,10 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   Jaccard)` ≥ 0.55; D057 a deterministic DAAD extractor reads the approved `www2.daad.de` detail pages via
   `scholarships.js`, every non-null claim carries a verbatim snippet, deadlines stay null, and a host router
   selects the reader in the scheduled job.
+- CR-17 additions: D064 nullable `effort` + `value_text`, D065 silent effort/stated value policy, D066
+  `parse5` generic reader, D067 audited merges + approving queued candidates publishes, D068 crawl caps and
+  sharding, D069 15 signed-off US hosts enabled, D070 manual redirect robots check, D071 live extraction
+  guards and 186 live awards, D072 global research findings pending sign-off (G-01…G-04, no host enabled).
 
 ## Open Questions
 
@@ -1355,11 +1400,17 @@ Merged with `--no-ff` and tagged `v0.2.0` on `9b7662b`; CI `49000033384` green (
   re-check and configs are recorded (D069). The US Wave 1 batches and queue resolution completed 2026-12-23
   with **186** live awards (108 US) and 0 pending review rows.
 - **CR-17 blocker (2026-12-23):** the catalogue is **186** live awards against the **2,000** target, a gap of
-  **1,814**. Any further host requires a global-wave robots.txt/ToS findings table and explicit human
-  sign-off before enablement (rule 5). Recommended default: authorise a global-wave source research pass
-  (official government/university hosts) and sign-off on the resulting table; step 9's 2,000+ row performance
-  re-measure and step 10's release gate follow once the target is reached (or the human sets a different
-  scope).
+  **1,814**. Global-wave source research is now delivered in `docs/cr-17-global-sources.md` and awaits explicit
+  human sign-off before any host is enabled (rule 5): Wave 1 recommends **G-01**
+  `internationalscholarships.dhet.gov.za`, **G-02** `oead.at`, **G-03** conditional `www.educanada.ca` (its
+  "Copyright and permission to use" wording still needs to be fetched and accepted at enable time) and
+  **G-04** conditional `cscuk.fcdo.gov.uk` (explicit acceptance of the all-rights-reserved notice for
+  factual-fields-only use); `www.studyintaiwan.org` is excluded (copyright prohibits reuse) and
+  deferred/blocked hosts stay disabled. Wave 1 yield is tens, far short of 1,814, so closing the gap needs an
+  approved university/broader official-provider wave with per-host research and sign-off. Recommended default:
+  approve G-01…G-04 (or its eligible subset) and authorise the university/broader official-provider research
+  pass; step 9's 2,000+ row performance re-measure and step 10's release gate follow once the target is
+  reached (or the human sets a different scope).
 - CR-14 is resolved (2026-12-18): the human created the Render web service and enabled Pages; the app runs at
   `https://bursary-s0yy.onrender.com` (free instance, tracking `main`, `DATABASE_URL` = the live Neon database,
   `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL` = that origin) and the landing page at
